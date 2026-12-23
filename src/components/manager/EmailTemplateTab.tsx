@@ -2,18 +2,10 @@ import { useState, useEffect, useCallback } from "react";
 import { Check, Clock, Eye, EyeOff, RotateCcw, Save } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { TTL_STORAGE_KEY } from "./codeTtl";
 
-const TTL_STORAGE_KEY = "wm_code_ttl_hours";
 const TTL_OPTIONS = [6, 12, 24, 48, 72] as const;
 type TtlOption = typeof TTL_OPTIONS[number];
-
-export function getCodeTtlMs(): number {
-  try {
-    const v = localStorage.getItem(TTL_STORAGE_KEY);
-    const hours = v ? parseInt(v, 10) : 24;
-    return (Number.isFinite(hours) ? hours : 24) * 3_600_000;
-  } catch { return 24 * 3_600_000; }
-}
 
 const SUPPORTED_LANGS = ["it", "en", "fr", "es", "pt"] as const;
 type Lang = typeof SUPPORTED_LANGS[number];

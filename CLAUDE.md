@@ -179,7 +179,7 @@ Roles: `manager` / `consulente_responsabile` / `consulente`. RPCs are
 ```bash
 npm run dev         # Vite dev server (http://localhost:8080)
 npm run typecheck   # tsc --noEmit (tsconfig.app.json)
-npm run lint        # eslint (4 known react-refresh warnings, 0 errors)
+npm run lint        # eslint (3 known react-refresh warnings, 0 errors)
 npm test            # vitest (366 unit tests)
 npm run test:e2e    # Playwright — all projects (93 browser tests, in-memory backend)
 npm run test:e2e:smoke       # only the ipad-landscape smoke project (what CI requires)

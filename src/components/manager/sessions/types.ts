@@ -1,7 +1,7 @@
 import { Mail, Clock, AlertCircle, XCircle } from "lucide-react";
 import { products } from "@/data/products";
 import { STORES } from "@/data/stores";
-import { getCodeTtlMs } from "../EmailTemplateTab";
+import { getCodeTtlMs } from "../codeTtl";
 
 export interface Session {
   id: string;
