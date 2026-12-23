@@ -46,25 +46,27 @@ language, and optionally copies the lead to a Google Sheet.
 1. Rejects the call unless the secret matches (a silent `200`, so the URL is not an oracle).
 2. Ignores rows without an e-mail or with a malformed `store_id` (shape `^[a-z0-9][a-z0-9-]{1,49}$` — any
    store slug works; there is no fixed list).
-3. **Idempotent:** if the session's `email_sent` is already `true` it answers `{ ok: true, deduped: true }`
-   — a webhook retry neither regenerates the code nor sends twice.
+3. *(One e-mail per lead is decided in step 6.)*
 4. **Reads the product from the database, never from the row.** The row is written by a public (anon-key)
    browser, so a forged name, price, image, video or discount must not reach a customer's inbox.
    The facts come from `custom_products`, overridden per store by `product_settings` (price, image,
    video, discount). An unknown product gets **no e-mail** (`{ ok: true, skipped: "unknown product" }`).
 5. Builds the code `SUP-` + 8 hex characters + the 2-digit discount (`SUP-A1B2C3D410` = 10 %). The discount
    is the store's configured one for that product (5 % if none), clamped to 0–99.
-6. **Rate limit — one e-mail per address per hour**, case-insensitive (`Foo@x.com` = `foo@x.com`).
-   If the address already received one, the code is saved on the lead (staff see it in /manager →
-   Sessions & Codes) but no e-mail is sent. The kiosk checks the same rule before the quiz starts
-   (`check_email_cooldown`), so a customer is told up front rather than left waiting for a mail.
-   Addresses in `WHITELIST_EMAILS` bypass the limit.
-7. Writes `discount_code` **before** sending; if that write fails it aborts with `500` rather than mail a
-   code that was never stored.
+6. **Asks the database whether it may send** — `begin_session_email` (migration `20261224000001`, service role only), which decides
+   under a lock, one address at a time. It stores the code *before* anything is sent, or hands back the one the lead already has, and
+   says no — the function answers `{ ok: true, skipped: "<reason>" }` — when:
+   - `already_sent`, or `in_progress` (another delivery of the event is sending it; a reservation older than 5 minutes is considered
+     abandoned);
+   - `rate_limited`: the address already got one in the last hour, case-insensitive. The code is still saved on the lead (staff see
+     it in /manager → Sessions & Codes). The kiosk checks the same rule before the quiz starts (`check_email_cooldown`), so a
+     customer is told up front. Addresses in `WHITELIST_EMAILS` bypass this limit only;
+   - `expired`: the lead is older than the 24 hours the e-mail promises; `unknown_session`: it was deleted meanwhile.
+7. If the reservation itself fails (for instance the migration is missing) it answers `500` and **sends nothing**.
 8. Reads the editable `email_template` row for the customer's language **at send time** (a manager's edit
    in /manager → Management → Email is live for the next e-mail — no redeploy) and the store/product FAQ.
 9. Sends through Brevo. `email_sent = true` is written only after Brevo accepts the message. A Brevo
-   error returns `{ ok: false }` (`500`) and logs the provider's reply server-side only.
+   error releases the reservation, returns `{ ok: false }` (`500`) and logs the provider's reply server-side only.
 10. Copies the lead to the Sheet (fire-and-forget; never delays or fails the e-mail). Values that begin
     with `= + - @` are stored as text (`sheetsSafe`), so a name like `=IMPORTXML(…)` cannot run inside
     the CRM sheet.
@@ -98,7 +100,7 @@ language, and optionally copies the lead to a Google Sheet.
 | `{ "ok": false }` / `{ "ok": false, "error": "discount code persistence failed" }` (`500`) | Brevo refused / the code could not be stored — the webhook may retry |
 
 The database enforces the rest (`20261011000001_security_hardening.sql`): `quiz_sessions` only lets a
-browser insert client-owned columns (no code, no discount, no `email_sent`), accepts at most 5 rows per
+browser insert client-owned columns (no code, no discount, no `email_sent`, no `created_at` of its own), accepts at most 5 rows per
 address per hour and 120 per minute overall, and has a unique index on `discount_code`.
 
 ---

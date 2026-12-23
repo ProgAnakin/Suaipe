@@ -107,7 +107,7 @@ describe("on-session-created keeps its inline copies in lockstep with _shared/di
     expect(m, `${name} not found`).not.toBeNull();
     return m![0].replace(/^export /, "").replace(/\s+/g, " ");
   };
-  for (const fn of ["genDiscountCode", "clampDiscountPercent", "escapeLike", "sheetsSafe"]) {
+  for (const fn of ["genDiscountCode", "clampDiscountPercent", "sheetsSafe"]) {
     it(`${fn} is identical`, () => {
       expect(body(edge, fn)).toBe(body(shared, fn));
     });

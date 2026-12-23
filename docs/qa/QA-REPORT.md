@@ -15,10 +15,10 @@ has to do.
 | Gate | Result |
 |---|---|
 | `npm run typecheck` · `npm run lint` | clean (lint: 0 errors, 4 known `react-refresh` warnings) |
-| `npm test` | **344** unit tests, 34 files |
+| `npm test` | **363** unit tests, 36 files |
 | `npm run build` | passes |
 | `npm audit --omit=dev --audit-level=high` | **0** vulnerabilities |
-| Database attack suite (`npm run test:sql`) | **110** attack checks (run three times: second factor off, then on, then on a database that had drifted like the live one) + **63** second-factor checks; 62 migrations applied to an **empty** PostgreSQL first |
+| Database attack suite (`npm run test:sql`) | **125** attack checks (run three times: second factor off, then on, then on a database that had drifted like the live one) + **63** second-factor checks; 63 migrations; 12 simultaneous deliveries of one event reserve exactly one e-mail applied to an **empty** PostgreSQL first |
 | Browser suites (`npm run test:e2e`, Chromium, iPad viewport) | **92** tests green in ~6 min (4 workers) |
 | WebKit (the iPad engine) | the smoke project is a required CI job and green; the whole browser suite (70 further scenarios) was also green on Playwright's WebKit on the last CI run — an advisory job, with *Reduce Motion* on and timeouts ×3 — and the main flows were checked by hand on a real WebKit engine, see [WebKit](#webkit-the-engine-the-ipads-use) |
 
@@ -196,10 +196,9 @@ Stated plainly, so the buyer does not discover them:
 11. **`docs/socialpreview.png` carries the author's byline** ("built solo by …") and a row of tech chips — it is the
     repository's social-preview image. `public/og-image.png` (the site's link preview) is clean. Replace the first
     with your own artwork before publishing the repository.
-12. **One lead can still produce two e-mails under concurrency.** The e-mail function checks "already sent?" and then calls
-    Brevo; two simultaneous deliveries of the same webhook both pass, and one of the two e-mails carries a code the database no
-    longer holds. The atomic reservation (a service-only RPC and an e-mail status) is designed in
-    [`REVISAO-BRANCH-GPT.md`](REVISAO-BRANCH-GPT.md) §6 and not built: it changes an Edge Function that cannot be run in this repo.
+12. **An e-mail can still go out twice in one case:** Brevo accepts it but its answer is lost, *and* the event is delivered again more
+    than 5 minutes later. Both copies then carry the same code. (Two e-mails with two different codes are no longer possible:
+    `20261224000001`.)
 13. **A visitor can still add funnel events of today** (they can no longer back-date them): the conversion rate is an analytics
     figure, not an accounting one. Deriving `claimed` from the lead itself is on the backlog.
 14. **The staff PIN counter of the Edge Function lives in memory** (per instance, reset by a cold start); the database fallback and

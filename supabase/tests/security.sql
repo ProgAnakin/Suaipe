@@ -306,6 +306,41 @@ SELECT qa.check('a funnel event of an unknown type is refused', 'ERROR 23514', q
 SELECT qa.check('the kiosk''s start-up query on the store settings works on a database built from the migrations', 'ok rows=',
   qa.as_user('anon', NULL, $q$SELECT product_id, active, price_override, image_url, video_url, discount_percent FROM public.product_settings WHERE store_id = 'milano'$q$));
 
+-- 14. one lead, one e-mail, one code (20261224000001) --------------------------------------------------------------------
+-- (the flood tests above filled the 120-per-minute window: let it pass)
+UPDATE public.quiz_sessions SET created_at = created_at - interval '5 minutes' WHERE created_at > now() - interval '2 minutes';
+SELECT qa.check('anon: a backdated lead (invisible to every hourly limit) is refused', 'ERROR 42501',
+  qa.as_user('anon', NULL, $q$INSERT INTO public.quiz_sessions(email,matched_product_id,match_percent,store_id,consent_given_at,created_at) VALUES ('victim@example.com','p1',70,'milano',now(),now()-interval '2 days')$q$));
+SELECT qa.check('anon: a lead dated in the future is refused', 'ERROR 42501',
+  qa.as_user('anon', NULL, $q$INSERT INTO public.quiz_sessions(email,matched_product_id,match_percent,store_id,consent_given_at,created_at) VALUES ('victim@example.com','p1',70,'milano',now(),now()+interval '1 day')$q$));
+SELECT qa.check('anon: a lead whose e-mail is already "reserved" is refused', 'ERROR 42501',
+  qa.as_user('anon', NULL, $q$INSERT INTO public.quiz_sessions(email,matched_product_id,match_percent,store_id,consent_given_at,email_reserved_at) VALUES ('victim@example.com','p1',70,'milano',now(),now())$q$));
+SELECT qa.check('anon cannot reserve an e-mail', 'ERROR 42501', qa.as_user('anon', NULL, $q$SELECT public.begin_session_email('aaaaaaaa-0000-4000-8000-000000000001','x',5)$q$));
+SELECT qa.check('a signed-in manager cannot reserve one either', 'ERROR 42501', qa.as_user('authenticated', :M::uuid, $q$SELECT public.begin_session_email('aaaaaaaa-0000-4000-8000-000000000001','x',5)$q$));
+
+INSERT INTO public.quiz_sessions(id,email,matched_product_id,match_percent,store_id,created_at) VALUES
+ ('eeeeeeee-0000-4000-8000-000000000001','Mail.Once@example.com','p1',80,'milano',now()),
+ ('eeeeeeee-0000-4000-8000-000000000002','mail.once@EXAMPLE.com','p1',80,'lisboa',now()),
+ ('eeeeeeee-0000-4000-8000-000000000003','late@example.com','p1',80,'milano',now()-interval '25 hours');
+CREATE FUNCTION qa.reserve(p_n int, p_code text, p_skip boolean DEFAULT false) RETURNS text LANGUAGE sql AS $$
+  SELECT (r ->> 'send') || ' ' || (r ->> 'reason') || ' ' || coalesce(r ->> 'code', '-')
+    FROM public.begin_session_email(('eeeeeeee-0000-4000-8000-00000000000' || p_n)::uuid, p_code, 10, p_skip) r;
+$$;
+SELECT qa.check('e-mail: the first delivery may send', 'true reserved SUP-0000000110', qa.reserve(1, 'SUP-0000000110'));
+SELECT qa.check('e-mail: a second delivery of the same event may not', 'false in_progress SUP-0000000110', qa.reserve(1, 'SUP-0000000210'));
+SELECT qa.check('e-mail: nor a second lead of the same person meanwhile, whatever the case; its code is stored', 'false rate_limited SUP-0000000310', qa.reserve(2, 'SUP-0000000310'));
+UPDATE public.quiz_sessions SET email_reserved_at = NULL WHERE id = 'eeeeeeee-0000-4000-8000-000000000001';
+SELECT qa.check('e-mail: after a refusal of the provider it may be tried again, with the SAME code', 'true reserved SUP-0000000110', qa.reserve(1, 'SUP-0000000410'));
+UPDATE public.quiz_sessions SET email_reserved_at = now() - interval '6 minutes' WHERE id = 'eeeeeeee-0000-4000-8000-000000000001';
+SELECT qa.check('e-mail: a reservation left by a crash expires, and the code is still the same', 'true reserved SUP-0000000110', qa.reserve(1, 'SUP-0000000510'));
+UPDATE public.quiz_sessions SET email_sent = true WHERE id = 'eeeeeeee-0000-4000-8000-000000000001';
+SELECT qa.check('e-mail: once sent, never again', 'false already_sent SUP-0000000110', qa.reserve(1, 'SUP-0000000610'));
+SELECT qa.check('e-mail: one per address per hour', 'false rate_limited SUP-0000000310', qa.reserve(2, 'SUP-0000000710'));
+SELECT qa.check('e-mail: a staff test address skips the limit', 'true reserved SUP-0000000310', qa.reserve(2, 'SUP-0000000710', true));
+SELECT qa.check('e-mail: not for a lead whose 24-hour code would have expired', 'false expired -', qa.reserve(3, 'SUP-0000000810'));
+SELECT qa.check('e-mail: a lead deleted meanwhile gets none', 'false unknown_session -', qa.reserve(9, 'SUP-0000000910'));
+DELETE FROM public.quiz_sessions WHERE id::text LIKE 'eeeeeeee-%';
+
 -- report ---------------------------------------------------------------------------------------------------------
 \o
 \pset format aligned

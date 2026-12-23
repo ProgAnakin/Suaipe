@@ -74,11 +74,8 @@ function matchColor(pct: number): string {
   return C.indigo;
 }
 
-function matchBadgeLabel(pct: number): string {
-  if (pct >= 90) return "MATCH PERFETTO";
-  if (pct >= 80) return "OTTIMO MATCH";
-  if (pct >= 65) return "BUON MATCH";
-  return "MATCH TROVATO";
+function matchBadgeLabel(pct: number, labels: readonly [string, string, string, string]): string {
+  return labels[pct >= 90 ? 0 : pct >= 80 ? 1 : pct >= 65 ? 2 : 3];
 }
 
 // ⚠ Synced copy — kept in lockstep with src/lib/validators.ts (Deno can't
@@ -120,12 +117,6 @@ function clampDiscountPercent(value: unknown): number {
 function sheetsSafe(value: unknown, max = 500): string {
   const text = String(value ?? "").replace(/[\r\n]+/g, " ").trim().slice(0, max);
   return /^[=+\-@]/.test(text) ? `'${text}` : text;
-}
-
-// Escape the characters that are wildcards in a LIKE/ILIKE pattern (e-mail addresses may
-// legitimately contain `_` and `%`), so ilike() can be used as a case-insensitive equality.
-function escapeLike(s: string): string {
-  return s.replace(/[\\%_]/g, "\\$&");
 }
 
 // ⚠ Synced copy — kept in lockstep with src/lib/validators.ts. Tests in
@@ -217,6 +208,14 @@ const EMAIL_I18N: Record<Lang, {
   gdpr: string;
   receivedNote: string;
   codeExpiry: string;
+  title: string;
+  hello: string;
+  yourProduct: string;
+  /** the badge under the percentage: from 90, from 80, from 65, below */
+  badges: readonly [string, string, string, string];
+  checkedOn: string;
+  videoTitle: string; videoSub: string; videoAlt: string;
+  sentTo: string;
 }> = {
   it: {
     htmlLang: "it",
@@ -241,6 +240,11 @@ const EMAIL_I18N: Record<Lang, {
     gdpr: "Dati crittografati · Conformità GDPR",
     receivedNote: "Hai ricevuto questa email perché hai partecipato a Suaipe in negozio.",
     codeExpiry: "Il codice sconto è valido 24 ore dalla ricezione.",
+    title: "Il tuo match Suaipe", hello: "Ciao", yourProduct: "Il tuo prodotto",
+    badges: ["MATCH PERFETTO", "OTTIMO MATCH", "BUON MATCH", "MATCH TROVATO"],
+    checkedOn: "Compatibilità verificata su 8 categorie",
+    videoTitle: "Guarda la presentazione del consulente", videoSub: "30 secondi per scoprire tutto sul tuo prodotto", videoAlt: "Video del consulente",
+    sentTo: "Inviato a",
   },
   en: {
     htmlLang: "en",
@@ -265,6 +269,11 @@ const EMAIL_I18N: Record<Lang, {
     gdpr: "Encrypted data · GDPR compliant",
     receivedNote: "You received this email because you participated in Suaipe in store.",
     codeExpiry: "The discount code is valid for 24 hours from receipt.",
+    title: "Your Suaipe match", hello: "Hi", yourProduct: "Your product",
+    badges: ["PERFECT MATCH", "GREAT MATCH", "GOOD MATCH", "MATCH FOUND"],
+    checkedOn: "Compatibility checked across 8 categories",
+    videoTitle: "Watch the consultant's presentation", videoSub: "30 seconds to discover everything about your product", videoAlt: "Consultant video",
+    sentTo: "Sent to",
   },
   pt: {
     htmlLang: "pt",
@@ -289,6 +298,11 @@ const EMAIL_I18N: Record<Lang, {
     gdpr: "Dados encriptados · Conformidade GDPR",
     receivedNote: "Recebeu este email porque participou no Suaipe na loja.",
     codeExpiry: "O código de desconto é válido por 24 horas após a receção.",
+    title: "O seu match Suaipe", hello: "Olá", yourProduct: "O seu produto",
+    badges: ["MATCH PERFEITO", "ÓTIMO MATCH", "BOM MATCH", "MATCH ENCONTRADO"],
+    checkedOn: "Compatibilidade verificada em 8 categorias",
+    videoTitle: "Veja a apresentação do consultor", videoSub: "30 segundos para descobrir tudo sobre o seu produto", videoAlt: "Vídeo do consultor",
+    sentTo: "Enviado para",
   },
   es: {
     htmlLang: "es",
@@ -313,6 +327,11 @@ const EMAIL_I18N: Record<Lang, {
     gdpr: "Datos cifrados · Cumplimiento GDPR",
     receivedNote: "Recibiste este email porque participaste en Suaipe en tienda.",
     codeExpiry: "El código de descuento es válido 24 horas desde la recepción.",
+    title: "Tu match Suaipe", hello: "Hola", yourProduct: "Tu producto",
+    badges: ["MATCH PERFECTO", "GRAN MATCH", "BUEN MATCH", "MATCH ENCONTRADO"],
+    checkedOn: "Compatibilidad verificada en 8 categorías",
+    videoTitle: "Mira la presentación del consultor", videoSub: "30 segundos para descubrirlo todo sobre tu producto", videoAlt: "Vídeo del consultor",
+    sentTo: "Enviado a",
   },
   fr: {
     htmlLang: "fr",
@@ -332,11 +351,16 @@ const EMAIL_I18N: Record<Lang, {
     saveEmail: "Sauvegardez l'email", saveEmailSub: "Gardez le code à portée de main",
     within24h: "Dans les 24 heures", within24hSub: "Le code expire bientôt",
     visitStore: "Venez en boutique", visitStoreSub: "Montrez-le au conseiller",
-    faqSection: "FOIRES AUX QUESTIONS",
+    faqSection: "FOIRE AUX QUESTIONS",
     imagesNote: "Images non chargées ? Cliquez sur <strong style=\"color:#f0f4ff;\">&ldquo;Afficher les images&rdquo;</strong> en haut de l'email.",
     gdpr: "Données chiffrées · Conformité RGPD",
     receivedNote: "Vous avez reçu cet email car vous avez participé à Suaipe en boutique.",
     codeExpiry: "Le code de réduction est valable 24 heures après réception.",
+    title: "Votre match Suaipe", hello: "Bonjour", yourProduct: "Votre produit",
+    badges: ["MATCH PARFAIT", "EXCELLENT MATCH", "BON MATCH", "MATCH TROUVÉ"],
+    checkedOn: "Compatibilité vérifiée sur 8 catégories",
+    videoTitle: "Regardez la présentation du conseiller", videoSub: "30 secondes pour tout découvrir sur votre produit", videoAlt: "Vidéo du conseiller",
+    sentTo: "Envoyé à",
   },
 };
 
@@ -353,7 +377,7 @@ function buildEmail(record: Record<string, unknown>, code: string, faq: Array<{ 
   const nome         = escHtml(String(record.nome    ?? "").trim());
   const cognome      = escHtml(String(record.cognome ?? "").trim());
   const pct          = Number(record.match_percent ?? 0);
-  const productName  = escHtml(String(record.product_name  ?? "Il tuo prodotto"));
+  const productName  = escHtml(String(record.product_name  || i18n.yourProduct));
   const productPrice = escHtml(String(record.product_price ?? ""));
   // Keep raw URLs for YouTube ID extraction, then HTML-escape for use in attributes.
   const productImageRaw = safeUrl(String(record.product_image ?? ""));
@@ -361,7 +385,7 @@ function buildEmail(record: Record<string, unknown>, code: string, faq: Array<{ 
   const productImage = escHtml(productImageRaw);
   const productVideo = escHtml(productVideoRaw);
   const ringColor      = matchColor(pct);
-  const badgeLabel     = matchBadgeLabel(pct);
+  const badgeLabel     = matchBadgeLabel(pct, i18n.badges);
   const fullName       = [nome, cognome].filter(Boolean).join(" ");
   const recipientEmail = escHtml(String(record.email ?? ""));
   const vidId          = productVideoRaw ? youtubeId(productVideoRaw) : null;
@@ -373,7 +397,7 @@ function buildEmail(record: Record<string, unknown>, code: string, faq: Array<{ 
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1"/>
   <meta name="color-scheme" content="dark"/>
-  <title>Il tuo match Suaipe</title>
+  <title>${i18n.title}</title>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700;800&display=swap');
     body,table,td,a{-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%}
@@ -415,7 +439,7 @@ function buildEmail(record: Record<string, unknown>, code: string, faq: Array<{ 
         </td></tr>
       </table>
       <h1 style="margin:22px 0 8px;font-size:30px;font-weight:800;color:${C.fg};line-height:1.15;letter-spacing:-0.01em;">
-        ${nome ? `Ciao <span style="color:${C.accent};">${nome}</span>,<br/>${headerTitle}` : headerTitle}
+        ${nome ? `${i18n.hello} <span style="color:${C.accent};">${nome}</span>,<br/>${headerTitle}` : headerTitle}
       </h1>
       <p style="margin:0;font-size:15px;color:${C.muted};line-height:1.6;">${headerSubtitle}</p>
     </td>
@@ -429,7 +453,7 @@ function buildEmail(record: Record<string, unknown>, code: string, faq: Array<{ 
           <span style="font-size:12px;font-weight:700;color:${ringColor};letter-spacing:0.12em;">${badgeLabel}</span>
         </td></tr>
       </table>
-      <p style="margin:14px 0 0;font-size:13px;color:${C.muted};line-height:1.5;">${i18n.compatibility} verificata su 8 categorie</p>
+      <p style="margin:14px 0 0;font-size:13px;color:${C.muted};line-height:1.5;">${i18n.checkedOn}</p>
     </td>
   </tr>
 
@@ -564,7 +588,7 @@ function buildEmail(record: Record<string, unknown>, code: string, faq: Array<{ 
       <a href="${productVideo}" target="_blank" style="display:block;text-decoration:none;">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border:1px solid ${C.border};border-radius:14px;">
           ${thumbUrl ? `<tr><td style="padding:0;">
-            <img src="${thumbUrl}" alt="Video del consulente" width="552"
+            <img src="${thumbUrl}" alt="${i18n.videoAlt}" width="552"
                  style="width:100%;height:200px;object-fit:cover;object-position:center;display:block;border-radius:14px 14px 0 0;"/>
           </td></tr>` : ""}
           <tr>
@@ -572,8 +596,8 @@ function buildEmail(record: Record<string, unknown>, code: string, faq: Array<{ 
               <table role="presentation" width="52" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:0 auto;">
                 <tr><td width="52" height="52" align="center" valign="middle" style="width:52px;height:52px;min-width:52px;border-radius:26px;background:${C.accent};text-align:center;vertical-align:middle;font-size:22px;color:#fff;overflow:hidden;line-height:52px;mso-line-height-rule:exactly;padding-left:4px;">&#9658;</td></tr>
               </table>
-              <p style="margin:10px 0 3px;font-size:14px;font-weight:700;color:${C.fg};">Guarda la presentazione del consulente</p>
-              <p style="margin:0;font-size:11px;color:${C.muted};">30 secondi per scoprire tutto sul tuo prodotto</p>
+              <p style="margin:10px 0 3px;font-size:14px;font-weight:700;color:${C.fg};">${i18n.videoTitle}</p>
+              <p style="margin:0;font-size:11px;color:${C.muted};">${i18n.videoSub}</p>
             </td>
           </tr>
         </table>
@@ -655,7 +679,7 @@ function buildEmail(record: Record<string, unknown>, code: string, faq: Array<{ 
     <td style="background:${C.cardHeader};padding:24px 32px 28px;text-align:center;border-top:1px solid ${C.border};border-radius:0 0 20px 20px;">
       <p style="margin:0 0 4px;font-size:15px;font-weight:800;color:${C.fg};letter-spacing:0.1em;">${escHtml(footerName)}</p>
       <p style="margin:0 0 12px;font-size:11px;color:${C.muted};">Powered by Suaipe</p>
-      ${fullName ? `<p style="margin:0 0 10px;font-size:12px;color:${C.muted};">Inviato a <strong style="color:${C.fg};">${fullName}</strong>${recipientEmail ? ` · ${recipientEmail}` : ""}</p>` : ""}
+      ${fullName ? `<p style="margin:0 0 10px;font-size:12px;color:${C.muted};">${i18n.sentTo} <strong style="color:${C.fg};">${fullName}</strong>${recipientEmail ? ` · ${recipientEmail}` : ""}</p>` : ""}
       <div style="border-top:1px solid ${C.border};margin:12px auto;max-width:200px;"></div>
       <p style="margin:0;font-size:10px;color:${C.muted};line-height:1.8;">
         ${i18n.gdpr}<br/>
@@ -776,22 +800,6 @@ serve(async (req) => {
 
   const supabase = createClient(SUPABASE_URL, SERVICE_KEY);
 
-  // Idempotency guard — a Supabase webhook retry re-delivers the same INSERT
-  // payload (email_sent=false in that snapshot). If the email for this session
-  // already went out, skip: don't regenerate the code or re-send. Covers the
-  // common retry-after-success case without a schema change. (A fully race-proof
-  // atomic-claim variant is documented in docs/server-hardening.md.)
-  {
-    const { data: existing } = await supabase
-      .from("quiz_sessions")
-      .select("email_sent")
-      .eq("id", record.id)
-      .maybeSingle();
-    if (existing?.email_sent === true) {
-      return new Response(JSON.stringify({ ok: true, deduped: true }), { status: 200 });
-    }
-  }
-
   // Everything the e-mail says about the product — and the discount in the code — comes from the
   // DATABASE, not from the row. The row is written by a public (anon-key) client: a forged
   // product_name / product_video / discount_percent would otherwise be e-mailed, from our
@@ -806,43 +814,33 @@ serve(async (req) => {
   record.product_image = facts.image;
   record.product_video = facts.video;
   const discountPct = facts.discountPct;
-  const code = genDiscountCode(discountPct);
 
   // Customer PII (nome / cognome / email) is stored in plaintext because the
   // manager dashboard must search and display it; it is protected by row-level
   // security (no anon read; managers/consulenti scoped by store), Supabase's
   // at-rest storage encryption, and a retention purge. See ADR 003.
 
-  // Server-side email rate limit — bypass-proof regardless of how the session was created.
-  // If this email already received an email in the last hour, save the code to DB
-  // but silently skip sending. The customer experience is unaffected; only abusers are blocked.
-  const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+  // One lead, one e-mail, one code. The database decides, under a lock, whether THIS call may send: not if the
+  // e-mail already went out, if another delivery of the same event is sending it now, if the address got one in the
+  // last hour, or if the code would already have expired. It stores the code (or hands back the one the lead already
+  // has) before anything is sent, so a customer never holds a code that staff cannot find.
+  // Migration 20261224000001_one_email_per_lead.sql must be applied before this function is deployed.
   const emailNorm = String(record.email).trim().toLowerCase();
-  const { count: recentEmails } = await supabase
-    .from("quiz_sessions")
-    .select("id", { count: "exact", head: true })
-    .ilike("email", escapeLike(emailNorm)) // case-insensitive: Foo@x.com and foo@x.com are one address
-    .eq("email_sent", true)
-    .neq("id", String(record.id))
-    .gte("created_at", oneHourAgo);
-
-  if ((recentEmails ?? 0) >= 1 && !WHITELIST_EMAILS.has(emailNorm)) {
-    await supabase.from("quiz_sessions").update({ discount_code: code, discount_percent: discountPct }).eq("id", record.id);
-    return new Response(JSON.stringify({ ok: true }), { status: 200 });
+  const { data: reservation, error: reserveErr } = await supabase.rpc("begin_session_email", {
+    p_session_id: record.id,
+    p_code:       genDiscountCode(discountPct),
+    p_discount:   discountPct,
+    p_skip_limit: WHITELIST_EMAILS.has(emailNorm),
+  });
+  if (reserveErr || !reservation) {
+    console.error("[on-session-created] could not reserve the e-mail — nothing sent. session:", record.id, reserveErr?.message);
+    return new Response(JSON.stringify({ ok: false, error: "reservation failed" }), { status: 500 });
   }
-
-  // Write discount_code first — email_sent stays false until Brevo confirms.
-  // If the UPDATE fails we ABORT the email send: otherwise the customer would
-  // receive an email referencing a code that was never persisted to the row.
-  const { error: dbErr } = await supabase
-    .from("quiz_sessions")
-    .update({ discount_code: code, discount_percent: discountPct })
-    .eq("id", record.id);
-
-  if (dbErr || !code) {
-    console.error("[on-session-created] db update failed — aborting email:", dbErr?.message);
-    return new Response(JSON.stringify({ ok: false, error: "discount code persistence failed" }), { status: 500 });
+  if (!reservation.send) {
+    console.log("[on-session-created] not sent:", reservation.reason, "session:", record.id);
+    return new Response(JSON.stringify({ ok: true, skipped: reservation.reason }), { status: 200 });
   }
+  const code = String(reservation.code);
 
   // Fetch product-specific FAQ: check product_settings first, then custom_products as fallback.
   const faq: Array<{ q: string; a: string }> = [];
@@ -947,6 +945,9 @@ serve(async (req) => {
 
   if (!brevoRes.ok) {
     const errText = await brevoRes.text();
+    // It was refused, so nothing went out: give the reservation back and a new delivery may try at once. (When
+    // nobody answers, fetch throws and the reservation stays: the e-mail may have left. It expires after 5 minutes.)
+    await supabase.from("quiz_sessions").update({ email_reserved_at: null }).eq("id", record.id);
     console.error("[on-session-created] Brevo error:", errText);
     // Don't leak the provider's raw error body (may include internals / the
     // recipient address) to the webhook caller — log it server-side only.
@@ -954,7 +955,11 @@ serve(async (req) => {
   }
 
   // Mark email as sent only after Brevo confirms delivery.
-  await supabase.from("quiz_sessions").update({ email_sent: true }).eq("id", record.id);
+  const markSent = () => supabase.from("quiz_sessions").update({ email_sent: true }).eq("id", record.id);
+  const { error: markErr } = await markSent();
+  if (markErr && (await markSent()).error) {
+    console.error("[on-session-created] e-mail sent but not recorded. session:", record.id, markErr.message);
+  }
 
   const brevoData = await brevoRes.json();
   // Log messageId only — never raw email (Supabase Edge logs are operational, not for PII).

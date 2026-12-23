@@ -7,7 +7,7 @@
 #   PGHOST=localhost PGUSER=postgres PGPASSWORD=… supabase/tests/run.sh
 #   VERBOSE=on supabase/tests/run.sh        # list every check, not only the failures
 #
-# It creates (and finally drops) databases called suaipe_sql_test_<pid>_1/2, and the cluster-wide API
+# It creates (and finally drops) databases called suaipe_sql_test_<pid>_1/2/3, and the cluster-wide API
 # roles of supabase-shim.sql — use a DISPOSABLE server (a local container, a CI service), never a
 # real Supabase project. Needs `psql`; exits non-zero when a migration fails to apply or a check fails.
 set -euo pipefail
@@ -72,6 +72,29 @@ if [ "$failed" != "0" ]; then
   echo "✗ $failed security check(s) failed" >&2
   exit 1
 fi
+
+# ── twelve deliveries of the same event, and twelve leads of one person, at the same instant ───────────
+race() { # $1 = SQL expression for the lead of caller N; $2 = the instant they all fire
+  q -d "$DB1" -c "DELETE FROM public.quiz_sessions WHERE email = 'race@example.com';
+    INSERT INTO public.quiz_sessions(id, email, matched_product_id, match_percent, store_id)
+    SELECT ('eeeeeeee-0000-4000-8000-' || lpad(i::text, 12, '0'))::uuid, 'race@example.com', 'p1', 80, 'milano' FROM generate_series(1, 4) i"
+  local pids=() out; out="$(mktemp -d)"
+  for i in $(seq 1 12); do
+    psql -X -At -d "$DB1" -c "SELECT pg_sleep_until('$2'); SELECT public.begin_session_email(('eeeeeeee-0000-4000-8000-' || lpad((${1//N/$i})::text, 12, '0'))::uuid, 'SUP-RACE' || lpad('$i', 4, '0') || '10', 10) ->> 'send'" >"$out/$i" 2>&1 &
+    pids+=($!)
+  done
+  wait "${pids[@]}"
+  cat "$out"/* | grep -c '^true$' || true
+  rm -rf "$out"
+}
+soon() { psql -X -At -d "$DB1" -c "SELECT clock_timestamp() + interval '1.5 seconds'"; }
+same="$(race '1' "$(soon)" | tail -1)"
+person="$(race '1 + N % 4' "$(soon)" | tail -1)"
+if [ "$same" != "1" ] || [ "$person" != "1" ]; then
+  echo "✗ 12 simultaneous deliveries: $same (one lead) and $person (four leads, one address) were allowed to send, expected 1 and 1" >&2
+  exit 1
+fi
+echo "✓ 12 simultaneous deliveries reserve exactly one e-mail"
 
 # ── pass 2: the same attack suite, with the second factor ENFORCED, as an aal2 user ───────────────────
 build_db "$DB2"

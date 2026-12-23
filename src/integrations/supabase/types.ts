@@ -225,6 +225,7 @@ export type Database = {
           language: string | null
           consent_given_at: string | null
           created_at: string
+          email_reserved_at: string | null
         }
         Insert: {
           id?: string

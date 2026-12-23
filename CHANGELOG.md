@@ -27,12 +27,15 @@ database before reading the warning in [`docs/deployment.md`](docs/deployment.md
    additive and idempotent; the previous front end keeps working with them. No Edge Function changed in that round.
    Then `20261223000001_reconcile_production_drift.sql`: **the live database has policies that let anybody rewrite the catalogue
    and the quiz cards, and that void the hardening above** — see Security.
+   Then `20261224000001_one_email_per_lead.sql` — **before** step 2: the new e-mail function sends nothing without it.
 2. **Redeploy the three Edge Functions:** `supabase functions deploy on-session-created verify-pin relay-to-sheets`.
 3. Authentication → Providers → Email: turn **off** "Allow new users to sign up".
 4. Check the secrets listed in [`docs/deployment.md`](docs/deployment.md) (`WEBHOOK_SECRET` is required;
    `STAFF_PIN` should have six digits or more).
 
 ### Security
+- **A lead's date can no longer be chosen by the browser.** Every limit counts recent rows, so a lead dated two days ago escaped all of
+  them: anyone with the public key could have flooded somebody's inbox from our sender. The insert policy now requires the server's clock.
 - **The live database had drifted from this repository.** Read for the first time on 2026-12-23, it had nine permissive policies
   that no migration leaves behind: anyone with the public key could rewrite the products, the quiz cards and the global status;
   any signed-in account read every lead; a second INSERT policy voided the hardened one. `20261223000001` removes them, restores the
@@ -72,6 +75,11 @@ database before reading the warning in [`docs/deployment.md`](docs/deployment.md
   - CI: a read-only workflow token and every action pinned to a verified commit.
 
 ### Fixed
+- **One lead, one e-mail, one code.** Two deliveries of the same event, or two leads of one person in the same second, could send two
+  e-mails with two codes, only one of which staff could find. The database now reserves the e-mail under a lock and always hands back
+  the code already stored; a refusal by the provider releases it, a crash frees it after 5 minutes.
+- **The match e-mail speaks one language.** English, Portuguese, Spanish and French customers still read Italian in the greeting, the match badge,
+  the video box, the "sent to" line and the title.
 - **A database built from the migrations could not serve a kiosk:** `product_settings.image_url` / `video_url` existed only in the live
   database, so the first query failed and a new installation recommended the bundled demo products for ever.
 - **Kiosk — a lead was lost when the backend did not answer.** The claim gave up after three attempts and asked a customer who
@@ -142,9 +150,9 @@ database before reading the warning in [`docs/deployment.md`](docs/deployment.md
   changes nothing; `UPDATE public.app_config SET value = 'on' …` enforces it once every staff account has an
   authenticator (`docs/deployment.md` step 8). Without it, a staff *password* alone could read every lead through the
   REST API.
-- **Test suites:** 344 unit tests · 92 browser tests (kiosk resilience, layout in 5 languages × 8
-  screens, seeded chaos and a soak run, staff areas against 2 500 leads) · 173 database checks that
-  attack the schema as every role (110 of them run again with the second factor enforced, and again on a drifted database). `npm run test:e2e`, `test:e2e:smoke`, `test:e2e:resilience`,
+- **Test suites:** 363 unit tests · 92 browser tests (kiosk resilience, layout in 5 languages × 8
+  screens, seeded chaos and a soak run, staff areas against 2 500 leads) · 188 database checks that
+  attack the schema as every role (125 of them run again with the second factor enforced, and again on a drifted database). `npm run test:e2e`, `test:e2e:smoke`, `test:e2e:resilience`,
   `test:sql`; CI runs them (the resilience job is advisory). See `supabase/tests/README.md`.
 - `VITE_STORES` — define your own stores at build time (one line of JSON) instead of editing code.
 - `VITE_PRIVACY_CONTROLLER` / `VITE_PRIVACY_EMAIL` — the GDPR notice names the company that operates the kiosks and a

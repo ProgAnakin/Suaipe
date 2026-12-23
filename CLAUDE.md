@@ -90,11 +90,11 @@ Roles: `manager` / `consulente_responsabile` / `consulente`. RPCs are
 
 - **`on-session-created`** — DB webhook on `quiz_sessions` INSERT. Generates code
   `SUP-XXXXXXXX##` (## = the store's configured discount, **read from the DB**, clamped
-  0–99), builds the HTML email in the customer's language, sends via Brevo, relays to
+  0–99), asks the database for permission to send (`begin_session_email`: one lead, one e-mail, one code), builds the HTML email in the customer's language, sends via Brevo, relays to
   Google Sheets. Gated by `WEBHOOK_SECRET` (**required** — unset = every call rejected)
   + a `store_id` shape check. Product name/price/image/video also come from the DB —
   the inserted row is written by a public client and is never trusted. **Rate limit:
-  1 email/hour per address**, case-insensitive. Reads the editable `email_template` row
+  1 email/hour per address**, case-insensitive, decided by the same RPC under a lock. Reads the editable `email_template` row
   **at send time**.
 - **`verify-pin`** — staff PIN, constant-time compare, in-memory lockout (5 fails/address →
   2 min; 20 from anywhere in 5 min → everyone), bcrypt DB fallback (`verify_staff_pin`,
@@ -113,7 +113,7 @@ Roles: `manager` / `consulente_responsabile` / `consulente`. RPCs are
    `supabase functions deploy <name>`.
 3. **Migrations are applied manually** to Supabase (CLI `supabase db push` or the
    SQL editor) — they don't run themselves on push. **The live database drifted once** (nine stray policies, two columns nobody had
-   written down — `20261223000001`): reconciled and applied on 2026-12-23): never change it in the dashboard, and never assume it matches the files. **`db push` on it would replay
+   written down — `20261223000001`; reconciled and applied on 2026-12-23): never change it in the dashboard, and never assume it matches the files. **`db push` on it would replay
    the catalogue reset** — its first 55 migrations are not in the CLI's history (`docs/deployment.md` §2). Permissive policies are
    OR-ed: one leftover `USING (true)` voids the rest.
 4. **Production = `main`.** Dev branches: `claude/*`, `feat/*`, `fix/*` (CI runs on these).
@@ -142,7 +142,7 @@ Roles: `manager` / `consulente_responsabile` / `consulente`. RPCs are
     (`supabase/functions/_shared/discountCode.ts`). A lead named `=HYPERLINK(...)` is
     public input.
 12. **Never trust the `quiz_sessions` row.** It is inserted by the public anon key. The DB
-    restricts what a browser may write (server-owned columns must arrive untouched) and
+    restricts what a browser may write (server-owned columns — `created_at` included, every limit counts by it — must arrive untouched) and
     the e-mail function re-reads everything it sends from the catalogue.
 13. **`REVOKE … FROM anon` does nothing while the default `PUBLIC` EXECUTE grant exists.**
     A new `SECURITY DEFINER` function must `REVOKE ALL … FROM PUBLIC, anon` and `GRANT` to
@@ -157,8 +157,9 @@ Roles: `manager` / `consulente_responsabile` / `consulente`. RPCs are
     fails otherwise. Keep the kiosk's paths (claim insert, funnel insert, catalogue reads) ungated.
 16. **Edge-function inline copies** (`genDiscountCode`, `clampDiscountPercent`,
     `sheetsSafe`, `escapeLike`, store-id regex) must equal `_shared/discountCode.ts` /
-    `src/lib/validators.ts`; `src/__tests__/discountCode.test.ts` fails when they drift.
-    There is no Deno in this repo's dev setup, so edge-function changes are untested
+    `src/lib/validators.ts`; `src/__tests__/discountCode.test.ts` fails when they drift. `src/__tests__/onSessionCreated.test.ts` runs the
+    real source of that function against stand-ins (database, Brevo) — extend it with every change.
+    There is no Deno in this repo's dev setup, so changes to the other two are untested
     until deployed — keep them small and re-read them.
 17. **Uploads fail closed.** `src/lib/imageProcessing.ts` rejects (never falls back to the original) a file that is empty,
     over 5 MB, of another type than it claims (headers of PNG/GIF/JPEG/WebP are read), a pixel bomb (> 64 MP), slow to decode
@@ -179,11 +180,11 @@ Roles: `manager` / `consulente_responsabile` / `consulente`. RPCs are
 npm run dev         # Vite dev server (http://localhost:8080)
 npm run typecheck   # tsc --noEmit (tsconfig.app.json)
 npm run lint        # eslint (4 known react-refresh warnings, 0 errors)
-npm test            # vitest (344 unit tests)
+npm test            # vitest (363 unit tests)
 npm run test:e2e    # Playwright — all projects (92 browser tests, in-memory backend)
 npm run test:e2e:smoke       # only the ipad-landscape smoke project (what CI requires)
 npm run test:e2e:resilience  # kiosk resilience / layout / chaos + staff areas
-npm run test:sql    # migrations from zero + 173 checks (110 attacks, run with the 2nd factor off, on, and on a drifted database; 63 aal1/aal2) on a DISPOSABLE PostgreSQL
+npm run test:sql    # migrations from zero + 188 checks (125 attacks, run with the 2nd factor off, on, and on a drifted database; 63 aal1/aal2) on a DISPOSABLE PostgreSQL
 npm run docs:screenshots     # regenerate docs/screenshots from the running app (neutral sample data)
 npm run build       # production build (needs VITE_SUPABASE_URL + VITE_SUPABASE_PUBLISHABLE_KEY)
 ```
