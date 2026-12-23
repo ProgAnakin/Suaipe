@@ -87,7 +87,7 @@ Legenda: **Antes** = já resolvido nesta branch antes desta rodada · **Agora** 
 ## 6. Backlog priorizado (o que falta, em ordem)
 
 **P1 — antes de aumentar o volume**
-1. ✅ **Feito em 2026-12-24** (`20261224000001`, com uma única coluna, `email_reserved_at`; prova de concorrência em `run.sh`, a função executada em
+1. ✅ **Feito em 2026-12-23** (`20261224000001`, com uma única coluna, `email_reserved_at`; prova de concorrência em `run.sh`, a função executada em
    `onSessionCreated.test.ts`). **Reserva atômica do e-mail** (R11/R13). Antes a Edge Function verifica `email_sent` e depois chama a Brevo; dois disparos simultâneos passam
    ambos. Desenho: coluna `email_status` (`NULL`/`sending`/`sent`/`failed`) + `email_attempt_at` + `email_provider_id`; RPC **só para `service_role`**
    `begin_session_email(id)` que, numa transação com bloqueio por linha e por endereço, devolve "pode enviar" a **um** chamador (ou reentrega após
