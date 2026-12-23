@@ -72,6 +72,9 @@ iPad size in every language. What broke is fixed below; the full account is in
   than 5 minutes; those customers would never have got an e-mail. The real catalogue is now used for up to 7 days.
 - Kiosk — the music fades out between screens instead of being cut (the fade never ran), and a refused audio start is no
   longer an uncaught exception.
+- **Kiosk — the form could offer the previous person's name and address** (browser autofill on a shared iPad): it no longer
+  asks the browser to remember or suggest anything. The consent box is large enough for a finger, and the fields have names
+  for screen readers.
 - **Kiosk — a staff PIN longer than four digits could not be typed.** The deployment guide asks for six or more, but the
   three keypads sent the PIN at the fourth digit. One shared keypad now takes 4–12 digits and is confirmed with ✓; without
   a connection it says so instead of "wrong PIN".
@@ -118,6 +121,9 @@ iPad size in every language. What broke is fixed below; the full account is in
 - The migration chain applies to an **empty** database (`20260507000002` failed on a fresh project).
 
 ### Added
+- **Kiosk — "Did you mean marco@gmail.com?"** A mistyped address is a lead nobody can reach. The welcome form recognises the
+  usual slips (`gmial.com`, `.con`, `gmail.it`, `@icloud`) and asks once; pressing START again keeps the address. While it is
+  typed, the common endings of the customer's language are one tap away.
 - *Backend health* workflow: reads the live quiz cards three times a day, as a kiosk would, and fails (GitHub e-mails the
   owner) when a paused project, a rotated key or a broken policy gets in the way. Needs two repository variables.
 - **The second factor in the database** — migration `20261011000003`: restrictive RLS policies and a check in every
@@ -125,7 +131,7 @@ iPad size in every language. What broke is fixed below; the full account is in
   changes nothing; `UPDATE public.app_config SET value = 'on' …` enforces it once every staff account has an
   authenticator (`docs/deployment.md` step 8). Without it, a staff *password* alone could read every lead through the
   REST API.
-- **Test suites:** 268 unit tests · 86 browser tests (kiosk resilience, layout in 5 languages × 8
+- **Test suites:** 344 unit tests · 92 browser tests (kiosk resilience, layout in 5 languages × 8
   screens, seeded chaos and a soak run, staff areas against 2 500 leads) · 166 database checks that
   attack the schema as every role (103 of them run again with the second factor enforced). `npm run test:e2e`, `test:e2e:smoke`, `test:e2e:resilience`,
   `test:sql`; CI runs them (the resilience job is advisory). See `supabase/tests/README.md`.

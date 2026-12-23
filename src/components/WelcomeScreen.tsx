@@ -1,4 +1,4 @@
-import { useState, useCallback, useRef } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { CheckCircle2, XCircle, Clock } from "lucide-react";
 import DiscoveryBackground from "./DiscoveryBackground";
@@ -12,6 +12,7 @@ import { getStoredStoreId, getStoreById } from "@/data/stores";
 import { supabase } from "@/integrations/supabase/client";
 import { useViewportKeyboard } from "@/hooks/useViewportKeyboard";
 import { isValidEmail, isValidName, sanitizeName } from "@/lib/validators";
+import { domainCompletions, suggestEmail } from "@/lib/emailSuggestion";
 import { COOLDOWN_BYPASS_EMAILS } from "@/config/staffEmails";
 import { COOLDOWN_CHECK_TIMEOUT_MS } from "@/config/timings";
 import { withTimeout } from "@/lib/withTimeout";
@@ -57,14 +58,20 @@ const LanguageSelector = () => {
   );
 };
 
+/** Every customer types on the same iPad: the browser must neither remember nor offer anybody's name or address. */
+const SHARED_DEVICE = { autoComplete: "off", autoCorrect: "off", spellCheck: false } as const;
+
 // ─── Welcome Form ───────────────────────────────────────────────────────────────────────────
 const WelcomeForm = ({ onStart }: { onStart: (user: UserInfo) => void }) => {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   useViewportKeyboard();
   const [nome, setNome] = useState("");
   const [cognome, setCognome] = useState("");
   const [email, setEmail] = useState("");
   const [emailTouched, setEmailTouched] = useState(false);
+  const [emailFocused, setEmailFocused] = useState(false);
+  /** the address START was already pressed with once, after a "did you mean…?": the customer insists, so it stands */
+  const [insistedEmail, setInsistedEmail] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
   const [checking, setChecking] = useState(false);
   const [cooldownHours, setCooldownHours] = useState<number | null>(null);
@@ -78,6 +85,11 @@ const WelcomeForm = ({ onStart }: { onStart: (user: UserInfo) => void }) => {
   const isNomeValid    = isValidName(nome);
   const isCognomeValid = isValidName(cognome);
   const isFormValid    = isNomeValid && isCognomeValid && isEmailValid;
+
+  const suggestion     = suggestEmail(email);
+  // not while the address is still being typed ("marco@gmail.co" is on its way to ".com")
+  const showSuggestion = suggestion !== null && emailTouched && !emailFocused;
+  const completions    = emailFocused ? domainCompletions(email, lang) : [];
 
   const showEmailError  = emailTouched && email.trim().length > 0 && !isEmailValid;
   const showEmailOk     = email.trim().length > 0 && isEmailValid && cooldownHours === null;
@@ -105,6 +117,8 @@ const WelcomeForm = ({ onStart }: { onStart: (user: UserInfo) => void }) => {
     setEmailTouched(true);
     if (!isFormValid || checking) return;
     if (!consent) return;
+    // A mistyped address is a lead nobody can reach: ask once. Pressing START again keeps it as it is.
+    if (suggestion && insistedEmail !== email) { setInsistedEmail(email); setEmailFocused(false); return; }
     // A kiosk nobody has assigned to a store cannot store a lead — say so now, not after the quiz.
     if (!getStoreById(getStoredStoreId() ?? "")) return;
 
@@ -147,7 +161,7 @@ const WelcomeForm = ({ onStart }: { onStart: (user: UserInfo) => void }) => {
       email: normalizedEmail,
       consentGivenAt: new Date().toISOString(),
     });
-  }, [isFormValid, checking, consent, nome, cognome, email, play, onStart]);
+  }, [isFormValid, checking, consent, nome, cognome, email, suggestion, insistedEmail, play, onStart]);
 
   const showConsentError = submitted && isFormValid && !consent;
   const storeConfigured = !!getStoreById(getStoredStoreId() ?? "");
@@ -169,6 +183,15 @@ const WelcomeForm = ({ onStart }: { onStart: (user: UserInfo) => void }) => {
     : "border-border focus:ring-primary"
   }`;
 
+  // A tap on START blurs this field first. Anything that appears or goes away at that instant moves the button from under
+  // the finger and the tap is lost, so what depends on the focus changes only once the tap is over.
+  const blurTimer = useRef<ReturnType<typeof setTimeout>>();
+  useEffect(() => () => clearTimeout(blurTimer.current), []);
+  const handleEmailBlur = useCallback(() => {
+    setEmailTouched(true);
+    blurTimer.current = setTimeout(() => setEmailFocused(false), 250);
+  }, []);
+
   const scrollOnFocus = useCallback((e: React.FocusEvent<HTMLInputElement>) => {
     setTimeout(() => e.target.scrollIntoView({ behavior: "smooth", block: "center" }), 300);
   }, []);
@@ -179,14 +202,14 @@ const WelcomeForm = ({ onStart }: { onStart: (user: UserInfo) => void }) => {
       <div className="flex gap-3">
         <div className="flex-1">
           <input type="text" placeholder={t.welcome.firstName} value={nome}
-            onChange={handleNome} onKeyDown={onKeyDown} onFocus={scrollOnFocus} autoComplete="given-name" className={nomeClass} />
+            onChange={handleNome} onKeyDown={onKeyDown} onFocus={scrollOnFocus} {...SHARED_DEVICE} autoCapitalize="words" enterKeyHint="next" aria-label={t.welcome.firstName} aria-invalid={showNomeError} className={nomeClass} />
           {showNomeError && (
             <p className="mt-1 text-center text-xs text-destructive">{t.welcome.firstNameError}</p>
           )}
         </div>
         <div className="flex-1">
           <input type="text" placeholder={t.welcome.lastName} value={cognome}
-            onChange={handleCognome} onKeyDown={onKeyDown} onFocus={scrollOnFocus} autoComplete="family-name" className={cognomeClass} />
+            onChange={handleCognome} onKeyDown={onKeyDown} onFocus={scrollOnFocus} {...SHARED_DEVICE} autoCapitalize="words" enterKeyHint="next" aria-label={t.welcome.lastName} aria-invalid={showCognomeError} className={cognomeClass} />
           {showCognomeError && (
             <p className="mt-1 text-center text-xs text-destructive">{t.welcome.lastNameError}</p>
           )}
@@ -196,9 +219,10 @@ const WelcomeForm = ({ onStart }: { onStart: (user: UserInfo) => void }) => {
       <div className="relative">
         <input type="email" placeholder={t.welcome.emailPlaceholder}
           value={email} onChange={handleEmail}
-          onBlur={() => setEmailTouched(true)}
-          onFocus={scrollOnFocus}
-          onKeyDown={onKeyDown} autoComplete="email" className={emailClass} />
+          onBlur={handleEmailBlur}
+          onFocus={(e) => { clearTimeout(blurTimer.current); setEmailFocused(true); scrollOnFocus(e); }}
+          onKeyDown={onKeyDown} {...SHARED_DEVICE} autoCapitalize="none" enterKeyHint="go"
+          aria-label={t.welcome.emailPlaceholder} aria-invalid={showEmailError} className={emailClass} />
         {showEmailOk && (
           <span className="absolute right-4 top-1/2 -translate-y-1/2 text-green-500">
             <CheckCircle2 className="h-5 w-5" />
@@ -215,8 +239,37 @@ const WelcomeForm = ({ onStart }: { onStart: (user: UserInfo) => void }) => {
           </span>
         )}
       </div>
-      {showEmailError && (
-        <p className="text-center text-xs text-destructive">{t.welcome.emailError}</p>
+      {completions.length > 0 && (
+        <div className="flex flex-wrap justify-center gap-2">
+          {completions.map((domain) => (
+            <button
+              key={domain}
+              type="button"
+              onPointerDown={(e) => e.preventDefault()} // keep the keyboard open and the field focused
+              onClick={() => setEmail(`${email.trim().split("@")[0]}@${domain}`)}
+              className="min-h-11 rounded-full border border-border bg-card px-4 text-sm font-medium text-foreground active:scale-95"
+            >
+              @{domain}
+            </button>
+          ))}
+        </div>
+      )}
+      {showEmailError && !showSuggestion && (
+        <p role="alert" className="text-center text-xs text-destructive">{t.welcome.emailError}</p>
+      )}
+      {showSuggestion && (
+        <div role="alert" className="flex flex-col items-center gap-1">
+          <button
+            type="button"
+            onClick={() => { setEmail(suggestion); setCooldownHours(null); }}
+            className="min-h-11 max-w-full rounded-2xl border border-amber-500/50 bg-amber-500/10 px-4 py-2 text-center text-sm text-amber-200 active:scale-[0.98]"
+          >
+            {t.welcome.emailSuggestion} <span className="break-all font-bold underline underline-offset-2">{suggestion}</span>
+          </button>
+          {insistedEmail === email && (
+            <p className="text-center text-xs text-muted-foreground">{t.welcome.emailKeep}</p>
+          )}
+        </div>
       )}
       {cooldownHours !== null && (
         <motion.p
@@ -229,13 +282,13 @@ const WelcomeForm = ({ onStart }: { onStart: (user: UserInfo) => void }) => {
 
       {/* GDPR consent — must be explicit before name/email leave the kiosk. */}
       <div className="flex flex-col items-start gap-1 px-2 pt-1">
-        <div className="flex items-start gap-2">
-          <label className="flex items-start gap-2 cursor-pointer">
+        <div className="flex items-center gap-2">
+          <label className="flex min-h-11 cursor-pointer items-center gap-3">
             <input
               type="checkbox"
               checked={consent}
               onChange={(e) => setConsent(e.target.checked)}
-              className="mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-primary"
+              className="h-6 w-6 shrink-0 cursor-pointer accent-primary"
             />
             <span className="text-sm leading-snug text-muted-foreground select-none">
               {t.welcome.consentLabel}
@@ -244,7 +297,7 @@ const WelcomeForm = ({ onStart }: { onStart: (user: UserInfo) => void }) => {
           <button
             type="button"
             onClick={() => setShowPrivacyModal(true)}
-            className="shrink-0 text-xs font-semibold text-primary underline underline-offset-2"
+            className="min-h-11 shrink-0 px-2 text-sm font-semibold text-primary underline underline-offset-2"
           >
             {t.welcome.consentRead}
           </button>

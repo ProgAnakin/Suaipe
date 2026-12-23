@@ -119,7 +119,8 @@ in the CSP, or the kiosk will not reach it.
 2. Tap the **logo six times** (or the store badge) → enter the PIN → **choose the store** of this iPad.
    A kiosk with no store refuses to start a quiz and says so.
 3. Settings → Accessibility → **Guided Access** (or MDM single-app mode) to keep customers inside the app;
-   keep the iPad powered (the app holds a wake lock), and Auto-Lock off.
+   keep the iPad powered (the app holds a wake lock), and Auto-Lock off. In Settings → Apps → Safari → **AutoFill**, turn
+   *Use Contact Info* off: the form asks the browser not to suggest anybody's details, the setting makes sure of it.
 4. Do one full visit with your own address: the e-mail should arrive within a minute, the lead should show
    in **/manager → Sessions & Codes** with its code, and **Mark as used** should work.
 

@@ -19,6 +19,9 @@ export interface T {
     firstNameError: string;
     lastNameError: string;
     emailError: string;
+    /** followed by a likelier spelling of the address; tapping it accepts */
+    emailSuggestion: string;
+    emailKeep: string;
     cooldownError: (hours: number) => string;
     cta: string;
     subtitle: string;
@@ -182,6 +185,8 @@ export const translations: Record<Lang, T> = {
       firstNameError: "Inserisci il nome",
       lastNameError: "Inserisci il cognome",
       emailError: "Per favore, inserisci un'email valida.",
+      emailSuggestion: "Forse intendevi",
+      emailKeep: "È giusta così? Premi di nuovo il pulsante.",
       cooldownError: (h) => `Hai già partecipato di recente. Riprova tra ${h} ore.`,
       cta: "🚀 INIZIA IL GIOCO!",
       subtitle: "Rispondi a 8 domande veloci e scopri il tuo match perfetto",
@@ -341,6 +346,8 @@ export const translations: Record<Lang, T> = {
       firstNameError: "Enter your first name",
       lastNameError: "Enter your last name",
       emailError: "Please enter a valid email address.",
+      emailSuggestion: "Did you mean",
+      emailKeep: "Correct as it is? Press the button again.",
       cooldownError: (h) => `You've already played recently. Try again in ${h} hours.`,
       cta: "🚀 START THE GAME!",
       subtitle: "Answer 8 quick questions and find your perfect match",
@@ -500,6 +507,8 @@ export const translations: Record<Lang, T> = {
       firstNameError: "Insira o seu nome",
       lastNameError: "Insira o seu sobrenome",
       emailError: "Por favor, insira um email válido.",
+      emailSuggestion: "Quis dizer",
+      emailKeep: "Está certo assim? Toque no botão outra vez.",
       cooldownError: (h) => `Você já participou recentemente. Tente novamente em ${h} horas.`,
       cta: "🚀 COMEÇAR O JOGO!",
       subtitle: "Responda a 8 perguntas rápidas e descubra o seu match perfeito",
@@ -659,6 +668,8 @@ export const translations: Record<Lang, T> = {
       firstNameError: "Introduce tu nombre",
       lastNameError: "Introduce tu apellido",
       emailError: "Por favor, introduce un email válido.",
+      emailSuggestion: "¿Querías decir",
+      emailKeep: "¿Está bien así? Pulsa el botón otra vez.",
       cooldownError: (h) => `Ya has participado recientemente. Inténtalo de nuevo en ${h} horas.`,
       cta: "🚀 ¡EMPEZAR EL JUEGO!",
       subtitle: "Responde 8 preguntas rápidas y descubre tu match perfecto",
@@ -818,6 +829,8 @@ export const translations: Record<Lang, T> = {
       firstNameError: "Entrez votre prénom",
       lastNameError: "Entrez votre nom",
       emailError: "Veuillez entrer une adresse email valide.",
+      emailSuggestion: "Vouliez-vous dire",
+      emailKeep: "Elle est correcte ? Appuyez à nouveau sur le bouton.",
       cooldownError: (h) => `Vous avez déjà participé récemment. Réessayez dans ${h} heures.`,
       cta: "🚀 COMMENCER LE JEU !",
       subtitle: "Répondez à 8 questions rapides et découvrez votre match parfait",

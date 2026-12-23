@@ -16,11 +16,11 @@ has to do.
 | Gate | Result |
 |---|---|
 | `npm run typecheck` · `npm run lint` | clean (lint: 0 errors, 4 known `react-refresh` warnings) |
-| `npm test` | **268** unit tests, 30 files |
+| `npm test` | **344** unit tests, 35 files |
 | `npm run build` | passes |
 | `npm audit --omit=dev --audit-level=high` | passes — 2 *moderate* `react-router` advisories remain ([residual risks](#residual-risks-not-fixed)) |
 | Database attack suite (`npm run test:sql`) | **103** attack checks (run twice: second factor off, then on) + **63** second-factor checks; 61 migrations applied to an **empty** PostgreSQL first |
-| Browser suites (`npm run test:e2e`, Chromium, iPad viewport) | **86** tests green in ~17 min |
+| Browser suites (`npm run test:e2e`, Chromium, iPad viewport) | **92** tests green in ~6 min (4 workers) |
 | WebKit (the iPad engine) | the smoke project is a required CI job and green; the whole browser suite (70 further scenarios) was also green on Playwright's WebKit on the last CI run — an advisory job, with *Reduce Motion* on and timeouts ×3 — and the main flows were checked by hand on a real WebKit engine, see [WebKit](#webkit-the-engine-the-ipads-use) |
 
 What these numbers mean: the app has been exercised far beyond a happy path, and every hole found is closed

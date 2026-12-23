@@ -109,8 +109,8 @@ test.describe("the staff overlay of the kiosk", () => {
     await expect(page.getByText(t.admin.storeStep.pendingLeads(2))).toBeInViewport({ ratio: 1 });
     await expect(page.getByText("v1@example.com")).toHaveCount(0); // a count, never the people
     await expect(page.getByRole("button", { name: t.admin.storeStep.goToConsulente })).toBeInViewport({ ratio: 1 });
-    // an iPad mini is shorter than the panel: it scrolls inside itself (the kiosk page never scrolls)
-    await page.setViewportSize({ width: 1133, height: 744 });
+    // a screen shorter than the panel (or a longer list of stores): it scrolls inside itself — the kiosk page never does
+    await page.setViewportSize({ width: 1133, height: 600 });
     const last = page.getByRole("button", { name: t.admin.storeStep.activate });
     await last.scrollIntoViewIfNeeded();
     await expect(last).toBeInViewport({ ratio: 1 });

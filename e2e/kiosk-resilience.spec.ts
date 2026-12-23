@@ -404,6 +404,41 @@ test.describe("welcome form", () => {
     await startGame(page, t);
   });
 
+  test("a mistyped address is questioned once: accept the correction, or insist", async ({ page }) => {
+    const { backend, t } = await boot(page);
+    await tapToStart(page, t);
+    await fillWelcome(page, t, { ...VISITOR, email: "marco.rossi@gmial.com" });
+    // straight from the keyboard to START, as a person does — press, then lift: the button must still be under the finger
+    await emailInput(page, t).focus();
+    const start = (await startButton(page, t).boundingBox())!;
+    await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(100);
+    await page.mouse.up();
+    await expect(page.getByText(t.welcome.emailKeep)).toBeVisible();
+    await expect(yesButton(page, t)).toHaveCount(0); // the quiz has not started with a dead address
+    await page.getByRole("button", { name: /marco\.rossi@gmail\.com/ }).click();
+    await expect(emailInput(page, t)).toHaveValue("marco.rossi@gmail.com");
+
+    await emailInput(page, t).fill("marco@gmial.com"); // somebody who really means it
+    await startButton(page, t).click();
+    await expect(page.getByText(t.welcome.emailKeep)).toBeVisible();
+    await startGame(page, t);
+    expect(backend.calls("check_email_cooldown").map((c) => (c.body as { p_email: string }).p_email)).toEqual(["marco@gmial.com"]);
+  });
+
+  test("the usual endings are one tap away while the address is typed; the form remembers nobody", async ({ page }) => {
+    const { t } = await boot(page, { lang: "it" });
+    await tapToStart(page, t);
+    await emailInput(page, t).click();
+    await page.keyboard.type("marco.rossi");
+    await page.getByRole("button", { name: "@libero.it" }).click();
+    await expect(emailInput(page, t)).toHaveValue("marco.rossi@libero.it");
+    await expect(emailInput(page, t)).toBeFocused();
+    await expect(page.getByRole("button", { name: "@gmail.com" })).toHaveCount(0);
+    for (const field of [firstNameInput(page, t), emailInput(page, t)]) await expect(field).toHaveAttribute("autocomplete", "off");
+  });
+
   test("empty and malformed fields are rejected with a message each", async ({ page }) => {
     const { t } = await boot(page);
     await tapToStart(page, t);
