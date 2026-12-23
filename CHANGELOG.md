@@ -15,7 +15,7 @@ iPad size in every language. What broke is fixed below; the full account is in
 
 ### ⚠ Operator action required — in this order
 
-_The original live project: step 1 was done on 2026-12-23; steps 2 to 4 are open. **Do not run `supabase db push` on an existing
+_The original live project: step 1 and, of step 2, `on-session-created` were done on 2026-12-23; `verify-pin`, `relay-to-sheets` and steps 3 and 4 are open. **Do not run `supabase db push` on an existing
 database before reading the warning in [`docs/deployment.md`](docs/deployment.md) §2.**_
 
 1. **Apply `supabase/migrations/20261011000001_security_hardening.sql` (and the small

@@ -5,10 +5,11 @@ PostgreSQL, through the real kiosk against a backend that misbehaves, and on eve
 language. This is the account of what broke, what was fixed, what was **not** fixed, and what the new owner
 has to do.
 
-> **Read this first.** The database hardening was applied to the original live project on 2026-12-23. Its three Edge Functions are
-> still the ones of May and June: redeploy them (see [Operator actions](#operator-actions-in-this-order)). On any other existing
-> project neither has happened: until then, anyone holding the public anon key — it ships in the browser bundle — can delete every
-> lead, forge discount codes and guess the staff PIN without limit.
+> **Read this first.** On the original live project the database hardening and the new `on-session-created` have been live since
+> 2026-12-23. `verify-pin` and `relay-to-sheets` are still the versions of May and June: redeploy them (see
+> [Operator actions](#operator-actions-in-this-order)). On any other existing project nothing has happened yet: until then, anyone
+> holding the public anon key — it ships in the browser bundle — can delete every lead, forge discount codes and guess the staff
+> PIN without limit.
 
 ## Verdict
 
@@ -182,8 +183,8 @@ Stated plainly, so the buyer does not discover them:
    nine permissive policies no migration leaves behind — among them, write access for everybody to the catalogue and the quiz
    cards — and lacked the hardening of `20261011000001`. `20261223000001` reconciles both sides and `run.sh` proves it on a
    replica of that drift. **Applied to the live project on 2026-12-23**, in one transaction that would have
-   rolled back had any function, policy or row differed from the tested reference; attacked as the public key before the commit. Its
-   three Edge Functions still have to be redeployed. Never change the database in the dashboard again.
+   rolled back had any function, policy or row differed from the tested reference; attacked as the public key before the commit. Two
+   of its three Edge Functions still have to be redeployed. Never change the database in the dashboard again.
 7. **`product_settings.store_id` has a legacy `DEFAULT 'corso-vercelli'`**; harmless while the app always
    sends the store, but a manual insert without one lands in that store.
 8. **The welcome and attract screens are not scroll-safe on very short phones** (landscape phones and the

@@ -31,7 +31,7 @@ jobs:
         run: npm ci
 
       - name: Install Playwright WebKit
-        run: npx playwright install --with-deps webkit
+        run: bash .github/install-webkit.sh
 
       - name: Regenerate visual baselines
         # BOOTSTRAP_VISUAL_BASELINES bypasses the in-spec skip guard that

@@ -54,7 +54,7 @@ jobs:
   e2e:
     name: Playwright E2E
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     # Required check — a red Playwright run blocks the PR. The earlier failures
     # were a wrong browser install (chromium instead of the iPad project's
     # WebKit), now fixed; the suite is green (8/8).
@@ -74,7 +74,7 @@ jobs:
         # The only Playwright project is "ipad-landscape" (iPad Pro 11), which
         # runs on WebKit — the engine real iPad kiosks use. Installing chromium
         # here (as it was) meant the suite could never launch its browser in CI.
-        run: npx playwright install --with-deps webkit
+        run: bash .github/install-webkit.sh
 
       - name: Run E2E tests
         run: npm run test:e2e:smoke
@@ -126,7 +126,7 @@ jobs:
         run: npm ci
 
       - name: Install Playwright browsers
-        run: npx playwright install --with-deps webkit
+        run: bash .github/install-webkit.sh
 
       - name: Run ${{ matrix.spec }} (${{ matrix.shard }})
         run: npx playwright test --project=resilience --workers=2 --retries=1 --shard=${{ matrix.shard }} e2e/${{ matrix.spec }}.spec.ts

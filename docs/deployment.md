@@ -40,7 +40,7 @@ asks it for permission to send, and sends nothing without it.
 > their objects exist must be marked, not run: `supabase migration repair --status applied <version> …`. If the CLI proposes
 > `--include-all`, stop.
 >
-> The original live project is in that state: its seven latest migrations (`20261011000001` … `20261223000001`) were applied and
+> The original live project is in that state: its eight latest migrations (`20261011000001` … `20261224000001`) were applied and
 > recorded on 2026-12-23; the 55 earlier ones are in place but not recorded, so the CLI refuses to push until they are repaired.
 
 Then check it took:
