@@ -5,11 +5,10 @@ PostgreSQL, through the real kiosk against a backend that misbehaves, and on eve
 language. This is the account of what broke, what was fixed, what was **not** fixed, and what the new owner
 has to do.
 
-> **Read this first.** Two things in the production project need action *before* anything else is
-> shipped: apply the two new migrations and redeploy the three Edge Functions (see
-> [Operator actions](#operator-actions-in-this-order)). Until then, anyone holding the public anon key —
-> it ships in the browser bundle — can delete every lead, forge discount codes and guess the staff PIN
-> without limit.
+> **Read this first.** The database hardening was applied to the original live project on 2026-12-23. Its three Edge Functions are
+> still the ones of May and June: redeploy them (see [Operator actions](#operator-actions-in-this-order)). On any other existing
+> project neither has happened: until then, anyone holding the public anon key — it ships in the browser bundle — can delete every
+> lead, forge discount codes and guess the staff PIN without limit.
 
 ## Verdict
 
@@ -182,8 +181,9 @@ Stated plainly, so the buyer does not discover them:
 6. **The live database was not what the migrations describe** (found on 2026-12-23, when it could first be read). It had
    nine permissive policies no migration leaves behind — among them, write access for everybody to the catalogue and the quiz
    cards — and lacked the hardening of `20261011000001`. `20261223000001` reconciles both sides and `run.sh` proves it on a
-   replica of that drift. **The hole is closed only once the migrations are applied** ([operator actions](#operator-actions-in-this-order));
-   apply migrations with `supabase db push` from now on, never by hand in the dashboard.
+   replica of that drift. **Applied to the live project on 2026-12-23**, in one transaction that would have
+   rolled back had any function, policy or row differed from the tested reference; attacked as the public key before the commit. Its
+   three Edge Functions still have to be redeployed. Never change the database in the dashboard again.
 7. **`product_settings.store_id` has a legacy `DEFAULT 'corso-vercelli'`**; harmless while the app always
    sends the store, but a manual insert without one lands in that store.
 8. **The welcome and attract screens are not scroll-safe on very short phones** (landscape phones and the
@@ -210,7 +210,8 @@ Stated plainly, so the buyer does not discover them:
 
 ## Operator actions, in this order
 
-1. `supabase db push` — applies `20261011000001_security_hardening.sql`, `20261011000002_funnel_events_scope.sql`
+1. The migrations (**done on the original live project, 2026-12-23**). Elsewhere `supabase db push` — on an existing database read the
+   warning in [`../deployment.md`](../deployment.md) §2 first — applies `20261011000001_security_hardening.sql`, `20261011000002_funnel_events_scope.sql`
    and `20261011000003_mfa_gate_in_database.sql` (that last one changes nothing until step 7), then the three of the
    external-review round: `20261119000001_storage_bucket_limits.sql`, `20261119000002_guides_need_a_staff_role.sql` and
    `20261119000003_funnel_time_and_login_lock_per_caller.sql`, and `20261223000001_reconcile_production_drift.sql`, **without which

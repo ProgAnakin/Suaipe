@@ -31,7 +31,16 @@ apply them too. `20261011000001_security_hardening.sql` and `20261011000002_funn
 optional**: before them, anyone holding the public anon key could delete leads, forge discounts and guess the
 staff PIN without limit, and any signed-in account could read every store's funnel. `20261011000003` adds the
 second-factor switch of step 8 — it changes nothing until you turn it on. If you are updating an existing
-project rather than starting a new one, apply them first (`supabase db push` applies whatever is missing).
+project rather than starting a new one, apply them first.
+
+> **⚠ An existing database whose migrations were applied by hand has no history, and `supabase db push` would run ALL of them
+> from the first one** — including `20260606000001_suaipe_catalog_reset.sql`, which deletes and reseeds the catalogue, and the early
+> ones that open the catalogue to everybody. Look first: `supabase migration list`. Versions missing on the *remote* side although
+> their objects exist must be marked, not run: `supabase migration repair --status applied <version> …`. If the CLI proposes
+> `--include-all`, stop.
+>
+> The original live project is in that state: its seven latest migrations (`20261011000001` … `20261223000001`) were applied and
+> recorded on 2026-12-23; the 55 earlier ones are in place but not recorded, so the CLI refuses to push until they are repaired.
 
 Then check it took:
 

@@ -15,6 +15,9 @@ iPad size in every language. What broke is fixed below; the full account is in
 
 ### ⚠ Operator action required — in this order
 
+_The original live project: step 1 was done on 2026-12-23; steps 2 to 4 are open. **Do not run `supabase db push` on an existing
+database before reading the warning in [`docs/deployment.md`](docs/deployment.md) §2.**_
+
 1. **Apply `supabase/migrations/20261011000001_security_hardening.sql` (and the small
    `20261011000002_funnel_events_scope.sql` and the switch-off-by-default `20261011000003_mfa_gate_in_database.sql`)
    to the live database now** (`supabase db push`). Until it is applied, anyone holding the public anon key can delete every

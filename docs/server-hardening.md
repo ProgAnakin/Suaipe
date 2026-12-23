@@ -25,7 +25,7 @@ commands below are run. The account of how these holes were found is in
 ### Deploy order
 
 ```bash
-supabase db push                                     # 1. the migration — it closes the holes
+supabase db push                                     # 1. the migrations — an EXISTING database: read the warning in deployment.md §2 first
 supabase functions deploy on-session-created verify-pin relay-to-sheets   # 2. the functions
 # 3. the front end deploys itself when this branch reaches main
 ```

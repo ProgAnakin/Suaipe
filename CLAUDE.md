@@ -113,7 +113,8 @@ Roles: `manager` / `consulente_responsabile` / `consulente`. RPCs are
    `supabase functions deploy <name>`.
 3. **Migrations are applied manually** to Supabase (CLI `supabase db push` or the
    SQL editor) — they don't run themselves on push. **The live database drifted once** (nine stray policies, two columns nobody had
-   written down — `20261223000001`): never change it in the dashboard, and never assume it matches the files. Permissive policies are
+   written down — `20261223000001`): reconciled and applied on 2026-12-23): never change it in the dashboard, and never assume it matches the files. **`db push` on it would replay
+   the catalogue reset** — its first 55 migrations are not in the CLI's history (`docs/deployment.md` §2). Permissive policies are
    OR-ed: one leftover `USING (true)` voids the rest.
 4. **Production = `main`.** Dev branches: `claude/*`, `feat/*`, `fix/*` (CI runs on these).
 5. **Email content is DB-driven** (`email_template`, one row per language). Editing
