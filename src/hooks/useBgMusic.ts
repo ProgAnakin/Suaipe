@@ -150,6 +150,8 @@ const TRACKS: Record<MusicTrack, TrackConfig> = {
 
 // ─── Hook ─────────────────────────────────────────────────────────────────────
 
+const FADE_OUT_S = 1.2;
+
 export function useBgMusic(active: boolean, track: MusicTrack = "quiz") {
   const ctxRef   = useRef<AudioContext | null>(null);
   const destRef  = useRef<GainNode | null>(null);
@@ -214,7 +216,8 @@ export function useBgMusic(active: boolean, track: MusicTrack = "quiz") {
 
         const AC  = window.AudioContext ?? (window as unknown as Record<string, typeof AudioContext>).webkitAudioContext;
         const ctx = new AC();
-        if (ctx.state === "suspended") ctx.resume();
+        // Refused when the browser wants a touch first, or when the screen changed and closed the context meanwhile.
+        if (ctx.state === "suspended") ctx.resume().catch(() => {});
 
         const master = ctx.createGain();
         master.gain.setValueAtTime(0, ctx.currentTime);
@@ -231,23 +234,22 @@ export function useBgMusic(active: boolean, track: MusicTrack = "quiz") {
         // AudioContext unavailable — silently skip
       }
 
+      // Leaving the screen: fade out, then release the device. (Closing at once — what this used to do — cut the music
+      // dead between two screens; the next track fades in over the tail of this one.)
       return () => {
         if (timerRef.current) { clearInterval(timerRef.current); timerRef.current = null; }
-        if (ctxRef.current) { ctxRef.current.close().catch(() => {}); ctxRef.current = null; destRef.current = null; }
-      };
-    } else {
-      if (destRef.current && ctxRef.current) {
-        const g   = destRef.current;
         const ctx = ctxRef.current;
-        g.gain.cancelScheduledValues(ctx.currentTime);
-        g.gain.setValueAtTime(g.gain.value, ctx.currentTime);
-        g.gain.linearRampToValueAtTime(0, ctx.currentTime + 1.2);
-        const closing = ctx;
-        setTimeout(() => closing.close().catch(() => {}), 1600);
-      }
-      if (timerRef.current) { clearInterval(timerRef.current); timerRef.current = null; }
-      ctxRef.current  = null;
-      destRef.current = null;
+        const master = destRef.current;
+        ctxRef.current  = null;
+        destRef.current = null;
+        if (!ctx || !master) return;
+        try {
+          master.gain.cancelScheduledValues(ctx.currentTime);
+          master.gain.setValueAtTime(master.gain.value, ctx.currentTime);
+          master.gain.linearRampToValueAtTime(0, ctx.currentTime + FADE_OUT_S);
+        } catch { /* the context is already gone */ }
+        setTimeout(() => ctx.close().catch(() => {}), FADE_OUT_S * 1000 + 100);
+      };
     }
   }, [active, track]);
 }

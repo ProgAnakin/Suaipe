@@ -28,6 +28,8 @@ export type Fault =
   | { kind: "malformed" }
   /** answered normally, but `ms` late */
   | { kind: "delay"; ms: number }
+  /** answered normally, but only once `until` resolves */
+  | { kind: "hold"; until: Promise<void> }
   /** the write is applied on the server, but the client never gets the response */
   | { kind: "lost-response" };
 
@@ -258,6 +260,7 @@ export class MockBackend {
         case "hang": return; // never answered
         case "malformed": return void route.fulfill({ status: 200, headers: { ...CORS, "content-type": "application/json" }, body: '{"oops": [' });
         case "delay": await sleep(rule.fault.ms); break;
+        case "hold": await rule.fault.until; break;
         case "lost-response": {
           await this.respond(route, request, url, entry, body, /* dropResponse */ true);
           return;

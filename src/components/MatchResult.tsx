@@ -4,12 +4,10 @@ import type { Product } from "@/data/products";
 import { useSound } from "@/hooks/useSound";
 import { useDevicePerformance } from "@/hooks/useDevicePerformance";
 import { useLang } from "@/i18n/LanguageContext";
-import { useLockoutCountdown } from "@/hooks/useLockoutCountdown";
-import { verifyStaffPin } from "@/lib/verifyStaffPin";
+import { PinPad } from "@/components/PinPad";
 import { isValidEmail } from "@/lib/validators";
 
 const EMAIL_TAPS  = 5;
-const PIN_KEYS: (number | "⌫" | "")[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, "", 0, "⌫"];
 
 interface MatchResultProps {
   product: Product;
@@ -20,7 +18,6 @@ interface MatchResultProps {
   onChangeEmail: (email: string) => void;
   claiming?: boolean;
   claimError?: boolean;
-  isOnline?: boolean;
 }
 
 // Brand confetti palette: oranges, blues, amber, white. All indexes map to
@@ -130,13 +127,12 @@ const FireworkBurst = ({ bx, by, startDelay, cycle, count, colors }: BurstCfg & 
 const MatchResult = ({
   product, matchPercent, userName, userEmail,
   onClaim, onChangeEmail, claiming = false, claimError = false,
-  isOnline = true,
 }: MatchResultProps) => {
   const { t } = useLang();
   const [displayPercent, setDisplayPercent] = useState(0);
   const [imgError, setImgError] = useState(false);
   const [isScanning, setIsScanning] = useState(true);
-  const [localClaimError, setLocalClaimError] = useState<null | "invalid_email" | "offline">(null);
+  const [localClaimError, setLocalClaimError] = useState<null | "invalid_email">(null);
   const { play } = useSound();
   const tier = useDevicePerformance();
 
@@ -144,24 +140,16 @@ const MatchResult = ({
   // the user gets specific, actionable feedback (vs. the generic backend error).
   const handleClaim = useCallback(() => {
     if (claiming) return;
-    if (!isOnline) { setLocalClaimError("offline"); return; }
     if (!isValidEmail(userEmail)) { setLocalClaimError("invalid_email"); return; }
     setLocalClaimError(null);
     onClaim();
-  }, [claiming, isOnline, userEmail, onClaim]);
+  }, [claiming, userEmail, onClaim]);
 
   // ── Change-email state ────────────────────────────────────────────────────────────────────────────
   const emailTapCount = useRef(0);
   const emailTapTimer = useRef<ReturnType<typeof setTimeout>>();
   const [showChangeModal, setShowChangeModal] = useState(false);
   const [pinVerified, setPinVerified]         = useState(false);
-  const [pinValue, setPinValue]               = useState("");
-  const [pinError, setPinError]               = useState(false);
-  const [pinVerifying, setPinVerifying]       = useState(false);
-  const {
-    lockedSeconds: pinLockedSeconds,
-    setLockedSeconds: setPinLockedSeconds,
-  } = useLockoutCountdown();
   const [newEmail, setNewEmail]               = useState("");
   const [newEmailTouched, setNewEmailTouched] = useState(false);
 
@@ -230,8 +218,6 @@ const MatchResult = ({
     clearTimeout(emailTapTimer.current);
     if (emailTapCount.current >= EMAIL_TAPS) {
       emailTapCount.current = 0;
-      setPinValue("");
-      setPinError(false);
       setPinVerified(false);
       setNewEmail("");
       setNewEmailTouched(false);
@@ -241,29 +227,6 @@ const MatchResult = ({
     }
   }, []);
 
-  // ── PIN keypad handler — server-side verification ──────────────────────────────────────────
-  const handlePinKey = useCallback(async (key: number | "⌫") => {
-    if (pinVerifying || pinLockedSeconds > 0) return;
-    if (key === "⌫") { setPinValue((p) => p.slice(0, -1)); setPinError(false); return; }
-    if (pinValue.length >= 4) return;
-    const next = pinValue + String(key);
-    setPinValue(next);
-    if (next.length === 4) {
-      setPinVerifying(true);
-      const result = await verifyStaffPin(next);
-      setPinVerifying(false);
-      if (result?.valid === true) {
-        setTimeout(() => setPinVerified(true), 150);
-      } else {
-        if (result?.locked_seconds && result.locked_seconds > 0) {
-          setPinLockedSeconds(result.locked_seconds);
-        }
-        setPinError(true);
-        setTimeout(() => { setPinValue(""); setPinError(false); }, 700);
-      }
-    }
-  }, [pinValue, pinVerifying, pinLockedSeconds, setPinLockedSeconds]);
-
   // ── Save new email ──────────────────────────────────────────────────────────────────────────────────
   const handleSaveEmail = useCallback(() => {
     setNewEmailTouched(true);
@@ -271,7 +234,6 @@ const MatchResult = ({
     onChangeEmail(newEmail.trim().toLowerCase());
     setShowChangeModal(false);
     setPinVerified(false);
-    setPinValue("");
     setNewEmail("");
     setNewEmailTouched(false);
   }, [newEmail, onChangeEmail]);
@@ -279,13 +241,9 @@ const MatchResult = ({
   const closeModal = useCallback(() => {
     setShowChangeModal(false);
     setPinVerified(false);
-    setPinValue("");
-    setPinError(false);
-    setPinVerifying(false);
-    setPinLockedSeconds(0);
     setNewEmail("");
     setNewEmailTouched(false);
-  }, [setPinLockedSeconds]);
+  }, []);
 
   return (
     // The page itself never scrolls on the kiosk, so this screen scrolls INSIDE itself: on a short
@@ -400,55 +358,7 @@ const MatchResult = ({
                     {t.changeEmail.pinPrompt}
                   </p>
 
-                  {/* Locked banner */}
-                  <AnimatePresence>
-                    {pinLockedSeconds > 0 && (
-                      <motion.div initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
-                        className="mb-3 rounded-xl border border-destructive/40 bg-destructive/10 px-3 py-2 text-center text-xs text-destructive">
-                        {t.changeEmail.tooManyAttempts(pinLockedSeconds)}
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-
-                  {/* PIN dots */}
-                  <div className="mb-4 flex justify-center gap-3">
-                    {[0, 1, 2, 3].map((i) => (
-                      <motion.div
-                        key={i}
-                        className={`h-3 w-3 rounded-full transition-all ${
-                          i < pinValue.length
-                            ? pinError ? "bg-destructive" : "bg-primary"
-                            : "bg-border"
-                        }`}
-                        animate={pinError ? { x: [0, -4, 4, -3, 3, 0] } : {}}
-                        transition={{ duration: 0.4 }}
-                      />
-                    ))}
-                  </div>
-                  {pinVerifying && (
-                    <p className="mb-2 text-center text-xs text-muted-foreground animate-pulse">{t.changeEmail.verifying}</p>
-                  )}
-                  {pinError && (
-                    <p className="mb-3 text-center text-xs font-medium text-destructive">{t.changeEmail.pinError}</p>
-                  )}
-
-                  {/* Keypad — kiosk-friendly tap targets (≥64px) */}
-                  <div className={`grid grid-cols-3 gap-2.5 ${pinVerifying || pinLockedSeconds > 0 ? "pointer-events-none opacity-40" : ""}`}>
-                    {PIN_KEYS.map((key, i) => (
-                      <button
-                        key={i}
-                        disabled={key === ""}
-                        onClick={() => key !== "" && handlePinKey(key as number | "⌫")}
-                        className={`min-h-[64px] rounded-xl py-4 text-xl font-bold transition-all active:scale-95 ${
-                          key === "" ? "invisible" :
-                          key === "⌫" ? "bg-secondary/60 text-muted-foreground hover:bg-secondary" :
-                          "bg-secondary text-foreground hover:bg-secondary/80"
-                        }`}
-                      >
-                        {key}
-                      </button>
-                    ))}
-                  </div>
+                  <PinPad onValid={() => setPinVerified(true)} />
 
                   <button
                     onClick={closeModal}
@@ -713,7 +623,7 @@ const MatchResult = ({
         <div className="sticky bottom-0 z-20 -mx-6 w-[calc(100%+3rem)] bg-gradient-to-t from-background via-background/90 to-transparent px-6 pb-2 pt-4">
         <motion.button
           onClick={handleClaim}
-          disabled={claiming || !isOnline}
+          disabled={claiming}
           aria-busy={claiming}
           aria-label={t.result.cta}
           className="gradient-primary shadow-glow flex w-full items-center justify-center rounded-2xl px-8 py-5 text-xl font-bold text-primary-foreground active:scale-95 disabled:opacity-70 disabled:cursor-not-allowed"
@@ -740,8 +650,7 @@ const MatchResult = ({
               className="text-center text-xs font-medium text-destructive"
               initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
             >
-              {localClaimError === "offline"        ? t.welcome.offlineBanner
-              : localClaimError === "invalid_email" ? t.changeEmail.emailInvalid
+              {localClaimError === "invalid_email" ? t.changeEmail.emailInvalid
               : t.changeEmail.connectionError}
             </motion.p>
           )}

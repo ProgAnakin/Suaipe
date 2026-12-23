@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { AVAILABLE_TAGS } from "../src/data/products";
 import { questions } from "../src/data/questions";
-import { RESULT_INACTIVITY_TIMEOUT_MS } from "../src/config/timings";
+import { NETWORK_TIMEOUT_MS, RESULT_INACTIVITY_TIMEOUT_MS } from "../src/config/timings";
 import { MockBackend, seedTables } from "./support/mock-backend";
 import { STORE_ID, VISITOR, appErrors, boot, claimButton, installTimeSkew, skewTime, type Booted, consentBox, emailInput, fillWelcome, firstNameInput, noButton, playToResult, restartButton, screenText, startButton, startGame, tapToStart, yesButton, attractCta, BROKEN_TEXT, answerAll, T } from "./support/kiosk";
 
@@ -173,6 +173,12 @@ test.describe("catalogue loading", () => {
   test("data that arrives in the middle of a visit waits for the next customer", async ({ page }) => {
     const backend = backendWithDbOnlyProduct();
     await installTimeSkew(page);
+    // The refresh must arrive mid-QUIZ. On a slow machine the form alone takes longer than any fixed delay, so the
+    // answer is held until the quiz is on screen — and the kiosk's 12 s network timeout is stretched to allow it.
+    await page.addInitScript((timeoutMs) => {
+      const st = window.setTimeout.bind(window);
+      window.setTimeout = ((fn: TimerHandler, ms?: number, ...a: unknown[]) => st(fn, ms === timeoutMs ? 300_000 : ms, ...a)) as typeof window.setTimeout;
+    }, NETWORK_TIMEOUT_MS);
     const { t } = await boot(page, { backend });
     await expect(attractCta(page, t)).toBeVisible();
     await expect.poll(() => backend.calls("/rest/v1/quiz_cards").length).toBe(1);
@@ -180,7 +186,8 @@ test.describe("catalogue loading", () => {
     backend.rows("quiz_cards")[0].text_en = "A brand new first question?";
     backend.rows("custom_products")[0] = RENAMED;
     // …and the refresh that picks it up answers slowly
-    backend.fail("/rest/v1/quiz_cards", { kind: "delay", ms: 9_000 });
+    let answer = () => {};
+    backend.fail("/rest/v1/quiz_cards", { kind: "hold", until: new Promise<void>((r) => { answer = r; }) }, { times: 1 });
     await skewTime(page, 11 * 60_000);
     await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
     // a customer starts while that refresh is still in flight
@@ -189,7 +196,8 @@ test.describe("catalogue loading", () => {
     await startGame(page, t);
     await expect(page.getByText(questions[0].text)).toBeVisible();
     await expect.poll(() => backend.calls("/rest/v1/quiz_cards").length, { timeout: T(10_000) }).toBe(2);
-    await page.waitForTimeout(7_000); // the refreshed data has arrived by now — mid-quiz
+    answer(); // the refreshed data arrives now — mid-quiz
+    await expect.poll(() => page.evaluate(() => localStorage.getItem("wm_cache_startup_milano") ?? ""), { timeout: T(10_000) }).toContain("A brand new first question?");
     await expect(page.getByText(questions[0].text)).toBeVisible(); // the card under the customer did not change
     await expect(page.getByText("A brand new first question?")).toHaveCount(0);
     await answerAll(page, t);
@@ -249,19 +257,55 @@ test.describe("claiming the match", () => {
     expect(backend.rows("quiz_sessions")).toHaveLength(1);
   });
 
-  test("when the backend stays down the customer can try again and the lead is stored once", async ({ page }) => {
+  test("when the backend is down the lead waits on the iPad, the customer is told so, and it is delivered by itself", async ({ page }) => {
     const backend = new MockBackend();
-    backend.fail("/rest/v1/quiz_sessions", { kind: "status", status: 500 }, { method: "POST" });
+    backend.fail("/rest/v1/quiz_sessions", { kind: "status", status: 503 }, { method: "POST" });
     const { t } = await boot(page, { backend });
     await playToResult(page, t);
     await claimButton(page, t).click();
-    await expect.poll(() => backend.calls("/rest/v1/quiz_sessions", "POST").length, { timeout: T(10_000) }).toBe(3);
-    await expect(restartButton(page, t)).toHaveCount(0);
-    await expect(claimButton(page, t)).toBeEnabled({ timeout: T(10_000) });
+    await expect(restartButton(page, t)).toBeVisible({ timeout: T(15_000) });
+    await expect(page.getByText(t.success.queuedNote)).toBeVisible(); // not "your e-mail is on its way"
+    await expect(page.getByText(t.success.productOnWay)).toHaveCount(0);
+    expect(backend.rows("quiz_sessions")).toHaveLength(0);
+
+    // the backend recovers; the iPad has been restarted meanwhile
     backend.clearFaults();
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await expect.poll(() => backend.rows("quiz_sessions").length, { timeout: T(15_000) }).toBe(1);
+    expect(backend.rows("quiz_sessions")[0]).toMatchObject({ email: VISITOR.email, nome: VISITOR.first, store_id: STORE_ID, email_sent: false });
+    // and nothing of the visitor stays on the device
+    await expect.poll(() => page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }))).not.toMatch(/marco|rossi/i);
+  });
+
+  test("a lead the database refuses is not queued: the customer sees the error and can try again", async ({ page }) => {
+    const backend = new MockBackend();
+    backend.fail("/rest/v1/quiz_sessions", { kind: "status", status: 403, body: { code: "42501", message: "new row violates row-level security policy" } }, { method: "POST" });
+    const { t } = await boot(page, { backend });
+    await playToResult(page, t);
+    await claimButton(page, t).click();
+    await expect(page.getByText(t.changeEmail.connectionError)).toBeVisible({ timeout: T(15_000) });
+    await expect(restartButton(page, t)).toHaveCount(0);
+    expect(await page.evaluate(() => localStorage.getItem("wb_claim_outbox"))).toBeNull();
+    backend.clearFaults();
+    await expect(claimButton(page, t)).toBeEnabled({ timeout: T(10_000) });
     await claimButton(page, t).click();
     await expect(restartButton(page, t)).toBeVisible({ timeout: T(15_000) });
     expect(backend.rows("quiz_sessions")).toHaveLength(1);
+  });
+
+  test("an iPad restarted without a backend keeps the shop's own catalogue, however old the last read is", async ({ page }) => {
+    const backend = backendWithDbOnlyProduct();
+    await installTimeSkew(page);
+    const { t } = await boot(page, { backend });
+    await expect.poll(() => page.evaluate(() => localStorage.getItem("wm_cache_startup_milano") ?? ""), { timeout: T(10_000) }).toContain("Only In DB");
+    backend.fail("/rest/v1/", { kind: "abort" });
+    await page.evaluate(() => { // the last good read was two days ago
+      const e = JSON.parse(localStorage.getItem("wm_cache_startup_milano")!);
+      localStorage.setItem("wm_cache_startup_milano", JSON.stringify({ ...e, ts: e.ts - 2 * 86_400_000 }));
+    });
+    await page.reload({ waitUntil: "domcontentloaded" });
+    await playToResult(page, t);
+    await expect(page.getByText("Only In DB")).toBeVisible();
   });
 
   test("a lost response (saved on the server, never acknowledged) does not create a duplicate lead", async ({ page }) => {
@@ -280,9 +324,9 @@ test.describe("claiming the match", () => {
     const { t } = await boot(page, { backend });
     await playToResult(page, t);
     await claimButton(page, t).click();
-    // a timeout turns the hang into a failed attempt; the retry then succeeds
-    await expect(restartButton(page, t)).toBeVisible({ timeout: T(40_000) });
-    expect(backend.rows("quiz_sessions")).toHaveLength(1);
+    // one timeout, not three: the lead is kept on the iPad and delivered in the background
+    await expect(restartButton(page, t)).toBeVisible({ timeout: T(25_000) });
+    await expect.poll(() => backend.rows("quiz_sessions").length, { timeout: T(15_000) }).toBe(1);
   });
 
   test("double-tapping the claim button sends one lead", async ({ page }) => {
@@ -295,19 +339,22 @@ test.describe("claiming the match", () => {
     expect(backend.rows("quiz_sessions")).toHaveLength(1);
   });
 
-  test("going offline on the result screen shows the banner, and the claim works once the network is back", async ({ page, context }) => {
+  test("going offline on the result screen does not lose the lead: it is claimed at once and leaves when the network is back", async ({ page, context }) => {
     const { backend, t } = await boot(page);
     await playToResult(page, t);
     await context.setOffline(true);
     await expect(page.getByText(t.welcome.offlineBanner)).toBeVisible();
-    if (await claimButton(page, t).isEnabled()) await claimButton(page, t).click();
-    await expect(restartButton(page, t)).toHaveCount(0);
-    await context.setOffline(false);
-    await expect(page.getByText(t.welcome.offlineBanner)).toBeHidden();
-    await expect(claimButton(page, t)).toBeEnabled({ timeout: T(10_000) });
     await claimButton(page, t).click();
-    await expect(restartButton(page, t)).toBeVisible({ timeout: T(15_000) });
-    expect(backend.rows("quiz_sessions")).toHaveLength(1);
+    await expect(restartButton(page, t)).toBeVisible({ timeout: T(10_000) });
+    await expect(page.getByText(t.success.queuedNote)).toBeVisible();
+    expect(backend.rows("quiz_sessions")).toHaveLength(0);
+    // the customer walks away and the next one starts; the network returns in the middle of their visit
+    await restartButton(page, t).click();
+    await tapToStart(page, t);
+    await context.setOffline(false);
+    await expect.poll(() => backend.rows("quiz_sessions").length, { timeout: T(15_000) }).toBe(1);
+    expect(backend.rows("quiz_sessions")[0]).toMatchObject({ email: VISITOR.email });
+    expect(await page.evaluate(() => localStorage.getItem("wb_claim_outbox"))).toBeNull();
   });
 });
 

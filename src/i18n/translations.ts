@@ -83,6 +83,9 @@ export interface T {
     title: (name: string) => string;
     titleNoName: string;
     productOnWay: string;
+    /** the lead is saved but there is no connection: the e-mail follows */
+    queuedOnWay: string;
+    queuedNote: string;
     recipient: string;
     spamNote: string;
     restart: string;
@@ -118,10 +121,14 @@ export interface T {
       kioskActiveDesc: string;
       kioskInactiveDesc: string;
       kioskInstallHint: string;
+      /** leads saved on this iPad, waiting for a connection */
+      pendingLeads: (n: number) => string;
       deactivate: string;
       activate: string;
     };
     pinStep: {
+      confirm: string;
+      unreachable: string;
       title: string;
       subtitle: string;
       cancel: string;
@@ -181,7 +188,7 @@ export const translations: Record<Lang, T> = {
       noStore: "Sede non configurata",
       noStoreHint: "Chiedi a un collaboratore di selezionare la sede prima di iniziare.",
       catalogOffline: "⚠ Catalogo offline — verifica connessione",
-      offlineBanner: "⚠ Connessione assente — il quiz funziona ma le email non verranno inviate",
+      offlineBanner: "⚠ Connessione assente — continua pure: l'email partirà appena torna",
       privacy: "Dati protetti · Conformità GDPR",
       noSpam: "Niente spam. Puoi cancellarti in qualsiasi momento.",
       consentLabel: "Accetto l'informativa sulla privacy",
@@ -239,6 +246,8 @@ export const translations: Record<Lang, T> = {
       title: (n) => `Perfetto, ${n}!`,
       titleNoName: "Complimenti!",
       productOnWay: "Il tuo pacchetto esclusivo è in arrivo a:",
+      queuedOnWay: "Salvato! Appena torna la connessione, il pacchetto parte per:",
+      queuedNote: "Nessuna connessione in questo momento: riceverai l'email appena torna.",
       recipient: "Destinatario",
       spamNote: "Non vedi l'email? Controlla anche la cartella spam.",
       restart: "🔄 Gioca di Nuovo",
@@ -272,10 +281,13 @@ export const translations: Record<Lang, T> = {
         kioskActiveDesc: "Schermo a tutto schermo — barra indirizzi nascosta",
         kioskInactiveDesc: "Attiva per nascondere la barra del browser",
         kioskInstallHint: "⚠ Per digitare (email, nome) senza uscire dal kiosk: aggiungi l'app alla Home dell'iPad — Condividi → \"Aggiungi a Home\" — e aprila da quell'icona.",
+        pendingLeads: (n) => `📥 ${n} contatti in attesa di connessione — partiranno da soli`,
         deactivate: "Disattiva",
         activate: "Attiva",
       },
       pinStep: {
+        confirm: "Conferma il PIN",
+        unreachable: "Impossibile verificare il PIN: manca la connessione",
         title: "Accesso Staff",
         subtitle: "Inserisci il PIN per accedere",
         cancel: "Annulla",
@@ -335,7 +347,7 @@ export const translations: Record<Lang, T> = {
       noStore: "Store not configured",
       noStoreHint: "Please ask a team member to select the store before you start.",
       catalogOffline: "⚠ Catalog offline — check connection",
-      offlineBanner: "⚠ No connection — the quiz works but emails won't be sent",
+      offlineBanner: "⚠ No connection — carry on: your email leaves as soon as it's back",
       privacy: "Secure data · GDPR compliant",
       noSpam: "No spam. Unsubscribe anytime.",
       consentLabel: "I accept the privacy notice",
@@ -393,6 +405,8 @@ export const translations: Record<Lang, T> = {
       title: (n) => `Perfect, ${n}!`,
       titleNoName: "Congratulations!",
       productOnWay: "Your exclusive package is on its way to:",
+      queuedOnWay: "Saved! As soon as the connection is back, your package leaves for:",
+      queuedNote: "There is no connection right now: your email will arrive once it is back.",
       recipient: "Recipient",
       spamNote: "Can't find the email? Check your spam folder too.",
       restart: "🔄 Play Again",
@@ -426,10 +440,13 @@ export const translations: Record<Lang, T> = {
         kioskActiveDesc: "Full-screen — browser address bar hidden",
         kioskInactiveDesc: "Activate to hide the browser bar",
         kioskInstallHint: "⚠ To type (email, name) without breaking kiosk mode: add the app to the iPad Home Screen — Share → \"Add to Home Screen\" — and open it from that icon.",
+        pendingLeads: (n) => `📥 ${n} lead(s) waiting for a connection — they go out on their own`,
         deactivate: "Deactivate",
         activate: "Activate",
       },
       pinStep: {
+        confirm: "Confirm PIN",
+        unreachable: "The PIN cannot be checked: no connection",
         title: "Staff Access",
         subtitle: "Enter the PIN to continue",
         cancel: "Cancel",
@@ -489,7 +506,7 @@ export const translations: Record<Lang, T> = {
       noStore: "Loja não configurada",
       noStoreHint: "Peça a um colaborador para selecionar a loja antes de começar.",
       catalogOffline: "⚠ Catálogo offline — verifique a conexão",
-      offlineBanner: "⚠ Sem conexão — o quiz funciona mas os e-mails não serão enviados",
+      offlineBanner: "⚠ Sem conexão — continue: o e-mail sai assim que ela voltar",
       privacy: "Dados protegidos · Conformidade GDPR",
       noSpam: "Sem spam. Pode cancelar a qualquer momento.",
       consentLabel: "Aceito a política de privacidade",
@@ -547,6 +564,8 @@ export const translations: Record<Lang, T> = {
       title: (n) => `Perfeito, ${n}!`,
       titleNoName: "Parabéns!",
       productOnWay: "O seu pacote exclusivo está a caminho de:",
+      queuedOnWay: "Guardado! Assim que a ligação voltar, o pacote segue para:",
+      queuedNote: "Sem ligação neste momento: o email chega assim que ela voltar.",
       recipient: "Destinatário",
       spamNote: "Não encontrou o email? Verifique também a pasta de spam.",
       restart: "🔄 Jogar Novamente",
@@ -580,10 +599,13 @@ export const translations: Record<Lang, T> = {
         kioskActiveDesc: "Tela cheia — barra de endereço oculta",
         kioskInactiveDesc: "Ativar para ocultar a barra do navegador",
         kioskInstallHint: "⚠ Para digitar (email, nome) sem quebrar o modo kiosk: adicione o app à Tela de Início do iPad — Compartilhar → \"Adicionar à Tela de Início\" — e abra por esse ícone.",
+        pendingLeads: (n) => `📥 ${n} contato(s) à espera de conexão — serão enviados sozinhos`,
         deactivate: "Desativar",
         activate: "Ativar",
       },
       pinStep: {
+        confirm: "Confirmar o PIN",
+        unreachable: "Não é possível verificar o PIN: sem conexão",
         title: "Acesso Staff",
         subtitle: "Insira o PIN para continuar",
         cancel: "Cancelar",
@@ -643,7 +665,7 @@ export const translations: Record<Lang, T> = {
       noStore: "Tienda no configurada",
       noStoreHint: "Pide a un empleado que seleccione la tienda antes de empezar.",
       catalogOffline: "⚠ Catálogo sin conexión — comprueba la red",
-      offlineBanner: "⚠ Sin conexión — el quiz funciona pero no se enviarán emails",
+      offlineBanner: "⚠ Sin conexión — continúa: el email saldrá en cuanto vuelva",
       privacy: "Datos protegidos · Cumplimiento RGPD",
       noSpam: "Sin spam. Puedes darte de baja en cualquier momento.",
       consentLabel: "Acepto la política de privacidad",
@@ -701,6 +723,8 @@ export const translations: Record<Lang, T> = {
       title: (n) => `¡Perfecto, ${n}!`,
       titleNoName: "¡Felicidades!",
       productOnWay: "Tu paquete exclusivo está en camino a:",
+      queuedOnWay: "¡Guardado! En cuanto vuelva la conexión, el paquete sale hacia:",
+      queuedNote: "Ahora mismo no hay conexión: recibirás el email en cuanto vuelva.",
       recipient: "Destinatario",
       spamNote: "¿No ves el email? Revisa también la carpeta de spam.",
       restart: "🔄 Jugar de Nuevo",
@@ -734,10 +758,13 @@ export const translations: Record<Lang, T> = {
         kioskActiveDesc: "Pantalla completa — barra de direcciones oculta",
         kioskInactiveDesc: "Activa para ocultar la barra del navegador",
         kioskInstallHint: "⚠ Para escribir (email, nombre) sin romper el modo kiosk: añade la app a la pantalla de inicio del iPad — Compartir → \"Añadir a inicio\" — y ábrela desde ese icono.",
+        pendingLeads: (n) => `📥 ${n} contacto(s) esperando conexión — se enviarán solos`,
         deactivate: "Desactivar",
         activate: "Activar",
       },
       pinStep: {
+        confirm: "Confirmar el PIN",
+        unreachable: "No se puede comprobar el PIN: sin conexión",
         title: "Acceso Staff",
         subtitle: "Introduce el PIN para continuar",
         cancel: "Cancelar",
@@ -797,7 +824,7 @@ export const translations: Record<Lang, T> = {
       noStore: "Boutique non configurée",
       noStoreHint: "Demandez à un collaborateur de sélectionner la boutique avant de commencer.",
       catalogOffline: "⚠ Catalogue hors ligne — vérifiez la connexion",
-      offlineBanner: "⚠ Pas de connexion — le quiz fonctionne mais les emails ne seront pas envoyés",
+      offlineBanner: "⚠ Pas de connexion — continuez : l'email partira dès son retour",
       privacy: "Données protégées · Conformité RGPD",
       noSpam: "Aucun spam. Désinscription possible à tout moment.",
       consentLabel: "J'accepte la politique de confidentialité",
@@ -855,6 +882,8 @@ export const translations: Record<Lang, T> = {
       title: (n) => `Parfait, ${n} !`,
       titleNoName: "Félicitations !",
       productOnWay: "Votre colis exclusif est en route vers :",
+      queuedOnWay: "Enregistré ! Dès le retour de la connexion, le colis part vers :",
+      queuedNote: "Pas de connexion pour le moment : l'email arrivera dès son retour.",
       recipient: "Destinataire",
       spamNote: "Vous ne trouvez pas l'email ? Vérifiez aussi le dossier spam.",
       restart: "🔄 Rejouer",
@@ -888,10 +917,13 @@ export const translations: Record<Lang, T> = {
         kioskActiveDesc: "Plein écran — barre d'adresse masquée",
         kioskInactiveDesc: "Activez pour masquer la barre du navigateur",
         kioskInstallHint: "⚠ Pour saisir (email, nom) sans casser le mode kiosk : ajoutez l'app à l'écran d'accueil de l'iPad — Partager → \"Sur l'écran d'accueil\" — et ouvrez-la depuis cette icône.",
+        pendingLeads: (n) => `📥 ${n} contact(s) en attente de connexion — envoi automatique`,
         deactivate: "Désactiver",
         activate: "Activer",
       },
       pinStep: {
+        confirm: "Confirmer le PIN",
+        unreachable: "Impossible de vérifier le PIN : pas de connexion",
         title: "Accès Staff",
         subtitle: "Entrez le PIN pour continuer",
         cancel: "Annuler",

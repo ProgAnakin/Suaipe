@@ -167,8 +167,9 @@ Stated plainly, so the buyer does not discover them:
    second run of the whole attack suite with the switch on prove it table by table, and that the kiosk is unaffected.
    What is not proven is the behaviour against a real Supabase Auth session — turn it on in a branch first
    ([`../server-hardening.md`](../server-hardening.md) §A, [`../deployment.md`](../deployment.md) step 8).
-2. **There is no offline claim queue.** If the backend stays down through three attempts the customer sees
-   an error and can retry; if they walk away, that lead is lost.
+2. **An undelivered lead lives on one iPad, for at most 7 days.** A claim nobody answers is kept on the device and delivered
+   when the network is back; clearing the site data, or an outage longer than that, loses it. It is stored as plain text in
+   the browser's storage (the iPad's own encryption applies), never shown by the kiosk, and deleted on delivery.
 3. **The kiosk's bundled demo catalogue** (`src/data/products.ts`) is the fallback when no catalogue can be
    loaded at all. A customer matched to a demo product has their lead stored but gets **no e-mail**, because
    the e-mail function (correctly) refuses a product that is not in `custom_products`. The kiosk shows the

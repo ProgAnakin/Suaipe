@@ -6,6 +6,29 @@ with a copy of the relevant Edge Function logs and the affected `quiz_sessions.i
 
 ---
 
+## 0. The backend is away (paused project, outage, shop without internet)
+
+**Symptom:** the *Backend health* workflow fails, `/manager` and `/stats` do not load, or the staff overlay of a kiosk
+(tap the store badge → PIN) shows **📥 N leads waiting for a connection**.
+
+**What the kiosk does meanwhile:** it keeps serving customers from its cached catalogue (up to 7 days old). A claim that
+nobody answers is kept on that iPad (`localStorage`, key `wb_claim_outbox`), the customer is told the e-mail follows, and the
+kiosk retries at start-up, when the network returns and every minute. A lead is deleted from the iPad the moment it is
+delivered, or after **7 days**. The staff PIN cannot be checked without a connection.
+
+**Fix:**
+
+1. Supabase dashboard → the project says **Paused** → *Resume project*. A free-plan project is paused after about a week with
+   little activity, and can be resumed for **90 days** only; after that you can download the backup but not restart the
+   project. A shop should not run on the free plan: paid projects are never paused.
+2. Not paused? <https://status.supabase.com>, then the wifi of the shop.
+3. **Do not** clear the site data of an iPad, reinstall the app or remove it from the Home Screen while leads are waiting:
+   that deletes them. Leave the kiosk open and online; the count in the overlay goes down on its own.
+4. Delivered leads are dated by the moment of delivery (`created_at`); `consent_given_at` holds the moment of the visit. A
+   queued claim is not counted as `claimed` in the funnel.
+
+---
+
 ## 1. Customer didn't receive the discount email
 
 **Symptom:** customer finished the quiz, saw the success screen, but no email

@@ -8,7 +8,7 @@
 
 [![CI](https://github.com/ProgAnakin/Suaipe/actions/workflows/ci.yml/badge.svg)](https://github.com/ProgAnakin/Suaipe/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/badge/version-2.0.1-3b82f6)](./CHANGELOG.md)
-[![Tests](https://img.shields.io/badge/tests-208%20unit%20%C2%B7%2082%20e2e%20%C2%B7%20147%20SQL-22d3ee)](#-quality)
+[![Tests](https://img.shields.io/badge/tests-300%20unit%20%C2%B7%2093%20e2e%20%C2%B7%20166%20SQL-22d3ee)](#-quality)
 [![Languages](https://img.shields.io/badge/i18n-5%20languages-22d3ee)](./src/i18n/translations.ts)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black)](https://react.dev/)
@@ -90,7 +90,7 @@
 2. **Quiz**: eight yes/no cards, swiped or tapped. Each card belongs to one of eight tags — `audio`, `productivity`, `recovery`, `sport`, `style`, `tech`, `travel`, `wellness`; a "yes" activates its tag.
 3. **Match**: every product in the store's catalogue carries about three tags. The product whose tags overlap most with the customer's wins (ties are broken at random); the match percentage is the share of its tags the customer activated, shown between 45 % and 98 %.
 4. **Claim**: the lead is stored (with the product snapshot and the consent timestamp) and a database webhook calls the `on-session-created` Edge Function, which issues the code (`SUP-XXXXXXXX##`, the last two digits being the discount), builds the e-mail in the customer's language and sends it through Brevo. It also relays the lead to a Google Sheet (CRM), if configured.
-5. After 45 s without a touch (90 s on the result screen) the kiosk warns, then returns to the attract screen for the next customer.
+5. After 45 s without a touch (90 s on the welcome form and the result screen) the kiosk warns, then returns to the attract screen for the next customer.
 
 ```mermaid
 flowchart LR
@@ -139,6 +139,7 @@ flowchart LR
 - 📧 **E-mail in the customer's language** — product, video, discount code, FAQ; the wording is edited in the Manager, per language, and applies to the next e-mail without a redeploy
 - 🔄 **Stays current** — the catalogue, prices, store settings and quiz cards are re-read when the iPad is idle on the attract screen (every five minutes), wakes up, reconnects or restarts; a half-answered refresh never replaces a good catalogue
 - 🔁 **Safe claims** — a lead is stored once even if the network drops the answer (idempotent retry); nothing waits forever (12 s per attempt)
+- 📥 **Survives an outage** — when the shop's wifi or the backend is down, the kiosk keeps working on its last catalogue and keeps the leads on the iPad until they can be delivered (7 days at most)
 - 💤 **Unattended** — inactivity reset, wake lock, an offline banner, a catalogue cache that survives a bad connection
 - 🎵 **Synthesised soundtrack** — generative Web Audio, no audio files
 
@@ -165,13 +166,13 @@ flowchart LR
 | Area | How it is handled |
 |---|---|
 | **Staff sign-in** | Supabase Auth + **TOTP (aal2) on every staff area** — an account without a TOTP factor must enrol before it gets in. `/manager` sends anyone below aal2 to the sign-in on `/stats`; `/consulente` has its own sign-in with the same step. The kiosk's staff entry (store selection, shortcuts to the dashboards) is a PIN checked by an Edge Function: constant-time comparison, per-address and global lockouts. |
-| **Authorisation** | Row-Level Security on all 15 tables, role-scoped policies, and `SECURITY DEFINER` functions that check the caller's role themselves. Verified by an **attack suite that runs against the real schema** (`supabase/tests`, 84 checks) — see [QA report](./docs/qa/QA-REPORT.md). |
+| **Authorisation** | Row-Level Security on all 15 tables, role-scoped policies, and `SECURITY DEFINER` functions that check the caller's role themselves. Verified by an **attack suite that runs against the real schema** (`supabase/tests`, 103 checks) — see [QA report](./docs/qa/QA-REPORT.md). |
 | **Customer data** | Name and e-mail are plaintext columns protected by RLS (managers: all stores; store responsibles: their own) plus the platform's at-rest encryption — a deliberate choice that keeps search possible ([ADR 003](./docs/adr/003-pii-encryption-at-rest.md)). Retention is a button in the Manager. The service worker never caches customer data. |
 | **What the e-mail says** | The discount, product name, price, image and video in an e-mail come from **your database**, not from the browser that created the lead; an unknown product gets no e-mail. |
 | **Abuse limits** | One e-mail per address per hour (case-insensitive, enforced server-side); at most five leads per address per hour and 120 leads per minute in the database; the e-mail webhook fails closed without its secret. |
 | **Injection** | PostgREST filters are quoted; CSV cells and Google-Sheets cells cannot run as formulas; every value in an e-mail is HTML-escaped; there is no `dangerouslySetInnerHTML`. |
 | **Transport & headers** | Strict CORS allow-list; CSP, HSTS and friends in `vercel.json`. |
-| **Observability** | Optional Sentry (errors; session replay with all text and inputs masked). |
+| **Observability** | Optional Sentry (errors only, scrubbed of e-mail addresses and query strings; replay is off unless asked for). A scheduled workflow checks that the live backend answers. |
 
 Report a vulnerability through [`SECURITY.md`](./SECURITY.md).
 

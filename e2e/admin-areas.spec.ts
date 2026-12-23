@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import fs from "node:fs";
 import { MockBackend, seedTables, type Row } from "./support/mock-backend";
-import { appErrors, attractCta, boot, BROKEN_TEXT, T } from "./support/kiosk";
+import { appErrors, attractCta, boot, BROKEN_TEXT, T, tapToStart } from "./support/kiosk";
 import { sampleSessions, signInAs } from "./support/staff";
 
 // The staff areas against a backend with MORE data than one request can carry (PostgREST answers
@@ -61,6 +61,60 @@ test.describe("the kiosk and staff sessions", () => {
     const { backend, t } = await boot(page);
     await expect(attractCta(page, t)).toBeVisible({ timeout: T(15_000) });
     expect(backend.calls("/auth/v1/logout")).toHaveLength(0);
+  });
+});
+
+test.describe("the staff overlay of the kiosk", () => {
+  const open = async (page: Page, backend: MockBackend) => {
+    // the PIN of the deployment guide: six digits
+    backend.functions.set("verify-pin", (body) => ({ body: { valid: body.pin_input === "246810", locked_seconds: 0 } }));
+    const booted = await boot(page, { backend });
+    await tapToStart(page, booted.t); // the store badge is on the welcome screen
+    await page.getByRole("button", { name: /Milano/ }).click();
+    return booted;
+  };
+  const type = async (page: Page, pin: string) => {
+    for (const d of pin) await page.getByRole("button", { name: `Digit ${d}` }).click();
+  };
+
+  test("a six-digit PIN opens it; a wrong one, or no connection, says which", async ({ page }) => {
+    const backend = new MockBackend(seedTables());
+    const { t } = await open(page, backend);
+    const confirm = page.getByRole("button", { name: t.admin.pinStep.confirm });
+    await type(page, "246811");
+    await confirm.click();
+    await expect(page.getByText(t.changeEmail.pinError)).toBeVisible();
+
+    backend.fail(/verify[-_](staff_)?pin/, { kind: "abort" });
+    await type(page, "246810");
+    await confirm.click();
+    await expect(page.getByText(t.admin.pinStep.unreachable)).toBeVisible();
+
+    backend.clearFaults();
+    await type(page, "246810");
+    await confirm.click();
+    await expect(page.getByRole("button", { name: t.admin.storeStep.saveAndReturn })).toBeVisible();
+    await expect(page.getByText("📥")).toHaveCount(0); // nothing is waiting on this iPad
+  });
+
+  test("staff see how many leads are waiting for a connection — on an 11\" iPad in landscape too", async ({ page }) => {
+    await page.setViewportSize({ width: 1194, height: 834 });
+    const backend = new MockBackend(seedTables());
+    backend.fail("/rest/v1/quiz_sessions", { kind: "abort" }, { method: "POST" });
+    await page.addInitScript(() => localStorage.setItem("wb_claim_outbox", JSON.stringify(
+      [1, 2].map((n) => ({ queuedAt: Date.now(), payload: { id: `00000000-0000-4000-8000-00000000000${n}`, email: `v${n}@example.com` } })))));
+    const { t } = await open(page, backend);
+    await type(page, "246810");
+    await page.getByRole("button", { name: t.admin.pinStep.confirm }).click();
+    await expect(page.getByText(t.admin.storeStep.pendingLeads(2))).toBeInViewport({ ratio: 1 });
+    await expect(page.getByText("v1@example.com")).toHaveCount(0); // a count, never the people
+    await expect(page.getByRole("button", { name: t.admin.storeStep.goToConsulente })).toBeInViewport({ ratio: 1 });
+    // an iPad mini is shorter than the panel: it scrolls inside itself (the kiosk page never scrolls)
+    await page.setViewportSize({ width: 1133, height: 744 });
+    const last = page.getByRole("button", { name: t.admin.storeStep.activate });
+    await last.scrollIntoViewIfNeeded();
+    await expect(last).toBeInViewport({ ratio: 1 });
+    await expect(page.getByText(t.admin.storeStep.title)).not.toBeInViewport(); // it really had to scroll
   });
 });
 

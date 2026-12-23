@@ -1,12 +1,9 @@
-import { useState, useCallback, useRef } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { useState, useRef } from "react";
+import { motion } from "framer-motion";
 import { SuaipeLogo } from "./SuaipeLogo";
 import { useLang } from "@/i18n/LanguageContext";
 import { useFocusTrap } from "@/hooks/useFocusTrap";
-import { useLockoutCountdown } from "@/hooks/useLockoutCountdown";
-import { verifyStaffPin } from "@/lib/verifyStaffPin";
-
-const KEYS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "", "0", "⌫"];
+import { PinPad } from "@/components/PinPad";
 
 interface KioskLockScreenProps {
   onStartQuiz: () => void;
@@ -16,36 +13,8 @@ interface KioskLockScreenProps {
 export const KioskLockScreen = ({ onStartQuiz, onDeactivate }: KioskLockScreenProps) => {
   const { t } = useLang();
   const [showPin, setShowPin] = useState(false);
-  const [pin, setPin] = useState("");
-  const [shake, setShake] = useState(false);
-  const [verifying, setVerifying] = useState(false);
-  const { lockedSeconds, isLocked, setLockedSeconds } = useLockoutCountdown();
   const pinDialogRef = useRef<HTMLDivElement>(null);
-  useFocusTrap(pinDialogRef, () => { setShowPin(false); setPin(""); }, showPin);
-
-  const handleKey = useCallback(async (key: string) => {
-    if (isLocked || verifying) return;
-    if (key === "⌫") { setPin((p) => p.slice(0, -1)); return; }
-    if (pin.length >= 4) return;
-
-    const next = pin + key;
-    setPin(next);
-    if (next.length < 4) return;
-
-    setVerifying(true);
-    const result = await verifyStaffPin(next);
-    setVerifying(false);
-
-    if (result?.valid === true) {
-      onDeactivate();
-    } else {
-      if (result?.locked_seconds && result.locked_seconds > 0) {
-        setLockedSeconds(result.locked_seconds);
-      }
-      setShake(true);
-      setTimeout(() => { setShake(false); setPin(""); }, 600);
-    }
-  }, [pin, isLocked, verifying, onDeactivate, setLockedSeconds]);
+  useFocusTrap(pinDialogRef, () => setShowPin(false), showPin);
 
   // ── PIN entry view ─────────────────────────────────────────────────
   if (showPin) {
@@ -67,64 +36,10 @@ export const KioskLockScreen = ({ onStartQuiz, onDeactivate }: KioskLockScreenPr
             <p className="mt-1 text-xs text-muted-foreground">{t.admin.kioskLock.pinSubtitle}</p>
           </div>
 
-          <AnimatePresence>
-            {isLocked && (
-              <motion.div
-                initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
-                className="mb-4 rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-center text-xs text-destructive"
-              >
-                {t.admin.kioskLock.tooManyAttempts(lockedSeconds)}
-              </motion.div>
-            )}
-          </AnimatePresence>
-
-          <motion.div
-            className="mb-8 flex justify-center gap-4"
-            animate={shake ? { x: [-8, 8, -6, 6, -4, 4, 0] } : {}}
-            transition={{ duration: 0.4 }}
-          >
-            {[0, 1, 2, 3].map((i) => (
-              <motion.div
-                key={i}
-                className="h-4 w-4 rounded-full border-2 border-primary"
-                animate={{
-                  backgroundColor: i < pin.length ? "hsl(var(--primary))" : "transparent",
-                  scale: i === pin.length - 1 && pin.length > 0 ? [1, 1.3, 1] : 1,
-                }}
-                transition={{ duration: 0.15 }}
-              />
-            ))}
-          </motion.div>
-
-          {verifying && (
-            <p className="mb-3 text-center text-xs text-muted-foreground animate-pulse">{t.admin.kioskLock.verifying}</p>
-          )}
-
-          {/* Numeric keypad — kiosk-friendly tap targets (≥64px) */}
-          <div className={`grid grid-cols-3 gap-3 ${isLocked || verifying ? "pointer-events-none opacity-40" : ""}`}>
-            {KEYS.map((key, i) =>
-              key === "" ? (
-                <div key={i} />
-              ) : (
-                <motion.button
-                  key={i}
-                  onClick={() => handleKey(key)}
-                  aria-label={key === "⌫" ? "Backspace" : `Digit ${key}`}
-                  className={`flex h-16 items-center justify-center rounded-2xl text-xl font-semibold transition-colors ${
-                    key === "⌫"
-                      ? "bg-muted text-muted-foreground"
-                      : "bg-secondary text-foreground hover:bg-primary/20 active:bg-primary/30"
-                  }`}
-                  whileTap={{ scale: 0.92 }}
-                >
-                  {key}
-                </motion.button>
-              ),
-            )}
-          </div>
+          <PinPad onValid={onDeactivate} />
 
           <button
-            onClick={() => { setShowPin(false); setPin(""); }}
+            onClick={() => setShowPin(false)}
             className="mt-5 w-full text-center text-sm text-muted-foreground underline underline-offset-2"
           >
             {t.admin.kioskLock.cancel}

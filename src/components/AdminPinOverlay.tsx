@@ -1,17 +1,15 @@
-import { useState, useCallback, useRef } from "react";
+import { useState, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import { STORES, setStoredStoreId, getStoredStoreId } from "@/data/stores";
 import { useLang } from "@/i18n/LanguageContext";
 import { useFocusTrap } from "@/hooks/useFocusTrap";
 import { useKioskMode } from "@/hooks/useKioskMode";
-import { useLockoutCountdown } from "@/hooks/useLockoutCountdown";
-import { verifyStaffPin } from "@/lib/verifyStaffPin";
+import { PinPad } from "@/components/PinPad";
+import { pruneOutbox } from "@/lib/claimOutbox";
 
 // PIN validation is server-side via Supabase RPC (verify_staff_pin).
 // Lockout + attempt logging are also managed server-side.
-
-const KEYS = ["1","2","3","4","5","6","7","8","9","","0","⌫"];
 
 type Step = "pin" | "store";
 
@@ -23,47 +21,12 @@ const AdminPinOverlay = ({ onClose }: AdminPinOverlayProps) => {
   const { t } = useLang();
   const { isKioskLocked, activateKiosk, deactivateKiosk, isStandalone } = useKioskMode();
   const [step, setStep] = useState<Step>("pin");
-  const [pin, setPin] = useState("");
-  const [shake, setShake] = useState(false);
-  const [verifying, setVerifying] = useState(false);
-  const { lockedSeconds, isLocked, setLockedSeconds } = useLockoutCountdown();
   const [currentStoreId, setCurrentStoreId] = useState<string | null>(getStoredStoreId);
   const [savedStoreId, setSavedStoreId] = useState<string | null>(null); // for visual confirmation
+  const [waitingLeads] = useState(() => pruneOutbox()); // leads this iPad has not been able to deliver yet
   const navigate = useNavigate();
   const pinDialogRef = useRef<HTMLDivElement>(null);
   useFocusTrap(pinDialogRef, onClose, step === "pin");
-
-  const handleKey = useCallback(async (key: string) => {
-    if (isLocked || verifying) return;
-
-    if (key === "⌫") {
-      setPin((p) => p.slice(0, -1));
-      return;
-    }
-    if (pin.length >= 4) return;
-
-    const next = pin + key;
-    setPin(next);
-
-    if (next.length === 4) {
-      setVerifying(true);
-      const result = await verifyStaffPin(next);
-      setVerifying(false);
-
-      if (result?.valid === true) {
-        setTimeout(() => setStep("store"), 300);
-      } else {
-        if (result?.locked_seconds && result.locked_seconds > 0) {
-          setLockedSeconds(result.locked_seconds);
-        }
-        setShake(true);
-        setTimeout(() => {
-          setShake(false);
-          setPin("");
-        }, 600);
-      }
-    }
-  }, [pin, isLocked, verifying, setLockedSeconds]);
 
   const handleSelectStore = (storeId: string) => {
     setStoredStoreId(storeId);
@@ -83,7 +46,7 @@ const AdminPinOverlay = ({ onClose }: AdminPinOverlayProps) => {
         exit={{ opacity: 0 }}
       >
         <motion.div
-          className="mx-6 w-full max-w-sm rounded-3xl border border-border bg-card p-8 shadow-2xl"
+          className="max-h-[calc(100dvh-1.5rem)] overflow-y-auto overscroll-contain mx-6 w-full max-w-sm rounded-3xl border border-border bg-card p-8 shadow-2xl"
           initial={{ scale: 0.85, opacity: 0, y: 20 }}
           animate={{ scale: 1, opacity: 1, y: 0 }}
           exit={{ scale: 0.85, opacity: 0, y: 20 }}
@@ -96,6 +59,12 @@ const AdminPinOverlay = ({ onClose }: AdminPinOverlayProps) => {
               {t.admin.storeStep.subtitle}
             </p>
           </div>
+
+          {waitingLeads > 0 && (
+            <p role="status" className="mb-4 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-center text-xs leading-snug text-amber-300">
+              {t.admin.storeStep.pendingLeads(waitingLeads)}
+            </p>
+          )}
 
           {/* Store list */}
           <div className="space-y-2">
@@ -229,66 +198,7 @@ const AdminPinOverlay = ({ onClose }: AdminPinOverlayProps) => {
           <p className="mt-1 text-xs text-muted-foreground">{t.admin.pinStep.subtitle}</p>
         </div>
 
-        {/* Locked banner */}
-        <AnimatePresence>
-          {isLocked && (
-            <motion.div
-              initial={{ opacity: 0, y: -4 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0 }}
-              className="mb-4 rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-center text-xs text-destructive"
-            >
-              {t.changeEmail.tooManyAttempts(lockedSeconds)}
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* PIN dots */}
-        <motion.div
-          className="mb-8 flex justify-center gap-4"
-          animate={shake ? { x: [-8, 8, -6, 6, -4, 4, 0] } : {}}
-          transition={{ duration: 0.4 }}
-        >
-          {[0, 1, 2, 3].map((i) => (
-            <motion.div
-              key={i}
-              className="h-4 w-4 rounded-full border-2 border-primary"
-              animate={{
-                backgroundColor: i < pin.length ? "hsl(var(--primary))" : "transparent",
-                scale: i === pin.length - 1 && pin.length > 0 ? [1, 1.3, 1] : 1,
-              }}
-              transition={{ duration: 0.15 }}
-            />
-          ))}
-        </motion.div>
-
-        {/* Verifying indicator */}
-        {verifying && (
-          <p className="mb-3 text-center text-xs text-muted-foreground animate-pulse">{t.changeEmail.verifying}</p>
-        )}
-
-        {/* Numeric keypad — kiosk-friendly tap targets (≥64px) */}
-        <div className={`grid grid-cols-3 gap-3 ${isLocked || verifying ? "pointer-events-none opacity-40" : ""}`}>
-          {KEYS.map((key, i) => (
-            key === "" ? (
-              <div key={i} />
-            ) : (
-              <motion.button
-                key={i}
-                onClick={() => handleKey(key)}
-                aria-label={key === "⌫" ? "Backspace" : `Digit ${key}`}
-                className={`flex h-16 items-center justify-center rounded-2xl text-xl font-semibold transition-colors ${
-                  key === "⌫"
-                    ? "bg-muted text-muted-foreground"
-                    : "bg-secondary text-foreground hover:bg-primary/20 active:bg-primary/30"
-                }`}
-                whileTap={{ scale: 0.92 }}
-              >
-                {key}
-              </motion.button>
-            )
-          ))}
-        </div>
+        <PinPad onValid={() => setStep("store")} />
 
         {/* Cancel */}
         <button

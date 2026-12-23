@@ -34,7 +34,9 @@ visitor's cooldown marker and the claim identity.
   client-generated `id` per visit and `23505` (unique violation) counts as success, so a
   retry after a *lost* response cannot store/e-mail the lead twice. The id is tied to the normalised e-mail
   (`src/lib/claimIdentity.ts`): a visitor who corrects the address gets a NEW id — otherwise the second claim would hit the
-  first row and be reported as stored with the wrong address. A DB webhook then
+  first row and be reported as stored with the wrong address. When **nobody answers** (`submitClaim` → `unreachable`: offline,
+  timeout, 5xx) the lead goes to the on-device outbox (`src/lib/claimOutbox.ts`, 7 days, deleted on delivery) and
+  `useClaimOutbox` delivers it later; a **refusal** (4xx) is shown to the customer and never queued. A DB webhook then
   fires `on-session-created` to send the email.
 - Hard guard: no (or an unknown) `store_id` configured → START is refused on the welcome
   screen and the claim is aborted (protects per-store analytics).
@@ -67,7 +69,7 @@ unit tests — don't change behaviour without updating `src/__tests__/getMatched
 - Opening the kiosk page (`/`) **always ends any staff session** left in that browser (`src/lib/staffSession.ts`, scope `local`):
   a Back button or an abandoned login step must not hand the next customer a signed-in tab.
 - Staff entry on the kiosk: **6-tap the logo** or tap the **store badge** →
-  `AdminPinOverlay` (PIN → store selection + nav to /stats, /consulente + kiosk toggle).
+  `AdminPinOverlay` (PIN, 4–12 digits confirmed with ✓ — the one `PinPad.tsx`, never auto-submitted → store selection + nav to /stats, /consulente + kiosk toggle).
 
 ## Database (Supabase, RLS fail-closed on every table)
 
@@ -207,7 +209,7 @@ src/data/             products.ts (algorithm + fallback), questions.ts, quiz-car
 src/hooks/            kiosk hooks (wake lock, inactivity, kiosk mode, bg music, sound, …)
 src/i18n/             translations.ts (5 langs) + LanguageContext
 src/lib/              validators, csv, fetchAllPages, postgrestFilter, dayRange, withTimeout, imageProcessing,
-                      startupCache, verifyStaffPin, haptic, clientId, claimIdentity, publicKey, sentryScrub, staffSession
+                      startupCache, verifyStaffPin, haptic, clientId, claimIdentity, claimOutbox, submitClaim, publicKey, sentryScrub, staffSession
 supabase/functions/   on-session-created, verify-pin, relay-to-sheets, _shared/ (tested reference code)
 supabase/migrations/  versioned SQL (RLS, RPCs, schema) — apply manually; must apply to an EMPTY database
 supabase/tests/       run.sh + security.sql + supabase-shim.sql — the database attack suite

@@ -1,0 +1,42 @@
+name: Backend health
+
+# Asks the live backend the question every kiosk asks — "which quiz cards are active?" — and fails when there is no good
+# answer; GitHub then e-mails the repository owner. A kiosk hides an outage on purpose (cached catalogue, leads kept
+# on the iPad), so without this nobody notices that Supabase paused the project, an API key was rotated, or a policy broke.
+#
+# Needs two repository VARIABLES (Settings → Secrets and variables → Actions → Variables), the same public values as the
+# front end: VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY. Without them the check says so and does nothing.
+# Schedules run on the default branch only, and GitHub switches them off after 60 days without repository activity.
+on:
+  schedule:
+    - cron: "17 5,11,17 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  ping:
+    name: The kiosk's backend answers
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      URL: ${{ vars.VITE_SUPABASE_URL }}
+      KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+    steps:
+      - name: Read the active quiz cards as an anonymous kiosk
+        run: |
+          if [ -z "$URL" ] || [ -z "$KEY" ]; then
+            echo "::warning::VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_KEY are not set as repository variables — nothing checked"
+            exit 0
+          fi
+          status=$(curl -sS --retry 3 --retry-all-errors --retry-delay 20 --max-time 30 -o body.json -w '%{http_code}' \
+            -H "apikey: $KEY" "${URL%/}/rest/v1/quiz_cards?select=id&active=eq.true&limit=1") || status="no answer"
+          if [ "$status" != "200" ]; then
+            echo "::error::The backend answered '$status'. Kiosks are running on their cache and keeping leads on the iPad (7 days at most). If the project is paused: Supabase dashboard → Resume project. See docs/runbook.md §0."
+            exit 1
+          fi
+          if ! jq -e 'length > 0' body.json > /dev/null; then
+            echo "::error::The backend answers but a kiosk can read no active quiz card: check the quiz_cards rows and their read policy."
+            exit 1
+          fi
+          echo "OK"

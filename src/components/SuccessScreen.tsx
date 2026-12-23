@@ -7,6 +7,8 @@ interface SuccessScreenProps {
   email: string;
   userName: string;
   productName: string;
+  /** kept on this device, not delivered yet: the e-mail leaves when the connection is back */
+  queued?: boolean;
   onRestart: () => void;
 }
 
@@ -154,7 +156,7 @@ const EnvelopeIcon = () => (
 );
 
 // ── Main component ───────────────────────────────────────────────────────────────────────────
-const SuccessScreen = ({ email, userName, productName, onRestart }: SuccessScreenProps) => {
+const SuccessScreen = ({ email, userName, productName, queued = false, onRestart }: SuccessScreenProps) => {
   const checkScale = useMotionValue(0);
   const checkOpacity = useTransform(checkScale, [0, 1], [0, 1]);
   const { play } = useSound();
@@ -243,7 +245,7 @@ const SuccessScreen = ({ email, userName, productName, onRestart }: SuccessScree
             animate={{ opacity: 1 }}
             transition={{ delay: 0.85 }}
           >
-            {t.success.productOnWay}
+            {queued ? t.success.queuedOnWay : t.success.productOnWay}
           </motion.p>
         </motion.div>
 
@@ -290,7 +292,7 @@ const SuccessScreen = ({ email, userName, productName, onRestart }: SuccessScree
         {/* ── Spam note ── */}
         <motion.p className="text-center text-xs text-muted-foreground"
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.35 }}>
-          {t.success.spamNote}
+          {queued ? t.success.queuedNote : t.success.spamNote}
         </motion.p>
 
         {/* ── Restart button — sticky: always on screen ── */}

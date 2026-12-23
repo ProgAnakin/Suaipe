@@ -25,3 +25,10 @@ export const NETWORK_TIMEOUT_MS = 12_000;
 /** The e-mail cooldown pre-check. The server rate-limits e-mails anyway, so on a slow network the
  *  visitor is let through after this long instead of waiting on a form that never answers. */
 export const COOLDOWN_CHECK_TIMEOUT_MS = 6_000;
+
+/** How long a lead that could not be delivered may wait on the device (src/lib/claimOutbox.ts), and how old a cached
+ *  catalogue may be and still be better than the bundled demo one. Named in the privacy notice: keep them in step. */
+export const OFFLINE_KEEP_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** How often a kiosk with undelivered leads tries again. */
+export const OUTBOX_RETRY_INTERVAL_MS = 60 * 1000;

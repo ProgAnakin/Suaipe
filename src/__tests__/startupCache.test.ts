@@ -17,9 +17,17 @@ describe("writeCache / readCache", () => {
     // Manually corrupt the timestamp to simulate expiry
     const raw = localStorage.getItem("wm_cache_old")!;
     const entry = JSON.parse(raw);
-    entry.ts = Date.now() - 6 * 60 * 1000; // 6 min ago > 5 min TTL
+    entry.ts = Date.now() - 8 * 24 * 60 * 60 * 1000; // 8 days ago > 7 days
     localStorage.setItem("wm_cache_old", JSON.stringify(entry));
     expect(readCache("old")).toBeNull();
+  });
+
+  it("survives a night: an iPad restarted without wifi keeps the shop's real catalogue", () => {
+    writeCache("catalogue", { products: 12 });
+    const entry = JSON.parse(localStorage.getItem("wm_cache_catalogue")!);
+    entry.ts = Date.now() - 3 * 24 * 60 * 60 * 1000;
+    localStorage.setItem("wm_cache_catalogue", JSON.stringify(entry));
+    expect(readCache("catalogue")).toEqual({ products: 12 });
   });
 
   it("returns null for unknown key", () => {

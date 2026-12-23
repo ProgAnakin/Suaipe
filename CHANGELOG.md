@@ -63,6 +63,18 @@ iPad size in every language. What broke is fixed below; the full account is in
   (open redirect and SSR hydration — the app has no user-controlled navigation targets and no SSR).
 
 ### Fixed
+- **Kiosk — a lead was lost when the backend did not answer.** The claim gave up after three attempts and asked a customer who
+  was about to leave to try again; offline, the button was disabled. The lead is now kept on the iPad and delivered by
+  itself (start-up, network back, every minute; 7 days at most, deleted on delivery), the success screen says the e-mail
+  follows, and the customer waits for one timeout instead of three. The staff overlay shows how many are waiting; the privacy
+  notice says so in all five languages.
+- **Kiosk — an iPad restarted without a network fell back to the bundled demo products** when its cached catalogue was older
+  than 5 minutes; those customers would never have got an e-mail. The real catalogue is now used for up to 7 days.
+- Kiosk — the music fades out between screens instead of being cut (the fade never ran), and a refused audio start is no
+  longer an uncaught exception.
+- **Kiosk — a staff PIN longer than four digits could not be typed.** The deployment guide asks for six or more, but the
+  three keypads sent the PIN at the fourth digit. One shared keypad now takes 4–12 digits and is confirmed with ✓; without
+  a connection it says so instead of "wrong PIN".
 - **Kiosk — a half-answered refresh wiped the catalogue.** A failing `custom_products` request was cached
   and applied as an empty catalogue. Any incomplete read now keeps what is in use; the cache is
   shape-checked.
@@ -106,6 +118,8 @@ iPad size in every language. What broke is fixed below; the full account is in
 - The migration chain applies to an **empty** database (`20260507000002` failed on a fresh project).
 
 ### Added
+- *Backend health* workflow: reads the live quiz cards three times a day, as a kiosk would, and fails (GitHub e-mails the
+  owner) when a paused project, a rotated key or a broken policy gets in the way. Needs two repository variables.
 - **The second factor in the database** — migration `20261011000003`: restrictive RLS policies and a check in every
   staff-only RPC require an `aal2` token. Behind a switch (`app_config.require_mfa`) that ships **off**, so applying it
   changes nothing; `UPDATE public.app_config SET value = 'on' …` enforces it once every staff account has an

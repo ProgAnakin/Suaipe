@@ -145,6 +145,11 @@ The kiosk is unaffected either way (claims, funnel events and catalogue reads ne
 
 ## 9. After go-live
 
+- **Watch the backend.** Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` as GitHub repository *variables*: the
+  *Backend health* workflow then reads the live quiz cards three times a day and e-mails you when that fails. Put the
+  Supabase project on a paid plan before the first customer: a free one is **paused** after about a week with little activity
+  ([`runbook.md`](./runbook.md) §0).
+
 - The catalogue, prices, store settings and quiz cards you change in the Manager reach the iPads within
   five minutes of being idle (and at every restart) — no reload needed.
 - `docs/runbook.md` has the triage for the usual incidents; `supabase/tests/run.sh` is the regression net for

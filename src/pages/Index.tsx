@@ -8,7 +8,6 @@ import AttractScreen from "@/components/AttractScreen";
 import { KioskLockScreen } from "@/components/KioskLockScreen";
 import { getMatchedProduct, type Product } from "@/data/products";
 import { supabase } from "@/integrations/supabase/client";
-import type { Database } from "@/integrations/supabase/types";
 import { useInactivityReset } from "@/hooks/useInactivityReset";
 import { useWakeLock } from "@/hooks/useWakeLock";
 import { useBgMusic } from "@/hooks/useBgMusic";
@@ -29,6 +28,9 @@ import { buildTagMap, MAX_ACTIVE_QUIZ_CARDS } from "@/data/quiz-cards";
 import { readCache, writeCache } from "@/lib/startupCache";
 import { claimIdentityFor, type ClaimIdentity } from "@/lib/claimIdentity";
 import { endStaffSession } from "@/lib/staffSession";
+import { enqueueClaim } from "@/lib/claimOutbox";
+import { submitClaim } from "@/lib/submitClaim";
+import { deliverWaitingClaims, useClaimOutbox } from "@/hooks/useClaimOutbox";
 import { toAbsoluteAssetUrl } from "@/lib/validators";
 import { withTimeout } from "@/lib/withTimeout";
 
@@ -148,22 +150,6 @@ async function fetchStartupSnapshot(storeId: string, previousCards: QuizCard[]):
   };
 }
 
-type SessionInsert = Database["public"]["Tables"]["quiz_sessions"]["Insert"];
-type InsertResult = { error: { code?: string; message: string } | null };
-
-/** One attempt to store the lead. A request that never answers is abandoned after NETWORK_TIMEOUT_MS. */
-async function insertQuizSession(payload: SessionInsert): Promise<InsertResult> {
-  const abort = new AbortController();
-  const timer = setTimeout(() => abort.abort(), NETWORK_TIMEOUT_MS);
-  try {
-    return await supabase.from("quiz_sessions").insert(payload).abortSignal(abort.signal);
-  } catch (err) {
-    return { error: { message: err instanceof Error ? err.message : String(err) } };
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
 const Index = () => {
   const { t, lang } = useLang();
   const { isKioskLocked, deactivateKiosk } = useKioskMode();
@@ -176,6 +162,8 @@ const Index = () => {
   const [quizAnswers, setQuizAnswers] = useState<Record<number, boolean>>({});
   const [claiming, setClaiming] = useState(false);
   const [claimError, setClaimError] = useState(false);
+  /** the lead is safe on this device but not delivered yet: the success screen must not promise an e-mail "on its way" */
+  const [claimQueued, setClaimQueued] = useState(false);
   const [inactivitySecondsLeft, setInactivitySecondsLeft] = useState<number | null>(null);
   const [funnelKey, setFunnelKey] = useState(() => crypto.randomUUID());
   const [activeProductIds, setActiveProductIds] = useState<Set<string> | null>(null);
@@ -430,25 +418,20 @@ const Index = () => {
       consent_given_at: user.consentGivenAt,
     };
 
-    // Retry up to 2 times with exponential backoff before giving up. Each attempt is abandoned
-    // after NETWORK_TIMEOUT_MS so a request that never answers cannot freeze the result screen.
-    let lastError: InsertResult["error"] = null;
-    for (let attempt = 0; attempt < 3; attempt++) {
-      if (attempt > 0) await new Promise((r) => setTimeout(r, 500 * 2 ** (attempt - 1)));
-      const { error } = await insertQuizSession(payload);
-      // 23505 = unique violation on the id: an earlier attempt of THIS claim did get through.
-      if (!error || error.code === "23505") { lastError = null; break; }
-      lastError = error;
-    }
-    if (lastError) {
-      console.error("[suaipe] quiz_sessions insert failed:", lastError);
+    const outcome = await submitClaim(payload);
+    // Nobody answered: keep the lead on this device and deliver it when the network is back, instead of asking a
+    // customer who is about to leave to try again. A refusal, or a device that cannot store it, is told as it is.
+    const queued = outcome === "unreachable" && enqueueClaim(payload);
+    if (outcome !== "stored" && !queued) {
       setClaiming(false);
       setClaimError(true);
       return;
     }
 
     // Google Sheets relay is handled server-side in the on-session-created Edge Function.
-    trackFunnel(funnelKey, "claimed");
+    if (queued) deliverWaitingClaims();
+    else trackFunnel(funnelKey, "claimed");
+    setClaimQueued(queued);
     setClaimError(false);
     setClaiming(false);
     setScreen("success");
@@ -466,6 +449,7 @@ const Index = () => {
     setQuizAnswers({});
     setInactivitySecondsLeft(null);
     setClaimError(false);
+    setClaimQueued(false);
     claimRef.current = null;
     setFunnelKey(crypto.randomUUID());
     // The next customer gets the freshest catalogue: data that arrived mid-visit goes live now,
@@ -479,6 +463,7 @@ const Index = () => {
   // would be inherited by the next customer (see endStaffSession).
   useEffect(() => { void endStaffSession(); }, []);
 
+  useClaimOutbox(isOnline);
   useWakeLock();
   // Lock the document to a fixed, no-scroll viewport while the kiosk route
   // is mounted — admin routes (/manager, /stats, /consulente) keep their
@@ -621,7 +606,6 @@ const Index = () => {
               onChangeEmail={(email) => setUser((u) => ({ ...u, email }))}
               claiming={claiming}
               claimError={claimError}
-              isOnline={isOnline}
             />
           )}
           {screen === "success" && matchedProduct && (
@@ -629,6 +613,7 @@ const Index = () => {
               email={user.email}
               userName={`${user.nome} ${user.cognome}`}
               productName={matchedProduct.name}
+              queued={claimQueued}
               onRestart={handleRestart}
             />
           )}

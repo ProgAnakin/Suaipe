@@ -1,4 +1,9 @@
-const TTL_MS = 5 * 60 * 1000; // 5 minutes
+import { OFFLINE_KEEP_MS } from "@/config/timings";
+
+// The cached snapshot is shown at once and replaced as soon as the network answers, so its age costs nothing when
+// there IS a network. When there is none — an iPad restarted in a shop whose wifi is down — last week's real
+// catalogue is far better than the bundled demo products, whose customers would never get an e-mail.
+const TTL_MS = OFFLINE_KEEP_MS;
 
 // Bump this whenever the cache schema changes incompatibly.
 const CACHE_VERSION = "2";
