@@ -16,10 +16,10 @@ has to do.
 | Gate | Result |
 |---|---|
 | `npm run typecheck` · `npm run lint` | clean (lint: 0 errors, 4 known `react-refresh` warnings) |
-| `npm test` | **344** unit tests, 35 files |
+| `npm test` | **344** unit tests, 34 files |
 | `npm run build` | passes |
-| `npm audit --omit=dev --audit-level=high` | passes — 2 *moderate* `react-router` advisories remain ([residual risks](#residual-risks-not-fixed)) |
-| Database attack suite (`npm run test:sql`) | **103** attack checks (run twice: second factor off, then on) + **63** second-factor checks; 61 migrations applied to an **empty** PostgreSQL first |
+| `npm audit --omit=dev --audit-level=high` | **0** vulnerabilities |
+| Database attack suite (`npm run test:sql`) | **110** attack checks (run three times: second factor off, then on, then on a database that had drifted like the live one) + **63** second-factor checks; 62 migrations applied to an **empty** PostgreSQL first |
 | Browser suites (`npm run test:e2e`, Chromium, iPad viewport) | **92** tests green in ~6 min (4 workers) |
 | WebKit (the iPad engine) | the smoke project is a required CI job and green; the whole browser suite (70 further scenarios) was also green on Playwright's WebKit on the last CI run — an advisory job, with *Reduce Motion* on and timeouts ×3 — and the main flows were checked by hand on a real WebKit engine, see [WebKit](#webkit-the-engine-the-ipads-use) |
 
@@ -179,8 +179,11 @@ Stated plainly, so the buyer does not discover them:
    e-mail text says 24 hours. Staff decide at the till.
 5. **Product copy is single-language** (the description, FAQ and training text are one string each); the
    quiz cards and the e-mail template are per language.
-6. **`react-router` 6 has two moderate advisories** (open redirect via backslash; SSR hydration). The app
-   has no user-controlled navigation target and no SSR; the only fix is a major upgrade (v7).
+6. **The live database was not what the migrations describe** (found on 2026-12-23, when it could first be read). It had
+   nine permissive policies no migration leaves behind — among them, write access for everybody to the catalogue and the quiz
+   cards — and lacked the hardening of `20261011000001`. `20261223000001` reconciles both sides and `run.sh` proves it on a
+   replica of that drift. **The hole is closed only once the migrations are applied** ([operator actions](#operator-actions-in-this-order));
+   apply migrations with `supabase db push` from now on, never by hand in the dashboard.
 7. **`product_settings.store_id` has a legacy `DEFAULT 'corso-vercelli'`**; harmless while the app always
    sends the store, but a manual insert without one lands in that store.
 8. **The welcome and attract screens are not scroll-safe on very short phones** (landscape phones and the
@@ -210,7 +213,8 @@ Stated plainly, so the buyer does not discover them:
 1. `supabase db push` — applies `20261011000001_security_hardening.sql`, `20261011000002_funnel_events_scope.sql`
    and `20261011000003_mfa_gate_in_database.sql` (that last one changes nothing until step 7), then the three of the
    external-review round: `20261119000001_storage_bucket_limits.sql`, `20261119000002_guides_need_a_staff_role.sql` and
-   `20261119000003_funnel_time_and_login_lock_per_caller.sql`. Safe on a live database (idempotent, additive, rewrites no
+   `20261119000003_funnel_time_and_login_lock_per_caller.sql`, and `20261223000001_reconcile_production_drift.sql`, **without which
+   the hardening above is void on the live database**. Safe on a live database (idempotent, additive, rewrites no
    rows); the previous front end keeps working with them.
 2. `supabase functions deploy on-session-created verify-pin relay-to-sheets`.
 3. Authentication → Providers → Email: turn **off** "Allow new users to sign up".

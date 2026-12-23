@@ -17,19 +17,25 @@ MIGRATIONS="$HERE/../migrations"
 export PGHOST="${PGHOST:-localhost}" PGPORT="${PGPORT:-5432}" PGUSER="${PGUSER:-postgres}"
 DB1="suaipe_sql_test_$$_1"
 DB2="suaipe_sql_test_$$_2"
+DB3="suaipe_sql_test_$$_3"
 q() { psql -X -q -v ON_ERROR_STOP=1 "$@"; }
 
 cleanup() {
-  for db in "$DB1" "$DB2"; do psql -X -q -d postgres -c "DROP DATABASE IF EXISTS $db" >/dev/null 2>&1 || true; done
+  for db in "$DB1" "$DB2" "$DB3"; do psql -X -q -d postgres -c "DROP DATABASE IF EXISTS $db" >/dev/null 2>&1 || true; done
 }
 trap cleanup EXIT
 
-# a fresh database with the shim and every migration applied, in filename order
+# a fresh database with the shim and every migration applied, in filename order; with a second argument, the live
+# database's drift (drift-production.sql) is applied between the migrations it had and the ones it had not
 build_db() {
-  local db="$1" applied=0
+  local db="$1" drift="${2:-}" applied=0
   q -d postgres -c "CREATE DATABASE $db" >/dev/null
   q -d "$db" -f "$HERE/supabase-shim.sql" >/dev/null
   for f in $(ls "$MIGRATIONS"/*.sql | sort); do
+    if [ -n "$drift" ] && [[ "$(basename "$f")" > "20261011" ]]; then
+      q -d "$db" -f "$HERE/drift-production.sql" >/dev/null
+      drift=""
+    fi
     if ! q -d "$db" -f "$f" >/dev/null 2>"$HERE/.last-error"; then
       echo "✗ migration failed to apply on an empty database: $(basename "$f")" >&2
       sed -n '1,5p' "$HERE/.last-error" >&2
@@ -75,6 +81,22 @@ run_suite "$DB2" security.sql
 failed="$(failures "$DB2")"
 if [ "$failed" != "0" ]; then
   echo "✗ $failed security check(s) failed with the second factor enforced" >&2
+  exit 1
+fi
+
+# ── pass 3: a database that had drifted like the live one, repaired by the later migrations ───────────
+build_db "$DB3" drift
+echo "… the attack suite on a database that had drifted like the live one"
+run_suite "$DB3" security.sql
+failed="$(failures "$DB3")"
+if [ "$failed" != "0" ]; then
+  echo "✗ $failed security check(s) failed on the drifted database" >&2
+  exit 1
+fi
+# and nothing is left that a clean database does not have
+policies() { psql -X -At -d "$1" -c "SELECT tablename, policyname, cmd, permissive, roles, qual, with_check FROM pg_policies WHERE schemaname IN ('public', 'storage') AND tablename <> 'app_settings' ORDER BY 1, 2"; }
+if ! diff <(policies "$DB1") <(policies "$DB3"); then
+  echo "✗ the drifted database still has other policies than a clean one (< clean, > drifted)" >&2
   exit 1
 fi
 echo "✓ all security checks passed"

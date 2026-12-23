@@ -112,7 +112,9 @@ Roles: `manager` / `consulente_responsabile` / `consulente`. RPCs are
    on push to **`main`**). After editing `supabase/functions/*`, redeploy manually:
    `supabase functions deploy <name>`.
 3. **Migrations are applied manually** to Supabase (CLI `supabase db push` or the
-   SQL editor) — they don't run themselves on push.
+   SQL editor) — they don't run themselves on push. **The live database drifted once** (nine stray policies, two columns nobody had
+   written down — `20261223000001`): never change it in the dashboard, and never assume it matches the files. Permissive policies are
+   OR-ed: one leftover `USING (true)` voids the rest.
 4. **Production = `main`.** Dev branches: `claude/*`, `feat/*`, `fix/*` (CI runs on these).
 5. **Email content is DB-driven** (`email_template`, one row per language). Editing
    it in Manager → Email changes the **next** email immediately — no redeploy. Code
@@ -180,7 +182,7 @@ npm test            # vitest (344 unit tests)
 npm run test:e2e    # Playwright — all projects (92 browser tests, in-memory backend)
 npm run test:e2e:smoke       # only the ipad-landscape smoke project (what CI requires)
 npm run test:e2e:resilience  # kiosk resilience / layout / chaos + staff areas
-npm run test:sql    # migrations from zero + 166 checks (103 attacks, run with the 2nd factor off and on; 63 aal1/aal2) on a DISPOSABLE PostgreSQL
+npm run test:sql    # migrations from zero + 173 checks (110 attacks, run with the 2nd factor off, on, and on a drifted database; 63 aal1/aal2) on a DISPOSABLE PostgreSQL
 npm run docs:screenshots     # regenerate docs/screenshots from the running app (neutral sample data)
 npm run build       # production build (needs VITE_SUPABASE_URL + VITE_SUPABASE_PUBLISHABLE_KEY)
 ```

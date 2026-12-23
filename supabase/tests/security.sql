@@ -296,6 +296,16 @@ SELECT qa.check('login lock: only a hash of the address is stored', 'true',
 SELECT qa.check('login lock: anon cannot read or write the attempts table directly', 'ok rows=0', qa.as_user('anon', NULL, $q$SELECT * FROM public.login_attempts$q$));
 SELECT qa.check('login lock: the helper that derives the caller is not callable by anon', 'false', (SELECT has_function_privilege('anon', 'public.login_attempt_caller()', 'EXECUTE')::text));
 
+-- 13. what the live database taught us (2026-12-23): no stray policy, and every column the app reads ----------------------
+SELECT qa.check('anon cannot rewrite a product', 'ok rows=0', qa.as_user('anon', NULL, $q$UPDATE public.custom_products SET description = 'defaced'$q$));
+SELECT qa.check('anon cannot rewrite a quiz card', 'ok rows=0', qa.as_user('anon', NULL, $q$UPDATE public.quiz_cards SET text_it = 'defaced'$q$));
+SELECT qa.check('anon cannot hide a product everywhere', 'ERROR 42501', qa.as_user('anon', NULL, $q$INSERT INTO public.product_global_status(product_id, hidden) VALUES ('evil', true)$q$));
+SELECT qa.check('a role-less account cannot touch store settings', 'ERROR 42501', qa.as_user('authenticated', :X::uuid, $q$INSERT INTO public.product_settings(product_id, store_id, active) VALUES ('evil', 'milano', false)$q$));
+SELECT qa.check('a role-less account reads no funnel event', 'ok rows=0', qa.as_user('authenticated', :X::uuid, $q$SELECT * FROM public.quiz_funnel_events$q$));
+SELECT qa.check('a funnel event of an unknown type is refused', 'ERROR 23514', qa.as_user('anon', NULL, $q$INSERT INTO public.quiz_funnel_events(funnel_key,event_type,store_id) VALUES ('a0000000-0000-4000-8000-0000000000cc','bought','milano')$q$));
+SELECT qa.check('the kiosk''s start-up query on the store settings works on a database built from the migrations', 'ok rows=',
+  qa.as_user('anon', NULL, $q$SELECT product_id, active, price_override, image_url, video_url, discount_percent FROM public.product_settings WHERE store_id = 'milano'$q$));
+
 -- report ---------------------------------------------------------------------------------------------------------
 \o
 \pset format aligned

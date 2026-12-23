@@ -22,12 +22,20 @@ iPad size in every language. What broke is fixed below; the full account is in
    Then the three small ones of the external-review round, in name order: `20261119000001_storage_bucket_limits.sql`,
    `20261119000002_guides_need_a_staff_role.sql`, `20261119000003_funnel_time_and_login_lock_per_caller.sql` — all
    additive and idempotent; the previous front end keeps working with them. No Edge Function changed in that round.
+   Then `20261223000001_reconcile_production_drift.sql`: **the live database has policies that let anybody rewrite the catalogue
+   and the quiz cards, and that void the hardening above** — see Security.
 2. **Redeploy the three Edge Functions:** `supabase functions deploy on-session-created verify-pin relay-to-sheets`.
 3. Authentication → Providers → Email: turn **off** "Allow new users to sign up".
 4. Check the secrets listed in [`docs/deployment.md`](docs/deployment.md) (`WEBHOOK_SECRET` is required;
    `STAFF_PIN` should have six digits or more).
 
 ### Security
+- **The live database had drifted from this repository.** Read for the first time on 2026-12-23, it had nine permissive policies
+  that no migration leaves behind: anyone with the public key could rewrite the products, the quiz cards and the global status;
+  any signed-in account read every lead; a second INSERT policy voided the hardened one. `20261223000001` removes them, restores the
+  missing trigger, checks and index, and warns if another open policy is hiding. The database suite now also runs on a replica of
+  that drift and fails if one policy is left over.
+- `react-router` 7: its two advisories (one now rated high) are gone — `npm audit --omit=dev` reports 0 vulnerabilities.
 - `purge_sessions_older_than` was executable by anonymous visitors, had no authorisation and always
   deleted every store's leads. It is now `manager` (any store) or store responsible (own store only).
 - `quiz_sessions` INSERT accepted any column from the browser (a 90 % discount, a ready-made code,
@@ -59,10 +67,10 @@ iPad size in every language. What broke is fixed below; the full account is in
   - the error monitor (Sentry) reports errors only, scrubbed of e-mail addresses, query strings and user data; replay and
     tracing are off unless `VITE_SENTRY_REPLAY=true`;
   - CI: a read-only workflow token and every action pinned to a verified commit.
-- Production dependencies: `npm audit --omit=dev` is down to 2 moderate `react-router` advisories
-  (open redirect and SSR hydration — the app has no user-controlled navigation targets and no SSR).
 
 ### Fixed
+- **A database built from the migrations could not serve a kiosk:** `product_settings.image_url` / `video_url` existed only in the live
+  database, so the first query failed and a new installation recommended the bundled demo products for ever.
 - **Kiosk — a lead was lost when the backend did not answer.** The claim gave up after three attempts and asked a customer who
   was about to leave to try again; offline, the button was disabled. The lead is now kept on the iPad and delivered by
   itself (start-up, network back, every minute; 7 days at most, deleted on delivery), the success screen says the e-mail
@@ -132,8 +140,8 @@ iPad size in every language. What broke is fixed below; the full account is in
   authenticator (`docs/deployment.md` step 8). Without it, a staff *password* alone could read every lead through the
   REST API.
 - **Test suites:** 344 unit tests · 92 browser tests (kiosk resilience, layout in 5 languages × 8
-  screens, seeded chaos and a soak run, staff areas against 2 500 leads) · 166 database checks that
-  attack the schema as every role (103 of them run again with the second factor enforced). `npm run test:e2e`, `test:e2e:smoke`, `test:e2e:resilience`,
+  screens, seeded chaos and a soak run, staff areas against 2 500 leads) · 173 database checks that
+  attack the schema as every role (110 of them run again with the second factor enforced, and again on a drifted database). `npm run test:e2e`, `test:e2e:smoke`, `test:e2e:resilience`,
   `test:sql`; CI runs them (the resilience job is advisory). See `supabase/tests/README.md`.
 - `VITE_STORES` — define your own stores at build time (one line of JSON) instead of editing code.
 - `VITE_PRIVACY_CONTROLLER` / `VITE_PRIVACY_EMAIL` — the GDPR notice names the company that operates the kiosks and a

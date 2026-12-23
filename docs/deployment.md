@@ -24,7 +24,7 @@ supabase link --project-ref <your-project-ref>
 supabase db push             # applies supabase/migrations/*.sql in filename order
 ```
 
-All 61 migrations apply to an empty database (CI proves it on every push). The three of `20261011…` are the pre-sale
+All 62 migrations apply to an empty database (CI proves it on every push). The three of `20261011…` are the pre-sale
 hardening; the three of `20261119…` close smaller holes found by the external review (the image bucket's limits, the
 guides' role check, the funnel clock and the per-caller login throttle) — additive, optional for a running kiosk, but
 apply them too. `20261011000001_security_hardening.sql` and `20261011000002_funnel_events_scope.sql` are **not
