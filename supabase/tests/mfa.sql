@@ -50,6 +50,8 @@ SELECT qa.check('ON · leads: redeeming through a direct UPDATE at aal1 touches 
 -- the staff-only RPCs
 SELECT qa.check('ON · mark_code_redeemed at aal1 is refused', 'ERROR 42501: mfa required', qa.as_aal('aal1', 'authenticated', :M::uuid, $q$SELECT public.mark_code_redeemed('aaaaaaaa-0000-4000-8000-000000000003')$q$));
 SELECT qa.check('ON · mark_code_redeemed at aal2 works', 'ok rows=1', qa.as_aal('aal2', 'authenticated', :M::uuid, $q$SELECT public.mark_code_redeemed('aaaaaaaa-0000-4000-8000-000000000003')$q$));
+SELECT qa.check('ON · resend_session_email at aal1 is refused', 'ERROR 42501: mfa required', qa.as_aal('aal1', 'authenticated', :M::uuid, $q$SELECT public.resend_session_email('aaaaaaaa-0000-4000-8000-000000000003')$q$));
+SELECT qa.check('ON · resend_session_email at aal2 works', 'ok rows=1', qa.as_aal('aal2', 'authenticated', :M::uuid, $q$SELECT public.resend_session_email('aaaaaaaa-0000-4000-8000-000000000003')$q$));
 SELECT qa.check('ON · purge_sessions_older_than at aal1 is refused', 'ERROR 42501: mfa required', qa.as_aal('aal1', 'authenticated', :M::uuid, $q$SELECT public.purge_sessions_older_than(1)$q$));
 SELECT qa.restore();
 SELECT qa.check('ON · purge_sessions_older_than at aal2 works', 'ok rows=1', qa.as_aal('aal2', 'authenticated', :M::uuid, $q$SELECT public.purge_sessions_older_than(1)$q$));

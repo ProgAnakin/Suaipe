@@ -205,7 +205,7 @@ SELECT qa.check('anon has no EXECUTE on the role-admin / purge functions (defenc
   (SELECT bool_or(has_function_privilege('anon', f, 'EXECUTE'))::text FROM unnest(ARRAY[
      'public.list_store_roles_admin()'::regprocedure, 'public.upsert_store_role_admin(text,text,text)'::regprocedure,
      'public.delete_store_role_admin(uuid)'::regprocedure, 'public.purge_audit_log_older_than(integer)'::regprocedure,
-     'public.purge_sessions_older_than(integer,text)'::regprocedure, 'public.mark_code_redeemed(uuid)'::regprocedure,
+     'public.purge_sessions_older_than(integer,text)'::regprocedure, 'public.mark_code_redeemed(uuid)'::regprocedure, 'public.resend_session_email(uuid)'::regprocedure,
      'public.get_my_store_role()'::regprocedure]) f));
 
 -- 6. audit trail integrity ---------------------------------------------------------------------------
@@ -340,6 +340,48 @@ SELECT qa.check('e-mail: a staff test address skips the limit', 'true reserved S
 SELECT qa.check('e-mail: not for a lead whose 24-hour code would have expired', 'false expired -', qa.reserve(3, 'SUP-0000000810'));
 SELECT qa.check('e-mail: a lead deleted meanwhile gets none', 'false unknown_session -', qa.reserve(9, 'SUP-0000000910'));
 DELETE FROM public.quiz_sessions WHERE id::text LIKE 'eeeeeeee-%';
+
+-- 15. staff send again an e-mail that failed (20261225000001) ------------------------------------------------------------
+INSERT INTO public.quiz_sessions(id,email,matched_product_id,match_percent,store_id,created_at,email_sent,email_reserved_at,discount_code) VALUES
+ ('ffffffff-0000-4000-8000-000000000001','again@example.com','p1',80,'milano',now()-interval '2 hours',false,NULL,'SUP-0000000A10'),
+ ('ffffffff-0000-4000-8000-000000000002','other@example.com','p1',80,'lisboa',now()-interval '2 hours',false,NULL,NULL),
+ ('ffffffff-0000-4000-8000-000000000003','done@example.com','p1',80,'milano',now()-interval '3 hours',true,now()-interval '3 hours','SUP-0000000B10'),
+ ('ffffffff-0000-4000-8000-000000000004','busy@example.com','p1',80,'milano',now()-interval '2 hours',false,now()-interval '1 minute','SUP-0000000C10'),
+ ('ffffffff-0000-4000-8000-000000000005','stale@example.com','p1',80,'milano',now()-interval '25 hours',false,NULL,NULL),
+ ('ffffffff-0000-4000-8000-000000000006','twice@example.com','p1',80,'milano',now()-interval '20 minutes',true,now()-interval '20 minutes','SUP-0000000D10'),
+ ('ffffffff-0000-4000-8000-000000000007','Twice@example.com','p1',80,'milano',now()-interval '10 minutes',false,NULL,'SUP-0000000E10');
+CREATE FUNCTION qa.resend(p_uid uuid, p_n int) RETURNS text LANGUAGE plpgsql AS $$
+DECLARE r text;
+BEGIN
+  PERFORM set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated', 'aal', 'aal2')::text, true);
+  SET LOCAL ROLE authenticated;
+  r := public.resend_session_email(('ffffffff-0000-4000-8000-00000000000' || p_n)::uuid);
+  RESET ROLE;
+  RETURN r;
+END $$;
+SELECT qa.check('resend: without a webhook it says so instead of pretending', 'not_configured', qa.resend(:M::uuid, 1));
+CREATE TRIGGER "on-session-created" AFTER INSERT ON public.quiz_sessions FOR EACH ROW
+  EXECUTE FUNCTION supabase_functions.http_request('https://ref.supabase.co/functions/v1/on-session-created', 'POST', '{"Content-type":"application/json","x-webhook-secret":"s3cr\\et \"q\""}', '{}', '5000');
+SELECT qa.check('resend: anon is refused', 'ERROR 42501', qa.as_user('anon', NULL, $q$SELECT public.resend_session_email('ffffffff-0000-4000-8000-000000000001')$q$));
+SELECT qa.check('resend: a role-less account is refused', 'ERROR 42501', qa.as_user('authenticated', :X::uuid, $q$SELECT public.resend_session_email('ffffffff-0000-4000-8000-000000000001')$q$));
+SELECT qa.check('resend: a consulente is refused', 'ERROR 42501', qa.as_user('authenticated', :C::uuid, $q$SELECT public.resend_session_email('ffffffff-0000-4000-8000-000000000001')$q$));
+SELECT qa.check('resend: a store responsible does not even learn that another store''s lead exists', 'unknown_session', qa.resend(:R::uuid, 2));
+SELECT qa.check('resend: nor a manager one that is not there', 'unknown_session', qa.resend(:M::uuid, 9));
+SELECT qa.check('resend: an e-mail already sent', 'already_sent', qa.resend(:M::uuid, 3));
+SELECT qa.check('resend: one being sent right now', 'in_progress', qa.resend(:M::uuid, 4));
+SELECT qa.check('resend: a lead older than 24 hours', 'expired', qa.resend(:M::uuid, 5));
+SELECT qa.check('resend: a customer who got an e-mail in the last hour', 'rate_limited', qa.resend(:M::uuid, 7));
+SELECT qa.check('resend: none of these called the e-mail function', '0', (SELECT count(*)::text FROM net.posted));
+SELECT qa.check('resend: a store responsible, for their own store', 'queued', qa.resend(:R::uuid, 1));
+SELECT qa.check('resend: a manager, for any store', 'queued', qa.resend(:M::uuid, 2));
+SELECT qa.check('resend: it repeats the webhook''s call — address, secret, the lead as an INSERT',
+  'https://ref.supabase.co/functions/v1/on-session-created|s3cr/et "q"|INSERT|ffffffff-0000-4000-8000-000000000001|again@example.com',
+  (SELECT concat_ws('|', url, translate(headers ->> 'x-webhook-secret', '\', '/'), body ->> 'type', body -> 'record' ->> 'id', body -> 'record' ->> 'email') FROM net.posted ORDER BY id LIMIT 1));
+SELECT qa.check('resend: a disabled webhook is not repeated', 'ok', qa.as_user('postgres', NULL, $q$ALTER TABLE public.quiz_sessions DISABLE TRIGGER "on-session-created"$q$));
+SELECT qa.check('resend: …it counts as not configured', 'not_configured', qa.resend(:M::uuid, 1));
+SELECT qa.check('resend: staff cannot read the queue (it carries the secret)', 'ERROR 42501', qa.as_user('authenticated', :M::uuid, $q$SELECT * FROM net.posted$q$));
+DROP TRIGGER "on-session-created" ON public.quiz_sessions;
+DELETE FROM public.quiz_sessions WHERE id::text LIKE 'ffffffff-%';
 
 -- report ---------------------------------------------------------------------------------------------------------
 \o

@@ -94,10 +94,10 @@ language, and optionally copies the lead to a Google Sheet.
 | Body | Meaning |
 |---|---|
 | `{ "ok": true, "code": "SUP-A1B2C3D410", "emailId": "<brevo id>" }` | sent |
-| `{ "ok": true }` | rejected silently (bad secret/origin/store), or rate-limited |
-| `{ "ok": true, "deduped": true }` | already sent for this session |
+| `{ "ok": true }` | rejected silently (bad secret/origin/store) |
+| `{ "ok": true, "skipped": "already_sent" }` | the database said no: also `in_progress`, `rate_limited`, `expired`, `unknown_session` |
 | `{ "ok": true, "skipped": "unknown product" }` | product not in the catalogue |
-| `{ "ok": false }` / `{ "ok": false, "error": "discount code persistence failed" }` (`500`) | Brevo refused / the code could not be stored — the webhook may retry |
+| `{ "ok": false }` / `{ "ok": false, "error": "reservation failed" }` (`500`) | Brevo refused / the database could not be asked. Nobody retries by itself: **Resend e-mail** in `/manager` does (`resend_session_email`, migration `20261225000001`) |
 
 The database enforces the rest (`20261011000001_security_hardening.sql`): `quiz_sessions` only lets a
 browser insert client-owned columns (no code, no discount, no `email_sent`, no `created_at` of its own), accepts at most 5 rows per

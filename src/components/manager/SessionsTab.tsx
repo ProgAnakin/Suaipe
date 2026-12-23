@@ -1,12 +1,12 @@
 import { motion, AnimatePresence } from "framer-motion";
 import {
   RefreshCw, Search, X, Copy, Check, Clock, AlertCircle, XCircle, CheckCircle2,
-  ChevronLeft, ChevronRight, Download, Trash2, Filter, CalendarDays,
+  ChevronLeft, ChevronRight, Download, Trash2, Filter, CalendarDays, Send,
 } from "lucide-react";
 import { useSessionsData } from "./sessions/useSessionsData";
 import { SessionSkeleton } from "./sessions/SessionSkeleton";
 import {
-  formatDate, getSessionStatus, hoursUntilExpiry, isCodeExpired,
+  canResendEmail, formatDate, getSessionStatus, hoursUntilExpiry, isCodeExpired,
   sessionProductName, storeName, StatusFilter, STATUS_META,
 } from "./sessions/types";
 
@@ -27,7 +27,7 @@ export const SessionsTab = ({ storeId, isGlobal }: SessionsTabProps) => {
     filterMatchMin, setFilterMatchMin, filterMatchMax, setFilterMatchMax,
     hasAdvancedFilter, clearAdvanced,
     counts, expiredReusable, redemptionUsed, redemptionTotal, redemptionPct, localNegado,
-    copiedCode, copyCode, redeemingId, markRedeemed,
+    copiedCode, copyCode, redeemingId, markRedeemed, resendingId, resendEmail,
     exporting, exportToCSV,
     showPurgeModal, setShowPurgeModal, purging, purgePreviewCount,
     openPurgeModal, executePurge,
@@ -382,6 +382,18 @@ export const SessionsTab = ({ storeId, isGlobal }: SessionsTabProps) => {
                           <XCircle className="h-3 w-3" /> No code
                         </span>
                       )}
+
+                      {canResendEmail(s) && (
+                        <button
+                          onClick={() => resendEmail(s)}
+                          disabled={resendingId !== null}
+                          className="flex min-h-[44px] items-center gap-1.5 rounded-lg border border-primary/40 bg-primary/10 px-3 text-xs font-semibold text-primary hover:bg-primary/20 active:scale-95 transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                          title="Send this customer's e-mail again — with the same code, never twice"
+                        >
+                          <Send className="h-3.5 w-3.5" />
+                          {resendingId === s.id ? "Sending…" : "Resend e-mail"}
+                        </button>
+                      )}
                     </div>
                   </div>
                 </motion.div>
@@ -412,7 +424,7 @@ export const SessionsTab = ({ storeId, isGlobal }: SessionsTabProps) => {
       )}
 
       <p className="pb-2 text-center text-xs text-muted-foreground">
-        {totalCount} total sessions · 20 per page · Codes expire 24h after creation · Live updates ⚡
+        {totalCount} total sessions · 20 per page · Codes expire 24h after the e-mail · Live updates ⚡
       </p>
 
       {/* ── Purge confirmation modal ──────────────────────────────────────── */}

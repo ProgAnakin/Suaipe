@@ -36,6 +36,10 @@ arrived (including spam folder).
 
 **Triage order:**
 
+0. **Try the button first.** `/manager` → Sessions & Codes → filter *Failed* or *No email* → **Resend e-mail** (sessions up to 24 hours old).
+   It repeats the webhook's call with the same code, waits for the answer and names the reason if it cannot send. It can never send twice.
+   "The e-mail webhook is missing or disabled" → step 3; "the provider has not accepted it" → steps 1 and 2.
+
 1. **Brevo log first.** Dashboard → Statistics → Emails. Search by recipient
    address.
    - `Consegnata` / `Inviata`: email left Brevo. Ask the customer to check
@@ -55,11 +59,10 @@ arrived (including spam folder).
 2. **Edge Function logs.** Supabase Dashboard → Edge Functions →
    `on-session-created` → Logs. Filter by the `session_id` (it's logged on
    the success line).
-   - `[on-session-created] db update failed — aborting email`: the pre-send
-     UPDATE to `discount_code` failed. Usually a transient DB issue. Check the
-     row in `quiz_sessions` — if `discount_code` is NULL but `email_sent` is
-     false, you can manually retrigger by re-firing the webhook (Database →
-     Webhooks → `on-session-created` → Send test event with the row payload).
+   - `could not reserve the e-mail — nothing sent`: the database call `begin_session_email` failed. Usually transient: resend from
+     `/manager`. If it repeats, migration `20261224000001` is missing.
+   - `not sent: already_sent | in_progress | rate_limited | expired`: the database said no, and why.
+   - `Brevo error: …`: the provider refused it; fix the cause, then resend from `/manager`.
    - No log at all for the session: the webhook isn't firing. Continue to
      step 3.
 

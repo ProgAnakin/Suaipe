@@ -7,10 +7,10 @@ import { toCsv, downloadTextFile } from "@/lib/csv";
 import { fetchAllPages } from "@/lib/fetchAllPages";
 import { ilikeAny } from "@/lib/postgrestFilter";
 import { endOfLocalDayISO, startOfLocalDayISO } from "@/lib/dayRange";
-import { getCodeTtlMs } from "../EmailTemplateTab";
 import {
   formatDate,
   isCodeExpired,
+  RESEND_REFUSALS,
   sessionProductName,
   Session,
   SessionKpi,
@@ -22,6 +22,9 @@ import {
 const PAGE_SIZE = 20;
 /** A session younger than this has not had time to receive its e-mail yet: "processing", not "failed". */
 const PROCESSING_WINDOW_MS = 5 * 60_000;
+/** After a resend: how often, and how many times, the row is asked whether the provider accepted the e-mail. */
+const RESEND_POLL_MS = 1_500;
+const RESEND_POLLS = 10;
 
 interface UseSessionsDataOpts {
   storeId: string;
@@ -51,6 +54,7 @@ export function useSessionsData({ storeId, isGlobal }: UseSessionsDataOpts) {
   // ── Inline UI state ─────────────────────────────────────────────────────
   const [copiedCode, setCopiedCode]                 = useState<string | null>(null);
   const [redeemingId, setRedeemingId]               = useState<string | null>(null);
+  const [resendingId, setResendingId]               = useState<string | null>(null);
   const [exporting, setExporting]                   = useState(false);
   const [showPurgeModal, setShowPurgeModal]         = useState(false);
   const [purging, setPurging]                       = useState(false);
@@ -78,7 +82,7 @@ export function useSessionsData({ storeId, isGlobal }: UseSessionsDataOpts) {
     const { rows, error } = await fetchAllPages<SessionKpi>((from, to) => {
       let q = supabase
         .from("quiz_sessions")
-        .select("id, email_sent, discount_code, created_at, code_redeemed")
+        .select("id, email_sent, discount_code, created_at, email_reserved_at, code_redeemed")
         .order("created_at", { ascending: false })
         .order("id")
         .range(from, to);
@@ -194,6 +198,27 @@ export function useSessionsData({ storeId, isGlobal }: UseSessionsDataOpts) {
     setRedeemingId(null);
   }, [redeemingId]);
 
+  const resendEmail = useCallback(async (s: Session) => {
+    if (resendingId) return;
+    setResendingId(s.id);
+    try {
+      const { data: answer, error } = await supabase.rpc("resend_session_email", { p_session_id: s.id });
+      if (error) { toast.error(`Could not resend the e-mail: ${error.message}`); return; }
+      if (answer !== "queued") { toast.error(RESEND_REFUSALS[answer ?? ""] ?? `The e-mail was not sent (${answer}).`); return; }
+      // "queued" is not "sent": only the row knows whether the provider accepted it
+      for (let i = 0; i < RESEND_POLLS; i++) {
+        await new Promise((r) => setTimeout(r, RESEND_POLL_MS));
+        const { data: row } = await supabase.from("quiz_sessions").select("email_sent").eq("id", s.id).maybeSingle();
+        if (row?.email_sent) { toast.success(`E-mail sent to ${s.email}.`); return; }
+      }
+      toast.error("The e-mail provider has not accepted it. Check the function's logs, or give the customer the code in person.");
+    } finally {
+      setResendingId(null);
+      fetchSessions();
+      fetchKpiData();
+    }
+  }, [resendingId, fetchSessions, fetchKpiData]);
+
   const exportToCSV = useCallback(async () => {
     setExporting(true);
     // every session, page by page — one plain select would stop at 1000 rows and the file would be
@@ -285,8 +310,7 @@ export function useSessionsData({ storeId, isGlobal }: UseSessionsDataOpts) {
   };
 
   const expiredReusable = kpiData.filter(
-    (s) => (Date.now() - new Date(s.created_at).getTime()) > getCodeTtlMs()
-      && s.discount_code && !s.code_redeemed,
+    (s) => isCodeExpired(s) && s.discount_code && !s.code_redeemed,
   ).length;
 
   const redemptionTotal = kpiData.filter((s) => s.discount_code !== null).length;
@@ -330,6 +354,7 @@ export function useSessionsData({ storeId, isGlobal }: UseSessionsDataOpts) {
     // mutations
     copiedCode, copyCode,
     redeemingId, markRedeemed,
+    resendingId, resendEmail,
     exporting, exportToCSV,
     // purge
     showPurgeModal, setShowPurgeModal, purging, purgePreviewCount,

@@ -83,7 +83,7 @@ Key tables: `quiz_sessions` (leads + codes + PII), `quiz_funnel_events`,
 Roles: `manager` / `consulente_responsabile` / `consulente`. RPCs are
 `SECURITY DEFINER`: `verify_staff_pin`, `check_email_cooldown`,
 `check_login_rate_limit`/`record_login_attempt`, `get_my_store_role`,
-`mark_code_redeemed`, `purge_sessions_older_than`, `purge_audit_log_older_than`,
+`mark_code_redeemed`, `resend_session_email` (repeats the INSERT webhook for one lead, reading URL + secret from the trigger), `purge_sessions_older_than`, `purge_audit_log_older_than`,
 `*_store_roles_admin`.
 
 ## Edge Functions (`supabase/functions/`, Deno)
@@ -180,11 +180,11 @@ Roles: `manager` / `consulente_responsabile` / `consulente`. RPCs are
 npm run dev         # Vite dev server (http://localhost:8080)
 npm run typecheck   # tsc --noEmit (tsconfig.app.json)
 npm run lint        # eslint (4 known react-refresh warnings, 0 errors)
-npm test            # vitest (363 unit tests)
-npm run test:e2e    # Playwright — all projects (92 browser tests, in-memory backend)
+npm test            # vitest (366 unit tests)
+npm run test:e2e    # Playwright — all projects (93 browser tests, in-memory backend)
 npm run test:e2e:smoke       # only the ipad-landscape smoke project (what CI requires)
 npm run test:e2e:resilience  # kiosk resilience / layout / chaos + staff areas
-npm run test:sql    # migrations from zero + 188 checks (125 attacks, run with the 2nd factor off, on, and on a drifted database; 63 aal1/aal2) on a DISPOSABLE PostgreSQL
+npm run test:sql    # migrations from zero + 207 checks (142 attacks, run with the 2nd factor off, on, and on a drifted database; 65 aal1/aal2) on a DISPOSABLE PostgreSQL
 npm run docs:screenshots     # regenerate docs/screenshots from the running app (neutral sample data)
 npm run build       # production build (needs VITE_SUPABASE_URL + VITE_SUPABASE_PUBLISHABLE_KEY)
 ```

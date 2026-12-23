@@ -51,6 +51,14 @@ CREATE FUNCTION storage.foldername(name text) RETURNS text[] LANGUAGE sql IMMUTA
 GRANT USAGE ON SCHEMA storage TO anon, authenticated, service_role;
 GRANT ALL ON ALL TABLES IN SCHEMA storage TO anon, authenticated, service_role;
 
+-- database webhooks: the trigger function a webhook uses, and pg_net's queue (here: a table to look at)
+CREATE SCHEMA supabase_functions;
+CREATE FUNCTION supabase_functions.http_request() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RETURN NULL; END $$;
+CREATE SCHEMA net;
+CREATE TABLE net.posted (id bigserial PRIMARY KEY, url text, body jsonb, headers jsonb);
+CREATE FUNCTION net.http_post(url text, body jsonb DEFAULT '{}', params jsonb DEFAULT '{}', headers jsonb DEFAULT '{}', timeout_milliseconds integer DEFAULT 5000)
+RETURNS bigint LANGUAGE sql AS $$ INSERT INTO net.posted(url, body, headers) VALUES ($1, $2, $4) RETURNING id $$;
+
 CREATE PUBLICATION supabase_realtime;
 
 -- Supabase's default privileges for objects the migrations create in `public`

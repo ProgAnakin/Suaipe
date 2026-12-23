@@ -28,6 +28,7 @@ database before reading the warning in [`docs/deployment.md`](docs/deployment.md
    Then `20261223000001_reconcile_production_drift.sql`: **the live database has policies that let anybody rewrite the catalogue
    and the quiz cards, and that void the hardening above** — see Security.
    Then `20261224000001_one_email_per_lead.sql` — **before** step 2: the new e-mail function sends nothing without it.
+   Then `20261225000001_resend_session_email.sql` (the *Resend e-mail* button needs it; not yet applied to the live project).
 2. **Redeploy the three Edge Functions:** `supabase functions deploy on-session-created verify-pin relay-to-sheets`.
 3. Authentication → Providers → Email: turn **off** "Allow new users to sign up".
 4. Check the secrets listed in [`docs/deployment.md`](docs/deployment.md) (`WEBHOOK_SECRET` is required;
@@ -140,6 +141,9 @@ database before reading the warning in [`docs/deployment.md`](docs/deployment.md
 - The migration chain applies to an **empty** database (`20260507000002` failed on a fresh project).
 
 ### Added
+- **Resend an e-mail that failed** (`/manager` → Sessions & Codes). When the provider refused a lead's e-mail the customer left with nothing and
+  staff could only read FAILED. The button repeats the webhook's call from inside the database (no secret reaches the browser), waits until the
+  provider has accepted it, and says why when it cannot send. Same code, never two e-mails; a store responsible reaches their own store only.
 - **Kiosk — "Did you mean marco@gmail.com?"** A mistyped address is a lead nobody can reach. The welcome form recognises the
   usual slips (`gmial.com`, `.con`, `gmail.it`, `@icloud`) and asks once; pressing START again keeps the address. While it is
   typed, the common endings of the customer's language are one tap away.
@@ -166,6 +170,7 @@ database before reading the warning in [`docs/deployment.md`](docs/deployment.md
   from the running app with neutral sample data.
 
 ### Changed
+- **A code counts as valid for 24 hours from its e-mail**, as the e-mail says — not from the quiz. A code sent hours late was shown to staff as expired too early.
 - README rewritten for the Suaipe brand; the old WebiMatch screenshots are gone — `docs/screenshots/`
   and `public/screenshots/` hold the current app. `public/manifest.json` points at them.
 - Sentry no longer records sessions or performance (see above); `.env.example` and `docs/deployment.md` say so.

@@ -195,6 +195,40 @@ test.describe("manager · sessions", () => {
     await expect(page.getByTestId("error-boundary")).toHaveCount(0);
   });
 
+  test("an e-mail that failed can be sent again; the page waits for the provider, and explains a refusal", async ({ page }) => {
+    const hoursAgo = (h: number) => new Date(Date.now() - h * 3_600_000).toISOString();
+    const lead = (n: number, over: Row): Row => ({ ...sampleSessions(1)[0], id: `00000000-0000-4000-8000-00000000010${n}`, nome: `Lead${n}`, cognome: "Test",
+      email: `lead${n}@example.com`, email_sent: false, discount_code: null, code_redeemed: false, code_redeemed_at: null, email_reserved_at: null, ...over });
+    const rows = [
+      lead(1, { created_at: hoursAgo(2) }),
+      lead(2, { created_at: hoursAgo(3), discount_code: "SUP-0000000210" }),
+      lead(3, { created_at: hoursAgo(30) }), // too old
+      lead(4, { created_at: hoursAgo(26), email_sent: true, email_reserved_at: hoursAgo(5), discount_code: "SUP-0000000410" }), // sent late: still good
+    ];
+    const backend = withSessions(rows);
+    backend.rpc.set("resend_session_email", ({ p_session_id }) => {
+      if (p_session_id !== rows[0].id) return "rate_limited";
+      setTimeout(() => Object.assign(backend.rows("quiz_sessions").find((r) => r.id === p_session_id)!, { email_sent: true, email_reserved_at: new Date().toISOString(), discount_code: "SUP-0000000110" }), 1000);
+      return "queued";
+    });
+    await openManager(page, backend);
+    await page.getByRole("button", { name: /Sessions & Codes/ }).click();
+    const resend = page.getByRole("button", { name: "Resend e-mail" });
+    await expect(resend).toHaveCount(2, { timeout: T(15_000) }); // not for the old one, nor for the one already sent
+    await expect(page.getByText("valid", { exact: true })).toHaveCount(2); // leads 2 and 4
+
+    await resend.first().click();
+    await expect(page.getByRole("button", { name: "Sending…" })).toBeVisible();
+    await expect(page.getByText("E-mail sent to lead1@example.com.")).toBeVisible({ timeout: T(15_000) });
+    await expect(page.getByText("SUP-0000000110")).toBeVisible({ timeout: T(10_000) });
+    await expect(resend).toHaveCount(1);
+
+    await resend.click();
+    await expect(page.getByText(/got another e-mail less than an hour ago/)).toBeVisible({ timeout: T(10_000) });
+    expect(backend.calls("rpc/resend_session_email").map((r) => r.body)).toEqual([{ p_session_id: rows[0].id }, { p_session_id: rows[1].id }]);
+    await expect(resend).toBeEnabled({ timeout: T(10_000) });
+  });
+
   test("a store responsible only ever asks for their own store — and purges only that one", async ({ page }) => {
     const rows = sampleSessions(300);
     const backend = withSessions(rows);

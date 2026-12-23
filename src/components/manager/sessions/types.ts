@@ -15,6 +15,8 @@ export interface Session {
   email_sent: boolean | null;
   discount_code: string | null;
   created_at: string;
+  /** when the e-mail was (last) handed to the provider */
+  email_reserved_at?: string | null;
   store_id: string | null;
   code_redeemed: boolean;
   code_redeemed_at: string | null;
@@ -22,7 +24,7 @@ export interface Session {
 
 export type SessionKpi = Pick<
   Session,
-  "id" | "email_sent" | "discount_code" | "created_at" | "code_redeemed"
+  "id" | "email_sent" | "discount_code" | "created_at" | "email_reserved_at" | "code_redeemed"
 >;
 
 export type StatusFilter = "all" | "sent" | "processing" | "no_email" | "failed";
@@ -30,7 +32,7 @@ export type StatusFilter = "all" | "sent" | "processing" | "no_email" | "failed"
 // Single source of truth for the column list — keeps the paginated list and
 // CSV export in lockstep when the schema drifts.
 export const SESSION_SELECT =
-  "id, email, nome, cognome, matched_product_id, product_name, match_percent, email_sent, discount_code, created_at, store_id, code_redeemed, code_redeemed_at";
+  "id, email, nome, cognome, matched_product_id, product_name, match_percent, email_sent, discount_code, created_at, email_reserved_at, store_id, code_redeemed, code_redeemed_at";
 
 export const STATUS_META = {
   sent:       { label: "SENT",       icon: Mail,        cls: "border-green-500/40 bg-green-500/10 text-green-400"       },
@@ -68,12 +70,36 @@ export function getSessionStatus(s: Session): "sent" | "processing" | "no_email"
   return "failed";
 }
 
-export function isCodeExpired(s: Session): boolean {
-  return (Date.now() - new Date(s.created_at).getTime()) > getCodeTtlMs();
+/** The e-mail promises the code for 24 h "from receipt": one that was sent hours after the quiz counts from the sending. */
+export function codeValidFrom(s: Pick<Session, "email_sent" | "created_at" | "email_reserved_at">): number {
+  const created = new Date(s.created_at).getTime();
+  return s.email_sent && s.email_reserved_at ? Math.max(created, new Date(s.email_reserved_at).getTime()) : created;
 }
 
+export function isCodeExpired(s: Pick<Session, "email_sent" | "created_at" | "email_reserved_at">): boolean {
+  return Date.now() - codeValidFrom(s) > getCodeTtlMs();
+}
+
+/** The database refuses to send an e-mail for a lead older than this (private.session_email_obstacle). */
+const RESEND_WINDOW_MS = 24 * 3_600_000;
+
+export function canResendEmail(s: Session): boolean {
+  const status = getSessionStatus(s);
+  return (status === "failed" || status === "no_email") && Date.now() - new Date(s.created_at).getTime() < RESEND_WINDOW_MS;
+}
+
+/** What resend_session_email() answers when it does not send. */
+export const RESEND_REFUSALS: Record<string, string> = {
+  already_sent: "This e-mail has already been sent.",
+  in_progress: "This e-mail is being sent right now — check again in a few minutes.",
+  rate_limited: "This customer got another e-mail less than an hour ago. Try again later.",
+  expired: "This session is more than 24 hours old: its e-mail can no longer be sent.",
+  unknown_session: "This session no longer exists.",
+  not_configured: "The e-mail webhook is missing or disabled in the database — see docs/runbook.md.",
+};
+
 export function hoursUntilExpiry(s: Session): number | null {
-  const msLeft = (new Date(s.created_at).getTime() + getCodeTtlMs()) - Date.now();
+  const msLeft = (codeValidFrom(s) + getCodeTtlMs()) - Date.now();
   if (msLeft <= 0) return null;
   return Math.ceil(msLeft / 3_600_000);
 }

@@ -472,6 +472,10 @@ export type Database = {
         Args: { p_session_id: string }
         Returns: number
       }
+      resend_session_email: {
+        Args: { p_session_id: string }
+        Returns: string
+      }
       purge_sessions_older_than: {
         Args: { p_days?: number; p_store_id?: string }
         Returns: number

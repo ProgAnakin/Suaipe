@@ -16,10 +16,10 @@ has to do.
 | Gate | Result |
 |---|---|
 | `npm run typecheck` · `npm run lint` | clean (lint: 0 errors, 4 known `react-refresh` warnings) |
-| `npm test` | **363** unit tests, 36 files |
+| `npm test` | **366** unit tests, 37 files |
 | `npm run build` | passes |
 | `npm audit --omit=dev --audit-level=high` | **0** vulnerabilities |
-| Database attack suite (`npm run test:sql`) | **125** attack checks (run three times: second factor off, then on, then on a database that had drifted like the live one) + **63** second-factor checks; 63 migrations; 12 simultaneous deliveries of one event reserve exactly one e-mail applied to an **empty** PostgreSQL first |
+| Database attack suite (`npm run test:sql`) | **142** attack checks (run three times: second factor off, then on, then on a database that had drifted like the live one) + **65** second-factor checks; 64 migrations; 12 simultaneous deliveries of one event reserve exactly one e-mail applied to an **empty** PostgreSQL first |
 | Browser suites (`npm run test:e2e`, Chromium, iPad viewport) | **92** tests green in ~6 min (4 workers) |
 | WebKit (the iPad engine) | the smoke project is a required CI job and green; the whole browser suite (70 further scenarios) was also green on Playwright's WebKit on the last CI run — an advisory job, with *Reduce Motion* on and timeouts ×3 — and the main flows were checked by hand on a real WebKit engine, see [WebKit](#webkit-the-engine-the-ipads-use) |
 
@@ -163,7 +163,7 @@ Stated plainly, so the buyer does not discover them:
 1. **The second factor is enforced in the database only once you switch it on.** The browser always asks for the
    authenticator code, but until `app_config.require_mfa = 'on'` someone with a staff *password* can sign in through
    the REST API, get an `aal1` session and read whatever that role's policies allow. Migration `20261011000003` adds
-   the check behind a switch that ships **off** (so applying it locks nobody out); the 63 checks in `mfa.sql` and a
+   the check behind a switch that ships **off** (so applying it locks nobody out); the 65 checks in `mfa.sql` and a
    second run of the whole attack suite with the switch on prove it table by table, and that the kiosk is unaffected.
    What is not proven is the behaviour against a real Supabase Auth session — turn it on in a branch first
    ([`../server-hardening.md`](../server-hardening.md) §A, [`../deployment.md`](../deployment.md) step 8).
