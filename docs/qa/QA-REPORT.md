@@ -15,7 +15,7 @@ has to do.
 
 | Gate | Result |
 |---|---|
-| `npm run typecheck` · `npm run lint` | clean (lint: 0 errors, 4 known `react-refresh` warnings) |
+| `npm run typecheck` · `npm run lint` | clean (lint: 0 errors, 3 known `react-refresh` warnings) |
 | `npm test` | **366** unit tests, 37 files |
 | `npm run build` | passes |
 | `npm audit --omit=dev --audit-level=high` | **0** vulnerabilities |

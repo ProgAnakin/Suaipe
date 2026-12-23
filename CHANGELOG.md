@@ -28,7 +28,7 @@ database before reading the warning in [`docs/deployment.md`](docs/deployment.md
    Then `20261223000001_reconcile_production_drift.sql`: **the live database has policies that let anybody rewrite the catalogue
    and the quiz cards, and that void the hardening above** — see Security.
    Then `20261224000001_one_email_per_lead.sql` — **before** step 2: the new e-mail function sends nothing without it.
-   Then `20261225000001_resend_session_email.sql` (the *Resend e-mail* button needs it; not yet applied to the live project).
+   Then `20261225000001_resend_session_email.sql` (the *Resend e-mail* button needs it).
 2. **Redeploy the three Edge Functions:** `supabase functions deploy on-session-created verify-pin relay-to-sheets`.
 3. Authentication → Providers → Email: turn **off** "Allow new users to sign up".
 4. Check the secrets listed in [`docs/deployment.md`](docs/deployment.md) (`WEBHOOK_SECRET` is required;
