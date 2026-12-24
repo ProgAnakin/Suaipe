@@ -96,6 +96,24 @@ if [ "$same" != "1" ] || [ "$person" != "1" ]; then
 fi
 echo "✓ 12 simultaneous deliveries reserve exactly one e-mail"
 
+# ── fifty PIN guesses at the same instant, half through each door: the limit is 20 for everybody together ──────────
+q -d "$DB1" -c "DELETE FROM public.admin_access_log;
+  INSERT INTO public.app_config(key, value) VALUES ('staff_pin_hash', extensions.crypt('4821', extensions.gen_salt('bf'))) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value"
+at="$(psql -X -At -d "$DB1" -c "SELECT clock_timestamp() + interval '2 seconds'")"
+pids=()
+for i in $(seq 1 50); do
+  if [ $((i % 2)) = 0 ]; then guess="public.verify_staff_pin('0000', 'c$i')"; else guess="public.record_staff_pin_attempt(false, 'c$i')"; fi
+  psql -X -q -At -d "$DB1" -c "SELECT pg_sleep_until('$at')" -c "SELECT $guess" >/dev/null 2>&1 &
+  pids+=($!)
+done
+wait "${pids[@]}"
+guesses="$(psql -X -At -d "$DB1" -c "SELECT count(*) FROM public.admin_access_log")"
+if [ "$guesses" != "20" ]; then
+  echo "✗ 50 simultaneous PIN guesses: $guesses were evaluated, expected 20" >&2
+  exit 1
+fi
+echo "✓ 50 simultaneous PIN guesses: 20 evaluated, the rest locked out"
+
 # ── pass 2: the same attack suite, with the second factor ENFORCED, as an aal2 user ───────────────────
 build_db "$DB2"
 q -d "$DB2" -c "UPDATE public.app_config SET value = 'on' WHERE key = 'require_mfa'" >/dev/null

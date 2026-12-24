@@ -97,9 +97,9 @@ Roles: `manager` / `consulente_responsabile` / `consulente`. RPCs are
   the inserted row is written by a public client and is never trusted. **Rate limit:
   1 email/hour per address**, case-insensitive, decided by the same RPC under a lock. Reads the editable `email_template` row
   **at send time**.
-- **`verify-pin`** — staff PIN, constant-time compare, in-memory lockout (5 fails/address →
-  2 min; 20 from anywhere in 5 min → everyone), bcrypt DB fallback (`verify_staff_pin`,
-  `admin_access_log`). The address is what the platform saw, never the client's header.
+- **`verify-pin`** — staff PIN, constant-time compare. Every attempt is counted in the database (`admin_access_log`: 3/device in 2 min, 10/address in
+  10 min, 20 from anywhere in 5 min), whether the secret (`record_staff_pin_attempt`, service_role only) or the bcrypt hash (`verify_staff_pin`) decides;
+  an in-memory lockout stands in front of it. An attempt that cannot be counted is refused. The address is what the platform saw, never the client's header.
 - **`relay-to-sheets`** — server-side proxy that keeps the Sheets webhook URL off the
   client (signed-in staff only; nothing in the app calls it today).
 
@@ -160,8 +160,8 @@ Roles: `manager` / `consulente_responsabile` / `consulente`. RPCs are
     `sheetsSafe`, `escapeLike`, store-id regex) must equal `_shared/discountCode.ts` /
     `src/lib/validators.ts`; `src/__tests__/discountCode.test.ts` fails when they drift. `src/__tests__/onSessionCreated.test.ts` runs the
     real source of that function against stand-ins (database, Brevo) — extend it with every change.
-    There is no Deno in this repo's dev setup, so changes to the other two are untested
-    until deployed — keep them small and re-read them.
+    There is no Deno in this repo's dev setup, so `verifyPin.test.ts` does the same for `verify-pin`. `relay-to-sheets` is untested
+    until deployed — keep changes small and re-read them.
 17. **Uploads fail closed.** `src/lib/imageProcessing.ts` rejects (never falls back to the original) a file that is empty,
     over 5 MB, of another type than it claims (headers of PNG/GIF/JPEG/WebP are read), a pixel bomb (> 64 MP), slow to decode
     or not re-encodable; callers show the message. The `product-images` bucket enforces 5 MiB + JPEG/PNG/WebP itself
@@ -181,11 +181,11 @@ Roles: `manager` / `consulente_responsabile` / `consulente`. RPCs are
 npm run dev         # Vite dev server (http://localhost:8080)
 npm run typecheck   # tsc --noEmit (tsconfig.app.json)
 npm run lint        # eslint (3 known react-refresh warnings, 0 errors)
-npm test            # vitest (371 unit tests)
+npm test            # vitest (378 unit tests)
 npm run test:e2e    # Playwright — all projects (93 browser tests, in-memory backend)
 npm run test:e2e:smoke       # only the ipad-landscape smoke project (what CI requires)
 npm run test:e2e:resilience  # kiosk resilience / layout / chaos + staff areas
-npm run test:sql    # migrations from zero + 207 checks (142 attacks, run with the 2nd factor off, on, and on a drifted database; 65 aal1/aal2) on a DISPOSABLE PostgreSQL
+npm run test:sql    # migrations from zero + 213 checks (148 attacks, run with the 2nd factor off, on, and on a drifted database; 65 aal1/aal2) on a DISPOSABLE PostgreSQL
 npm run docs:screenshots     # regenerate docs/screenshots from the running app (neutral sample data)
 npm run build       # production build (needs VITE_SUPABASE_URL + VITE_SUPABASE_PUBLISHABLE_KEY)
 ```

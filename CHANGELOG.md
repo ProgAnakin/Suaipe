@@ -29,12 +29,17 @@ database before reading the warning in [`docs/deployment.md`](docs/deployment.md
    and the quiz cards, and that void the hardening above** — see Security.
    Then `20261224000001_one_email_per_lead.sql` — **before** step 2: the new e-mail function sends nothing without it.
    Then `20261225000001_resend_session_email.sql` (the *Resend e-mail* button needs it).
+   Then `20261226000001_pin_counter_shared.sql` (before or after `verify-pin` is redeployed; both orders work).
 2. **Redeploy the three Edge Functions:** `supabase functions deploy on-session-created verify-pin relay-to-sheets`.
 3. Authentication → Providers → Email: turn **off** "Allow new users to sign up".
 4. Check the secrets listed in [`docs/deployment.md`](docs/deployment.md) (`WEBHOOK_SECRET` is required;
    `STAFF_PIN` should have six digits or more).
 
 ### Security
+- **Staff-PIN guesses can no longer slip past the limit by arriving together.** The database counted the failures before writing its own: of 80
+  guesses fired at the same instant on a test server, up to 79 were evaluated with a limit of 20. They now queue (`20261226000001`).
+- **A restart of `verify-pin` no longer forgets the failed attempts.** With the `STAFF_PIN` secret set they were counted only in the function's memory;
+  they now go to the same database counter as every other guess. The function has tests that run its real source (`verifyPin.test.ts`).
 - **A lead's date can no longer be chosen by the browser.** Every limit counts recent rows, so a lead dated two days ago escaped all of
   them: anyone with the public key could have flooded somebody's inbox from our sender. The insert policy now requires the server's clock.
 - **The live database had drifted from this repository.** Read for the first time on 2026-12-23, it had nine permissive policies

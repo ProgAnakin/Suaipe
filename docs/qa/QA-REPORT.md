@@ -16,10 +16,10 @@ has to do.
 | Gate | Result |
 |---|---|
 | `npm run typecheck` · `npm run lint` | clean (lint: 0 errors, 3 known `react-refresh` warnings) |
-| `npm test` | **371** unit tests, 38 files |
+| `npm test` | **378** unit tests, 39 files |
 | `npm run build` | passes |
 | `npm audit --omit=dev --audit-level=high` | **0** vulnerabilities |
-| Database attack suite (`npm run test:sql`) | **142** attack checks (run three times: second factor off, then on, then on a database that had drifted like the live one) + **65** second-factor checks; 64 migrations; 12 simultaneous deliveries of one event reserve exactly one e-mail applied to an **empty** PostgreSQL first |
+| Database attack suite (`npm run test:sql`) | **148** attack checks (run three times: second factor off, then on, then on a database that had drifted like the live one) + **65** second-factor checks; 65 migrations; 12 simultaneous deliveries of one event reserve exactly one e-mail applied to an **empty** PostgreSQL first |
 | Browser suites (`npm run test:e2e`, Chromium, iPad viewport) | **92** tests green in ~6 min (4 workers) |
 | WebKit (the iPad engine) | the smoke project is a required CI job and green; the whole browser suite (70 further scenarios) was also green on Playwright's WebKit on the last CI run — an advisory job, with *Reduce Motion* on and timeouts ×3 — and the main flows were checked by hand on a real WebKit engine, see [WebKit](#webkit-the-engine-the-ipads-use) |
 
@@ -202,8 +202,9 @@ Stated plainly, so the buyer does not discover them:
     `20261224000001`.)
 13. **A visitor can still add funnel events of today** (they can no longer back-date them): the conversion rate is an analytics
     figure, not an accounting one. Deriving `claimed` from the lead itself is on the backlog.
-14. **The staff PIN counter of the Edge Function lives in memory** (per instance, reset by a cold start); the database fallback and
-    the global ceiling bound the damage, a persistent counter is on the backlog. Use six digits or more.
+14. **The staff PIN has a lasting counter only once `20261226000001` is applied and `verify-pin` redeployed**; until then the function counts in
+    memory (per instance, reset by a cold start). At 20 guesses per 5 minutes four digits last about two days: use six or more. The ceiling is
+    shared, so somebody guessing on purpose can also keep the staff out of the PIN overlay meanwhile (not out of the dashboards).
 15. **The brand font is loaded from Google Fonts** (the visitor's address reaches Google; offline, the font must already be cached).
     Self-hosting it moves the pixels of the three visual-regression baselines, which only the CI's WebKit can regenerate — do it in
     a pull request of its own and drop the two Google hosts from the CSP.

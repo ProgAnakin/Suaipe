@@ -140,9 +140,11 @@ While locked: `{ "valid": false, "locked_seconds": 87 }`.
 - The "address" is what the platform saw (`cf-connecting-ip`, `x-real-ip`, the last `x-forwarded-for`
   entry) — never the first `x-forwarded-for` entry, which the caller writes. All iPads behind one shop
   router therefore share an address.
-- These counters live in the function's memory and reset on a cold start or a redeploy. The database path
-  keeps its own, in `admin_access_log`: 3 per device in 2 min, 10 per address in 10 min, 20 for everyone
-  in 5 min.
+- These two live in the function's memory: a first barrier, reset by a cold start or a redeploy.
+- **The counter that lasts is in the database** (`admin_access_log`): 3 wrong PINs per device in 2 min, 10 per address in 10 min, 20 for
+  everyone in 5 min. Both ways of checking the PIN share it — with `STAFF_PIN` set the function reports each attempt through
+  `record_staff_pin_attempt` (migration `20261226000001`; `service_role` only) and obeys the answer, right PIN or not. The PIN itself is never
+  sent there. If the attempt cannot be counted it is refused; only while the migration is missing does the function rely on its memory.
 
 ---
 

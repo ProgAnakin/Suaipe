@@ -187,6 +187,20 @@ SELECT qa.check('PIN: a browser cannot choose its own address (ip_address argume
 UPDATE qa.results SET expected = '≤ 10 of 15 processed (locked by the gateway-seen address)', ok = (CASE WHEN actual LIKE 'ERROR%' THEN false ELSE (regexp_replace(actual, '^\D+(\d+) of \d+$', '\1')::int <= 10) END) WHERE name LIKE 'PIN: a browser cannot choose%';
 DELETE FROM public.admin_access_log;
 
+-- the Edge Function's own path (STAFF_PIN secret): it says how the comparison went, the database counts and decides
+SELECT qa.check('PIN: a browser cannot report "the PIN was right" itself', 'ERROR 42501', qa.as_user('anon', NULL, $q$SELECT public.record_staff_pin_attempt(true)$q$));
+SELECT qa.check('PIN: …nor can a signed-in manager', 'ERROR 42501', qa.as_user('authenticated', :M::uuid, $q$SELECT public.record_staff_pin_attempt(true)$q$));
+SELECT qa.check('PIN: the Edge Function may, and a right PIN is accepted and logged', 'ok rows=1', qa.as_user('service_role', NULL, $q$SELECT 1 FROM public.record_staff_pin_attempt(true, 'ipad', 'ua', '203.0.113.8') r WHERE (r->>'valid')::boolean$q$));
+DELETE FROM public.admin_access_log;
+CREATE FUNCTION qa.secret_attempts(n int, p_ip text) RETURNS text LANGUAGE sql AS $$
+  SELECT 'evaluated ' || count(*) FILTER (WHERE (r->>'locked_seconds')::int = 0) || ' of ' || n
+    FROM (SELECT public.record_staff_pin_attempt(false, 'c' || i, 'ua', p_ip) r FROM generate_series(1, n) i) x $$;
+SELECT qa.check('PIN: failures the Edge Function reports are counted: 10 from one address lock it', 'evaluated 10 of 15', qa.secret_attempts(15, '203.0.113.7'));
+SELECT qa.check('PIN: a locked address is refused even when the secret matched', '{"valid": false} locked',
+  (SELECT jsonb_build_object('valid', r->'valid')::text || CASE WHEN (r->>'locked_seconds')::int > 0 THEN ' locked' ELSE '' END FROM public.record_staff_pin_attempt(true, 'new', 'ua', '203.0.113.7') r));
+SELECT qa.check('PIN: the two doors share one counter (10 there + 10 here = everyone waits)', 'processed without lockout: 10 of 15', qa.pin_attempts(15, true));
+DELETE FROM public.admin_access_log;
+
 SELECT qa.check('PIN: a single verify_staff_pin remains (no weaker overload to pick)', '1', (SELECT count(*)::text FROM pg_proc WHERE proname = 'verify_staff_pin' AND pronamespace = 'public'::regnamespace));
 SELECT qa.check('PIN: the 3-argument form the browser fallback uses still works', 'processed without lockout: 1 of 1',
   (SELECT CASE WHEN (public.verify_staff_pin('4821', 'browser-1', 'ua'))->>'valid' = 'true' THEN 'processed without lockout: 1 of 1' ELSE 'rejected' END));

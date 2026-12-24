@@ -18,6 +18,7 @@ commands below are run. The account of how these holes were found is in
 | 4b | Funnel events readable by managers and the store's own responsible only | ✅ migration `20261011000002_funnel_events_scope.sql` |
 | 5 | The e-mail's discount, product, price, image and video come from the database, not the browser's row; case-insensitive limit; spreadsheet-formula defusing | ✅ in the code — redeploy `on-session-created` |
 | 6 | `verify-pin`: address from the platform, not the client; global throttle | ✅ in the code — redeploy `verify-pin` |
+| 6b | One lasting counter for PIN guesses, proof against simultaneous ones | ✅ migration `20261226000001_pin_counter_shared.sql` + redeploy `verify-pin` |
 | 7 | MFA (TOTP) required to open any staff area | ✅ in the **UI** (`/stats` and `/consulente` walk an account without a factor through enrolment; `/manager` sends anyone below `aal2` back to `/stats`) — ⚠ **not** in the database, see [A](#a-mfa-in-the-database) |
 | 8 | Atomic claim in `on-session-created` | ⏳ optional, see [B](#b-race-proof-idempotency) |
 | 9 | `WHITELIST_EMAILS` bypass | ⏳ keep the secret empty in production, see [C](#c-the-cooldown-bypass) |

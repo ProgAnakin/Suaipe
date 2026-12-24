@@ -8,7 +8,8 @@
 //   Used automatically when STAFF_PIN secret is not set.
 //   Setup:  run migration 20260507000004 in the Supabase SQL Editor.
 //
-// Rate limiting is handled in-memory (resets on cold start, fine for kiosk use).
+// Rate limiting: a quick in-memory check, then the database's counter (admin_access_log), which both paths share and
+// which a cold start, a second instance or a redeploy does not forget.
 
 import { serve } from "https://deno.land/std@0.208.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
@@ -19,7 +20,7 @@ const SERVICE_KEY    = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const ALLOWED_ORIGIN = Deno.env.get("ALLOWED_ORIGIN") ?? "";
 const SILENT         = JSON.stringify({ valid: false, locked_seconds: 0 });
 
-// In-memory rate limiter keyed by IP. Acceptable for kiosk — cold starts reset it.
+// First barrier, keyed by IP: spares the database a flood. The counter that lasts is in the database.
 const ipAttempts = new Map<string, { count: number; resetAt: number }>();
 const MAX_FAILURES = 5;
 const WINDOW_MS    = 5 * 60 * 1000; // 5-minute counting window
@@ -138,6 +139,11 @@ serve(async (req) => {
 
   const ip       = getClientIp(req);
   const pinInput = String(body.pin_input ?? "");
+  // What the database can store as text: a NUL or half an emoji would make it refuse the whole attempt.
+  const clean      = (value: unknown, fallback: string) => String(value ?? fallback).replace(/\0|\p{Surrogate}/gu, "");
+  const clientId   = clean(body.client_id, "default");
+  const userAgent  = clean(body.user_agent, "");
+  const ip_address = ip === "unknown" ? null : ip;
 
   // Rate limit check (per address, then global)
   const rl = checkRateLimit(ip);
@@ -157,13 +163,31 @@ serve(async (req) => {
 
   // ── PRIMARY: STAFF_PIN secret (set this in Supabase Dashboard) ────────────
   if (STAFF_PIN) {
-    const valid = safeEqual(pinInput, STAFF_PIN);
-    if (valid) {
+    let answer = { valid: safeEqual(pinInput, STAFF_PIN), locked_seconds: 0 };
+    if (SUPABASE_URL && SERVICE_KEY) {
+      const { data, error } = await createClient(SUPABASE_URL, SERVICE_KEY).rpc("record_staff_pin_attempt", {
+        p_secret_valid: answer.valid,
+        p_client_id:    clientId,
+        p_user_agent:   userAgent,
+        p_ip_address:   ip_address,
+      });
+      if (!error && data) {
+        answer = data as typeof answer; // a locked caller is refused even with the right PIN
+      } else if (error?.code === "PGRST202") {
+        // migration 20261226000001 not applied yet: only this instance's memory counts
+        console.warn("[verify-pin] record_staff_pin_attempt is missing — attempts are counted in memory only.");
+      } else {
+        // An attempt nobody counted is not answered: otherwise breaking the counter would buy unlimited guesses.
+        console.error("[verify-pin] attempt not recorded:", error?.message);
+        answer = { valid: false, locked_seconds: 0 };
+      }
+    }
+    if (answer.valid) {
       ipAttempts.delete(ip); // clear any prior failures on success
-    } else {
+    } else if (answer.locked_seconds === 0) {
       recordFailure(ip);
     }
-    return new Response(JSON.stringify({ valid, locked_seconds: 0 }), { status: 200, headers: h });
+    return new Response(JSON.stringify(answer), { status: 200, headers: h });
   }
 
   // ── FALLBACK: bcrypt hash in database ─────────────────────────────────────
@@ -176,13 +200,11 @@ serve(async (req) => {
     return new Response(SILENT, { status: 200, headers: h });
   }
 
-  const supabase   = createClient(SUPABASE_URL, SERVICE_KEY);
-  const ip_address = getClientIp(req) === "unknown" ? null : getClientIp(req);
-
+  const supabase = createClient(SUPABASE_URL, SERVICE_KEY);
   const { data, error } = await supabase.rpc("verify_staff_pin", {
     pin_input:  pinInput,
-    client_id:  String(body.client_id  ?? "default"),
-    user_agent: String(body.user_agent ?? ""),
+    client_id:  clientId,
+    user_agent: userAgent,
     ip_address,
   });
 

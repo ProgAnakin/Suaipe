@@ -120,13 +120,14 @@ lockout message.
    Edge Functions → `verify-pin` → Secrets. The value is plaintext — confirm
    no leading/trailing spaces.
 
-2. **Locked out?** There are three limits, and the countdown is shown in the UI:
+2. **Locked out?** The countdown is shown in the UI. In the function's memory:
    - **Per address:** 5 wrong PINs within 5 min lock that address for 2 min.
    - **Everyone:** 20 wrong PINs within 5 min, from anywhere, lock every address until the
      oldest of them is 5 min old (so guessing spread over many addresses is throttled too).
-   - These two counters live in the Edge Function's memory and reset on a cold start (after
-     ~15 min of idle) or a redeploy. If a staff member is convinced they were just blocked,
-     wait two minutes, or redeploy `verify-pin`.
+   - Behind them, the counter that lasts, in `admin_access_log`: 3 wrong PINs per device in 2 min, 10 per address in
+     10 min, 20 for everyone in 5 min. A cold start or a redeploy of `verify-pin` does **not** clear it: wait for the countdown.
+   - The right PIN refused with **no** countdown: look for `attempt not recorded` in the function's log — an attempt the
+     database could not count is refused.
    - The "address" is what the platform saw (`cf-connecting-ip`, `x-real-ip`, the last
      `x-forwarded-for` entry) — never a value the browser sends. **Every iPad behind the same
      shop router shares one address**, so a customer mashing the PIN pad on one iPad can lock
