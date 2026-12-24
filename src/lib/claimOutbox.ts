@@ -15,7 +15,8 @@ const KEY = "wb_claim_outbox";
 /** Far beyond a day of visitors on one iPad; bounds the storage a broken backend can fill. */
 export const MAX_QUEUED_CLAIMS = 500;
 
-interface QueuedClaim { payload: ClaimPayload; queuedAt: number }
+/** `funnelKey`: the visit it belongs to, so that its funnel can be completed on delivery (absent in entries of older builds). */
+interface QueuedClaim { payload: ClaimPayload; queuedAt: number; funnelKey?: string }
 
 function isQueuedClaim(x: unknown): x is QueuedClaim {
   const q = x as Partial<QueuedClaim> | null;
@@ -56,11 +57,11 @@ export function pruneOutbox(now = Date.now()): number {
 }
 
 /** Keep a lead for later. False when it could not be kept — the customer must then be told the truth. */
-export function enqueueClaim(payload: ClaimPayload, now = Date.now()): boolean {
+export function enqueueClaim(payload: ClaimPayload, funnelKey?: string, now = Date.now()): boolean {
   pruneOutbox(now);
   const queue = read().filter((q) => q.payload.id !== payload.id);
   if (queue.length >= MAX_QUEUED_CLAIMS) return false;
-  return write([...queue, { payload, queuedAt: now }]);
+  return write([...queue, { payload, queuedAt: now, funnelKey }]);
 }
 
 let flushing: Promise<number> | null = null;
@@ -68,17 +69,23 @@ let flushing: Promise<number> | null = null;
 /**
  * Deliver what is waiting, oldest first, one at a time. Stops at the first sign that the backend is still away; steps
  * over a lead the database refuses (a rate limit, say), which is tried again next time until it expires.
+ * `onDelivered` hears of each lead that arrived and of the visit it came from.
  * Resolves to the number of leads still waiting. Calls that overlap share one run.
  */
-export function flushOutbox(send: (payload: ClaimPayload) => Promise<ClaimOutcome>): Promise<number> {
+export function flushOutbox(
+  send: (payload: ClaimPayload) => Promise<ClaimOutcome>,
+  onDelivered?: (payload: ClaimPayload, funnelKey: string | undefined) => void,
+): Promise<number> {
   flushing ??= (async () => {
     try {
       pruneOutbox();
-      for (const { payload } of read()) {
+      for (const { payload, funnelKey } of read()) {
         const outcome = await send(payload);
         // re-read: another customer may have been queued while this one was on its way
-        if (outcome === "stored") write(read().filter((q) => q.payload.id !== payload.id));
-        else if (outcome === "unreachable") break;
+        if (outcome === "stored") {
+          write(read().filter((q) => q.payload.id !== payload.id));
+          onDelivered?.(payload, funnelKey);
+        } else if (outcome === "unreachable") break;
       }
       return read().length;
     } finally {

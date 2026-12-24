@@ -317,6 +317,9 @@ export class MockBackend {
             if (/ignore-duplicates/.test(prefer)) continue;
             return void this.json(route, { code: "23505", message: `duplicate key value violates unique constraint "${table}_pkey"` }, 409, {}, drop);
           }
+          if (table === "quiz_funnel_events" && rows.some((x) => x.funnel_key === row.funnel_key && x.event_type === row.event_type)) {
+            return void this.json(route, { code: "23505", message: 'duplicate key value violates unique constraint "uq_funnel_key_event_type"' }, 409, {}, drop);
+          }
           rows.push(row);
           stored.push(row);
         }

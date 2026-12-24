@@ -40,7 +40,8 @@ visitor's cooldown marker and the claim identity.
   fires `on-session-created` to send the email.
 - Hard guard: no (or an unknown) `store_id` configured → START is refused on the welcome
   screen and the claim is aborted (protects per-store analytics).
-- Funnel events: `quiz_started → result_shown → claimed` (fire-and-forget).
+- Funnel events (`src/lib/funnel.ts`): `quiz_started → result_shown → claimed`, never blocking, three attempts each, one row per (visit, step) in the
+  database. A lead that waited in the outbox carries its visit's `funnelKey`: its whole funnel is recorded **on delivery**, for the lead's own store.
 - **Startup data** (catalogue, store settings, quiz cards) is read at load and **re-read**
   when the kiosk idles on the attract screen (5 min), wakes, reconnects or restarts — never
   swapped under a customer mid-visit. A half-answered refresh keeps what is in use
@@ -180,7 +181,7 @@ Roles: `manager` / `consulente_responsabile` / `consulente`. RPCs are
 npm run dev         # Vite dev server (http://localhost:8080)
 npm run typecheck   # tsc --noEmit (tsconfig.app.json)
 npm run lint        # eslint (3 known react-refresh warnings, 0 errors)
-npm test            # vitest (366 unit tests)
+npm test            # vitest (371 unit tests)
 npm run test:e2e    # Playwright — all projects (93 browser tests, in-memory backend)
 npm run test:e2e:smoke       # only the ipad-landscape smoke project (what CI requires)
 npm run test:e2e:resilience  # kiosk resilience / layout / chaos + staff areas
@@ -213,7 +214,7 @@ src/data/             products.ts (algorithm + fallback), questions.ts, quiz-car
 src/hooks/            kiosk hooks (wake lock, inactivity, kiosk mode, bg music, sound, …)
 src/i18n/             translations.ts (5 langs) + LanguageContext
 src/lib/              validators, csv, fetchAllPages, postgrestFilter, dayRange, withTimeout, imageProcessing,
-                      startupCache, verifyStaffPin, haptic, clientId, claimIdentity, claimOutbox, submitClaim, publicKey, sentryScrub, staffSession
+                      startupCache, verifyStaffPin, haptic, clientId, claimIdentity, claimOutbox, submitClaim, funnel, publicKey, sentryScrub, staffSession
 supabase/functions/   on-session-created, verify-pin, relay-to-sheets, _shared/ (tested reference code)
 supabase/migrations/  versioned SQL (RLS, RPCs, schema) — apply manually; must apply to an EMPTY database
 supabase/tests/       run.sh + security.sql + supabase-shim.sql — the database attack suite

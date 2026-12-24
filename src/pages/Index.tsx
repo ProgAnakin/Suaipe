@@ -29,6 +29,7 @@ import { readCache, writeCache } from "@/lib/startupCache";
 import { claimIdentityFor, type ClaimIdentity } from "@/lib/claimIdentity";
 import { endStaffSession } from "@/lib/staffSession";
 import { enqueueClaim } from "@/lib/claimOutbox";
+import { trackFunnel } from "@/lib/funnel";
 import { submitClaim } from "@/lib/submitClaim";
 import { deliverWaitingClaims, useClaimOutbox } from "@/hooks/useClaimOutbox";
 import { toAbsoluteAssetUrl } from "@/lib/validators";
@@ -75,20 +76,6 @@ const screenAnim: Record<Screen, { initial: TargetAndTransition; animate: Target
     transition: { duration: 0.4, ease: "easeOut" },
   },
 };
-
-// Fire-and-forget funnel event — never blocks the user flow.
-function trackFunnel(funnelKey: string, eventType: "quiz_started" | "result_shown" | "claimed") {
-  supabase.from("quiz_funnel_events").insert({
-    funnel_key: funnelKey,
-    event_type: eventType,
-    store_id: getStoredStoreId(),
-  }).then(({ error }) => {
-    if (error) console.error("[suaipe] funnel event failed:", eventType, error);
-  }, (err) => {
-    // Network rejection — keep flow alive, just log it.
-    console.error("[suaipe] funnel event rejected:", eventType, err);
-  });
-}
 
 // ── Startup data: catalogue, per-store settings, quiz cards ───────────────────────────
 type SettingsRow = { product_id: string; active: boolean; price_override: string | null; image_url: string | null; video_url: string | null; discount_percent: number | null };
@@ -344,7 +331,7 @@ const Index = () => {
 
   const handleStart = (userInfo: UserInfo) => {
     setUser(userInfo);
-    trackFunnel(funnelKey, "quiz_started");
+    void trackFunnel(funnelKey, "quiz_started", getStoredStoreId());
     // If product settings haven't loaded yet, show a brief loading screen
     // so the quiz always starts with the correct active-product set.
     setScreen(settingsLoaded ? "quiz" : "loading_quiz");
@@ -363,7 +350,7 @@ const Index = () => {
     setMatchedProduct(product);
     setMatchPercent(pct);
     setQuizAnswers(answers);
-    trackFunnel(funnelKey, "result_shown");
+    void trackFunnel(funnelKey, "result_shown", getStoredStoreId());
     setScreen("result");
   };
 
@@ -421,7 +408,7 @@ const Index = () => {
     const outcome = await submitClaim(payload);
     // Nobody answered: keep the lead on this device and deliver it when the network is back, instead of asking a
     // customer who is about to leave to try again. A refusal, or a device that cannot store it, is told as it is.
-    const queued = outcome === "unreachable" && enqueueClaim(payload);
+    const queued = outcome === "unreachable" && enqueueClaim(payload, funnelKey);
     if (outcome !== "stored" && !queued) {
       setClaiming(false);
       setClaimError(true);
@@ -429,8 +416,8 @@ const Index = () => {
     }
 
     // Google Sheets relay is handled server-side in the on-session-created Edge Function.
-    if (queued) deliverWaitingClaims();
-    else trackFunnel(funnelKey, "claimed");
+    if (queued) deliverWaitingClaims(); // `claimed` is recorded when the lead arrives, not before
+    else void trackFunnel(funnelKey, "claimed", storeId);
     setClaimQueued(queued);
     setClaimError(false);
     setClaiming(false);

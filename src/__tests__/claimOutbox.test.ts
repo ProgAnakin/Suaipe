@@ -19,6 +19,15 @@ describe("claimOutbox", () => {
     expect(localStorage.getItem(KEY)).toBeNull();
   });
 
+  it("tells which visit each delivered lead came from, and nothing about the ones that stay", async () => {
+    enqueueClaim(lead("a"), "visit-a");
+    enqueueClaim(lead("b"), "visit-b");
+    enqueueClaim(lead("c")); // queued by an older build
+    const delivered = vi.fn();
+    await flushOutbox(async (p) => (p.id === "b" ? "refused" : "stored"), delivered);
+    expect(delivered.mock.calls.map(([p, visit]) => [p.id, visit])).toEqual([["a", "visit-a"], ["c", undefined]]);
+  });
+
   it("stops at the first unreachable answer and keeps everything", async () => {
     ["a", "b"].forEach((id) => enqueueClaim(lead(id)));
     const send = vi.fn(async () => "unreachable" as const);
@@ -54,10 +63,10 @@ describe("claimOutbox", () => {
 
   it("forgets a lead after the promised time — also when the clock went backwards", () => {
     const now = Date.now();
-    enqueueClaim(lead("a"), now);
+    enqueueClaim(lead("a"), undefined, now);
     expect(pruneOutbox(now + OFFLINE_KEEP_MS - 1)).toBe(1);
     expect(pruneOutbox(now + OFFLINE_KEEP_MS)).toBe(0);
-    enqueueClaim(lead("b"), now);
+    enqueueClaim(lead("b"), undefined, now);
     expect(pruneOutbox(now - OFFLINE_KEEP_MS)).toBe(0);
     expect(localStorage.getItem(KEY)).toBeNull();
   });

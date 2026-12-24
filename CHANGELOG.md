@@ -76,6 +76,9 @@ database before reading the warning in [`docs/deployment.md`](docs/deployment.md
   - CI: a read-only workflow token and every action pinned to a verified commit.
 
 ### Fixed
+- **A customer who claimed while the network was down no longer counts as one who walked away.** The lead waited on the iPad and arrived later, but
+  its `claimed` step was never recorded: "Not claimed" in `/manager` and the claim rate in `/stats` came out worse than the truth. The visit now travels
+  with the waiting lead and its funnel is completed on delivery. Every funnel step also gets three attempts instead of one.
 - **One lead, one e-mail, one code.** Two deliveries of the same event, or two leads of one person in the same second, could send two
   e-mails with two codes, only one of which staff could find. The database now reserves the e-mail under a lock and always hands back
   the code already stored; a refusal by the provider releases it, a crash frees it after 5 minutes.

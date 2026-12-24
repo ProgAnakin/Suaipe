@@ -260,6 +260,7 @@ test.describe("claiming the match", () => {
   test("when the backend is down the lead waits on the iPad, the customer is told so, and it is delivered by itself", async ({ page }) => {
     const backend = new MockBackend();
     backend.fail("/rest/v1/quiz_sessions", { kind: "status", status: 503 }, { method: "POST" });
+    backend.fail("/rest/v1/quiz_funnel_events", { kind: "status", status: 503 }, { method: "POST" });
     const { t } = await boot(page, { backend });
     await playToResult(page, t);
     await claimButton(page, t).click();
@@ -273,6 +274,9 @@ test.describe("claiming the match", () => {
     await page.reload({ waitUntil: "domcontentloaded" });
     await expect.poll(() => backend.rows("quiz_sessions").length, { timeout: T(15_000) }).toBe(1);
     expect(backend.rows("quiz_sessions")[0]).toMatchObject({ email: VISITOR.email, nome: VISITOR.first, store_id: STORE_ID, email_sent: false });
+    // the visit it came from counts as a claim, not as a customer who walked away — none of its steps had got through
+    await expect.poll(() => backend.rows("quiz_funnel_events").map((e) => e.event_type), { timeout: T(10_000) }).toEqual(["quiz_started", "result_shown", "claimed"]);
+    expect(new Set(backend.rows("quiz_funnel_events").map((e) => `${e.funnel_key}|${e.store_id}`)).size).toBe(1);
     // and nothing of the visitor stays on the device
     await expect.poll(() => page.evaluate(() => JSON.stringify({ ...localStorage, ...sessionStorage }))).not.toMatch(/marco|rossi/i);
   });
@@ -355,6 +359,9 @@ test.describe("claiming the match", () => {
     await expect.poll(() => backend.rows("quiz_sessions").length, { timeout: T(15_000) }).toBe(1);
     expect(backend.rows("quiz_sessions")[0]).toMatchObject({ email: VISITOR.email });
     expect(await page.evaluate(() => localStorage.getItem("wb_claim_outbox"))).toBeNull();
+    // that visit is complete, each step once; the claim was not booked on the visitor who is there now
+    await expect.poll(() => backend.rows("quiz_funnel_events").map((e) => e.event_type), { timeout: T(10_000) }).toEqual(["quiz_started", "result_shown", "claimed"]);
+    expect(new Set(backend.rows("quiz_funnel_events").map((e) => e.funnel_key)).size).toBe(1);
   });
 });
 
