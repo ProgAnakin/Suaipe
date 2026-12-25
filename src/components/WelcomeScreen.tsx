@@ -14,6 +14,8 @@ import { SHARED_DEVICE, useWelcomeForm, type UserInfo } from "@/hooks/useWelcome
 interface WelcomeScreenProps {
   onStart: (user: UserInfo) => void;
   settingsLoadFailed?: boolean;
+  /** staff closed their panel: the store of this device may have changed */
+  onStaffDone?: () => void;
 }
 
 // ─── Language Selector ───────────────────────────────────────────────────────────────────────
@@ -248,7 +250,7 @@ const StoreBadge = ({ onTap, refreshKey }: { onTap: () => void; refreshKey: numb
 // ─── Welcome Screen ────────────────────────────────────────────────────────────────────────────
 const LOGO_TAPS_REQUIRED = 6;
 
-const WelcomeScreen = ({ onStart, settingsLoadFailed = false }: WelcomeScreenProps) => {
+const WelcomeScreen = ({ onStart, settingsLoadFailed = false, onStaffDone }: WelcomeScreenProps) => {
   const { t } = useLang();
   const [showPin, setShowPin] = useState(false);
   const [storeBadgeKey, setStoreBadgeKey] = useState(0);
@@ -284,6 +286,7 @@ const WelcomeScreen = ({ onStart, settingsLoadFailed = false }: WelcomeScreenPro
             onClose={() => {
               setShowPin(false);
               setStoreBadgeKey((k) => k + 1);
+              onStaffDone?.();
             }}
           />
         )}

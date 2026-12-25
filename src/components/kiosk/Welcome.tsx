@@ -1,0 +1,121 @@
+import "./welcome.css";
+import { useId, useState } from "react";
+import AdminPinOverlay from "@/components/AdminPinOverlay";
+import { PrivacyNotice } from "@/components/PrivacyNotice";
+import { getStoreById, getStoredStoreId } from "@/data/stores";
+import { useSecretTaps } from "@/hooks/useSecretTaps";
+import { SHARED_DEVICE, useWelcomeForm, type UserInfo } from "@/hooks/useWelcomeForm";
+import { useLang } from "@/i18n/LanguageContext";
+import type { Shown } from "@/lib/productPhoto";
+import { Brand, Languages, MainButton, Sculpture, Sign, Stage, Title } from "./parts";
+
+interface WelcomeProps {
+  onStart: (user: UserInfo) => void;
+  settingsLoadFailed: boolean;
+  /** at least one product of this store has a discount: only then is a code promised */
+  hasDiscount: boolean;
+  /** staff closed their panel: the store of this device may have changed */
+  onStaffDone: () => void;
+  /** one of this store's products: it stands beside the form */
+  product?: Shown;
+  questionCount: number;
+}
+
+const LOGO_TAPS = 6;
+
+const Welcome = ({ onStart, settingsLoadFailed, hasDiscount, onStaffDone, product, questionCount }: WelcomeProps) => {
+  const { t } = useLang();
+  const id = useId();
+  const form = useWelcomeForm(onStart);
+  const [showPrivacy, setShowPrivacy] = useState(false);
+  const [showStaff, setShowStaff] = useState(false);
+  const { onTap, tapsVisible } = useSecretTaps(LOGO_TAPS, () => setShowStaff(true));
+  const store = getStoreById(getStoredStoreId() ?? "");
+
+  // Everything the form may have to say has its place kept: START never moves under a finger.
+  const emailMessage = form.cooldownHours !== null ? <span role="alert">{t.welcome.cooldownError(form.cooldownHours)}</span>
+    : form.completions.length > 0 ? form.completions.map((domain) => (
+        // keep the keyboard open and the field focused
+        <button key={domain} type="button" className="k-chip" onPointerDown={(e) => e.preventDefault()} onClick={() => form.completeDomain(domain)}>@{domain}</button>
+      ))
+    : form.showSuggestion ? (
+        <>
+          <div role="alert"><button type="button" className="k-chip k-chip-wide" onClick={form.acceptSuggestion}>{t.welcome.emailSuggestion} <b>{form.suggestion}</b></button></div>
+          {form.showEmailKeep && <span>{t.welcome.emailKeep}</span>}
+        </>
+      )
+    : form.showEmailError ? <span role="alert">{t.welcome.emailError}</span>
+    : null;
+
+  return (
+    <main className="k-screen k-welcome">
+      <Sculpture />
+      <div className="k-top"><Brand onTap={onTap} taps={tapsVisible} tapsNeeded={LOGO_TAPS} /></div>
+      <section className="k-say">
+        <Title lines={3}>{hasDiscount ? t.welcome.tagline : t.welcome.taglineNoCode}</Title>
+        <p className="k-lead">{t.welcome.subtitle}</p>
+      </section>
+      {product && <Stage product={product} alt="" />}
+
+      {/* the form is the top card of the deck of questions */}
+      <section className="k-form">
+        <div className="k-deck" aria-hidden><i /><i /></div>
+        <div className="k-two">
+          <div className="k-field">
+            <label htmlFor={`${id}n`}>{t.welcome.firstName}</label>
+            <input id={`${id}n`} type="text" placeholder={t.welcome.firstName} value={form.nome} onChange={form.handleNome} onKeyDown={form.onKeyDown}
+              {...SHARED_DEVICE} autoCapitalize="words" enterKeyHint="next" aria-invalid={form.showNomeError} />
+            <p className="k-msg">{form.showNomeError && t.welcome.firstNameError}</p>
+          </div>
+          <div className="k-field">
+            <label htmlFor={`${id}c`}>{t.welcome.lastName}</label>
+            <input id={`${id}c`} type="text" placeholder={t.welcome.lastName} value={form.cognome} onChange={form.handleCognome} onKeyDown={form.onKeyDown}
+              {...SHARED_DEVICE} autoCapitalize="words" enterKeyHint="next" aria-invalid={form.showCognomeError} />
+            <p className="k-msg">{form.showCognomeError && t.welcome.lastNameError}</p>
+          </div>
+        </div>
+        <div className="k-field">
+          <label htmlFor={`${id}e`}>{t.welcome.emailPlaceholder}</label>
+          <input id={`${id}e`} type="email" placeholder={t.welcome.emailPlaceholder} value={form.email} onChange={form.handleEmail}
+            onFocus={form.handleEmailFocus} onBlur={form.handleEmailBlur} onKeyDown={form.onKeyDown}
+            {...SHARED_DEVICE} autoCapitalize="none" enterKeyHint="go" aria-invalid={form.showEmailError} />
+        </div>
+        <div className={`k-msg k-msg-email ${form.completions.length > 0 && form.cooldownHours === null ? "is-chips" : ""}`}>{emailMessage ?? <span className="k-note">{hasDiscount ? t.welcome.emailUse : t.welcome.emailUseNoCode}</span>}</div>
+        {/* GDPR consent — unticked, and explicit before name and e-mail leave the kiosk */}
+        <div className="k-consent">
+          <label>
+            <input type="checkbox" checked={form.consent} onChange={(e) => form.setConsent(e.target.checked)} />
+            <span>{t.welcome.consentLabel}</span>
+          </label>
+          <button type="button" className="k-link" onClick={() => setShowPrivacy(true)}>{t.welcome.consentRead}</button>
+        </div>
+        <p className="k-msg k-msg-consent" role="alert">{form.showConsentError ? t.welcome.consentRequired : form.showNoStore && t.welcome.noStoreHint}</p>
+      </section>
+
+      <div className="k-go">
+        <MainButton label={form.checking ? "…" : t.welcome.cta} disabled={form.checking} onClick={() => void form.handleStart()} />
+        <div className="k-ahead" aria-hidden>{Array.from({ length: questionCount }, (_, i) => <i key={i} />)}</div>
+      </div>
+
+      <div className="k-foot">
+        <button type="button" className="k-store k-note" onClick={() => setShowStaff(true)}>
+          <Sign name="place" />
+          <span>{store ? store.shortName : t.welcome.noStore}{settingsLoadFailed && <small>{t.welcome.catalogOffline}</small>}</span>
+        </button>
+        <Languages />
+      </div>
+
+      {showStaff && <AdminPinOverlay onClose={() => { setShowStaff(false); onStaffDone(); }} />}
+      {showPrivacy && (
+        <div className="k-panel-back" onClick={() => setShowPrivacy(false)}>
+          <div role="dialog" aria-modal="true" className="k-paper flex max-h-[85vh] w-full max-w-2xl flex-col rounded-3xl bg-card" onClick={(e) => e.stopPropagation()}>
+            <div className="overflow-y-auto p-8 pb-4"><PrivacyNotice /></div>
+            <button type="button" className="k-link shrink-0" onClick={() => setShowPrivacy(false)}>{t.welcome.close}</button>
+          </div>
+        </div>
+      )}
+    </main>
+  );
+};
+
+export default Welcome;

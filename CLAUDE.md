@@ -56,6 +56,10 @@ Each quiz question maps to one tag; a "yes" activates that tag. Each product has
 round(score / product.tags.length * 100)`, clamped to **[45, 98]**. Covered by
 unit tests — don't change behaviour without updating `src/__tests__/getMatchedProduct.test.ts`.
 
+**Two looks.** The redesigned kiosk ("Vitrine", `src/components/kiosk/`, rules + 3D sources in `docs/design/vitrine/`) is OFF unless
+`VITE_KIOSK_V2_STORES` names the store or the device has `localStorage.wb_ui = "2"` (`src/lib/kioskLook.ts`). `Index.tsx` picks the screens; hooks and data are
+shared, so a change of behaviour goes into the hooks and a change of appearance into both sets of screens until the old one is removed.
+
 ## Admin areas (lazy-loaded, never in the kiosk bundle)
 
 - **`/manager`** — no login of its own: it sends anyone who is not signed in **and** at
@@ -183,8 +187,8 @@ Roles: `manager` / `consulente_responsabile` / `consulente`. RPCs are
 npm run dev         # Vite dev server (http://localhost:8080)
 npm run typecheck   # tsc --noEmit (tsconfig.app.json)
 npm run lint        # eslint (3 known react-refresh warnings, 0 errors)
-npm test            # vitest (401 unit tests)
-npm run test:e2e    # Playwright — all projects (94 browser tests, in-memory backend)
+npm test            # vitest (404 unit tests)
+npm run test:e2e    # Playwright — all projects (99 browser tests, in-memory backend; E2E_LOOK=2 = on the new look)
 npm run test:e2e:smoke       # only the ipad-landscape smoke project (what CI requires)
 npm run test:e2e:resilience  # kiosk resilience / layout / chaos + staff areas
 npm run test:sql    # migrations from zero + 213 checks (148 attacks, run with the 2nd factor off, on, and on a drifted database; 65 aal1/aal2) on a DISPOSABLE PostgreSQL
@@ -221,7 +225,7 @@ supabase/functions/   on-session-created, verify-pin, relay-to-sheets, _shared/ 
 supabase/migrations/  versioned SQL (RLS, RPCs, schema) — apply manually; must apply to an EMPTY database
 supabase/tests/       run.sh + security.sql + supabase-shim.sql — the database attack suite
 e2e/                  Playwright: support/ (mock backend, kiosk + staff drivers), kiosk-resilience, kiosk-layout,
-                      kiosk-chaos (seeded random actions + soak), admin-areas, docs-screenshots
+                      kiosk-chaos (seeded random actions + soak), kiosk-vitrine (the new look), admin-areas, docs-screenshots
 docs/                 deployment.md (go-live) · runbook.md · edge-functions.md · server-hardening.md · qa/ · adr/
 video/                LinkedIn product film (Remotion) — ISOLATED project: own package.json/node_modules, never imported
                       by src/, excluded from the app's eslint. Real-app capture + synthesised soundtrack + AI-generated in-store

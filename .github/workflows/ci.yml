@@ -88,7 +88,7 @@ jobs:
           retention-days: 7
 
   e2e-resilience:
-    name: Kiosk resilience · ${{ matrix.spec }} ${{ matrix.shard }} (WebKit, real app, misbehaving backend)
+    name: Kiosk resilience · ${{ matrix.spec }} ${{ matrix.shard }}${{ matrix.look && ' · new look' || '' }} (WebKit, real app, misbehaving backend)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     # Advisory until it has been green on WebKit for a while: ~70 scenarios that drive the whole kiosk
@@ -105,7 +105,13 @@ jobs:
           - { spec: kiosk-layout,     shard: "1/1" }
           - { spec: kiosk-chaos,      shard: "1/1" }
           - { spec: admin-areas,      shard: "1/1" }
+          # the redesigned kiosk (docs/design/vitrine): what only it has, then every size and language
+          - { spec: kiosk-vitrine,    shard: "1/1", look: "2" }
+          - { spec: kiosk-layout,     shard: "1/1", look: "2" }
+          - { spec: kiosk-resilience, shard: "1/2", look: "2" }
+          - { spec: kiosk-resilience, shard: "2/2", look: "2" }
     env:
+      E2E_LOOK: ${{ matrix.look }}
       # Software-rendered WebKit on a shared runner is several times slower than an iPad's GPU: a single
       # visit takes ~40 s here, and the specs' budgets are sized for a laptop. So: the iPad's "Reduce
       # Motion" setting on (the app honours it everywhere), every timeout ×3, and a shorter soak run.

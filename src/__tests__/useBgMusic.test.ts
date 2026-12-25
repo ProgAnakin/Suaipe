@@ -31,7 +31,12 @@ describe("useBgMusic", () => {
 
   it("opens one context per screen and leaks none", () => {
     const { rerender, unmount } = renderHook(({ on }) => useBgMusic(on, "quiz"), { initialProps: { on: false } });
-    for (let i = 0; i < 5; i++) { rerender({ on: true }); rerender({ on: false }); }
+    const open = () => FakeContext.all.filter((c) => c.close.mock.calls.length === 0).length;
+    for (let i = 0; i < 5; i++) {
+      rerender({ on: true });
+      expect(open()).toBeLessThanOrEqual(2); // someone hurrying through: the current track and one fading out
+      rerender({ on: false });
+    }
     rerender({ on: true });
     unmount();
     vi.advanceTimersByTime(2_000);

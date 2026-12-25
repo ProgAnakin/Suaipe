@@ -152,6 +152,10 @@ const TRACKS: Record<MusicTrack, TrackConfig> = {
 
 const FADE_OUT_S = 1.2;
 
+/** The track still fading out. One at most: someone who hurries through the screens must not pile up audio contexts (iOS allows only a few). */
+let fading: AudioContext | null = null;
+const releaseFading = () => { fading?.close().catch(() => {}); fading = null; };
+
 export function useBgMusic(active: boolean, track: MusicTrack = "quiz") {
   const ctxRef   = useRef<AudioContext | null>(null);
   const destRef  = useRef<GainNode | null>(null);
@@ -248,7 +252,9 @@ export function useBgMusic(active: boolean, track: MusicTrack = "quiz") {
           master.gain.setValueAtTime(master.gain.value, ctx.currentTime);
           master.gain.linearRampToValueAtTime(0, ctx.currentTime + FADE_OUT_S);
         } catch { /* the context is already gone */ }
-        setTimeout(() => ctx.close().catch(() => {}), FADE_OUT_S * 1000 + 100);
+        releaseFading();
+        fading = ctx;
+        setTimeout(() => { if (fading === ctx) releaseFading(); }, FADE_OUT_S * 1000 + 100);
       };
     }
   }, [active, track]);

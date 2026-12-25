@@ -1,0 +1,96 @@
+/* The kiosk's look, "Vitrine" (docs/design/vitrine): a bright showroom in which the logo is the architecture. Everything lives
+   under .kiosk or a k- class: the staff areas keep the global theme. This file holds what the screens share — tokens, the room,
+   the glass buttons, the podium, the form fields; each screen has its own file beside it. */
+@font-face{font-family:Outfit;src:url("../../assets/fonts/outfit-latin-ext.woff2") format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:Outfit;src:url("../../assets/fonts/outfit-latin.woff2") format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+
+/* ── tokens ─────────────────────────────────────────── */
+.kiosk{
+  --night:#071A55;--blue:#0A48D8;--blue-press:#0838A8;--cyan:#4CCAFF;--light:#DCE7F7;--white:#fff;
+  --sub:#33477F;--line:#7388B8;--error:#B3261E;
+  --shade:0 18px 40px rgba(38,78,170,.22);
+  --safe-top:env(safe-area-inset-top,0px);--safe-bottom:env(safe-area-inset-bottom,0px);
+  /* large portrait, 1024×1366: the size the look was drawn at */
+  --m:64px;--top:48px;--logo:56px;--f-h1:84px;--f-h2:76px;--f-q:86px;--f-price:112px;--f-answer:56px;--f-cta:44px;--f-lead:29px;--f-body:26px;--f-note:22px;
+  --h-cta:150px;--h-answer:156px;--h-field:84px;--gap:24px;--floor:26%;
+}
+/* medium portrait: 744 and 834 wide */
+@media (max-width:999px) and (orientation:portrait){.kiosk{--m:44px;--top:36px;--logo:48px;--f-h1:64px;--f-h2:56px;--f-q:64px;--f-price:84px;--f-answer:44px;--f-cta:35px;--f-lead:24px;--f-body:22px;--f-note:19px;--h-cta:118px;--h-answer:122px;--h-field:72px;--gap:18px}}
+/* large landscape: 1366×1024, 1440×900 */
+@media (orientation:landscape) and (min-height:861px){.kiosk{--top:36px;--f-h1:78px;--f-h2:66px;--f-q:70px;--f-price:96px;--f-answer:50px;--f-cta:40px;--f-body:24px;--f-note:20px;--h-cta:128px;--h-answer:136px;--h-field:78px;--gap:20px}}
+/* low landscape: 1194×834, 1133×744 */
+@media (orientation:landscape) and (max-height:860px){.kiosk{--m:44px;--top:26px;--logo:46px;--f-h1:60px;--f-h2:52px;--f-q:56px;--f-price:74px;--f-answer:40px;--f-cta:32px;--f-lead:23px;--f-body:21px;--f-note:18px;--h-cta:100px;--h-answer:106px;--h-field:62px;--gap:14px}}
+/* phone */
+@media (max-width:599px){.kiosk{--m:20px;--top:16px;--logo:38px;--f-h1:40px;--f-h2:34px;--f-q:36px;--f-price:52px;--f-answer:30px;--f-cta:24px;--f-lead:19px;--f-body:17px;--f-note:16px;--h-cta:80px;--h-answer:86px;--h-field:56px;--gap:12px}}
+
+/* ── the room: a wall lit from the upper left, a lighter floor ── */
+.kiosk{position:fixed;inset:0;display:flex;flex-direction:column;overflow:hidden;color:var(--night);font:500 var(--f-body)/1.35 Outfit,system-ui,sans-serif;
+  background:radial-gradient(95% 75% at 12% 4%,#E3EDFF 0,rgba(227,237,255,0) 100%),linear-gradient(155deg,#D3E1FA 10%,#B4C7EC 78%)}
+.kiosk::before{content:"";position:absolute;inset:auto 0 0;height:var(--floor);background:linear-gradient(180deg,rgba(222,233,251,0),#D6E3F9 22%,#DFEAFC 60%,#CBDAF4)}
+.kiosk :is(h1,h2,h3,p,button,input,label,b,strong){font-family:inherit}
+.kiosk button{cursor:pointer;touch-action:manipulation}
+.kiosk :focus-visible{outline:4px solid var(--night);outline-offset:4px;border-radius:8px}
+.k-body{position:relative;flex:1;min-height:0}
+.k-screen{position:absolute;inset:0;overflow:hidden}
+.k-title{font-weight:600;letter-spacing:-.025em;line-height:1.02;text-wrap:balance}
+.k-lead{font-size:var(--f-lead);line-height:1.35;color:var(--sub);text-wrap:balance}
+.k-note{font-size:var(--f-note);line-height:1.35;color:var(--sub);text-wrap:pretty}
+.k-num{font-weight:600;letter-spacing:-.025em;line-height:1;font-variant-numeric:tabular-nums}
+.k-top{position:relative;z-index:4;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:max(var(--top),calc(var(--safe-top) + 10px)) var(--m) 0}
+.k-brand{position:relative;display:flex;align-items:center;gap:14px;font-size:calc(var(--logo)*.5);letter-spacing:.02em}
+.k-brand img{height:var(--logo);display:block}
+.k-taps{position:absolute;left:0;top:calc(100% + 6px);display:flex;gap:6px}
+.k-taps i{width:8px;height:8px;border-radius:50%;background:var(--line)}
+.k-taps i.is-in{background:var(--night)}
+
+/* ── glass buttons: bars rendered in the logo's material, cut at its angle; the ends keep their shape, the middle stretches ── */
+.k-cta,.k-answer{--h:var(--h-cta);position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;gap:.35em;height:var(--h);color:#fff;font-weight:600;letter-spacing:-.02em;line-height:1.05;transition:transform .12s}
+.k-cta::before,.k-answer::before{content:"";position:absolute;inset:0;z-index:-1;border-style:solid;border-width:0 calc(var(--h)*.77);border-image:var(--plate) 0 231 fill stretch;filter:drop-shadow(0 14px 18px rgba(3,20,90,.28))}
+.k-cta{--plate:url("../../assets/kiosk/btn-main.webp");width:100%;font-size:var(--f-cta);padding:0 calc(var(--h)*.62) 0 calc(var(--h)*.4)}
+.k-answer{--h:var(--h-answer);font-size:var(--f-answer)}
+.k-answer.is-no{--plate:url("../../assets/kiosk/btn-no.webp");padding-right:calc(var(--h)*.16)}
+.k-answer.is-yes{--plate:url("../../assets/kiosk/btn-yes.webp");padding-left:calc(var(--h)*.16)}
+.k-cta:active,.k-answer:active{transform:scale(.975)}
+.k-cta[disabled]{cursor:default;opacity:.8}
+.k-label{display:block;min-width:0;max-width:100%;text-align:center;font-size:calc(1em*var(--sz,1))}
+
+/* ── the logo as a sculpture, and the product on its podium. The screen gives both their place and .k-stage its width and height ── */
+.k-sculpture{position:absolute;z-index:0;max-width:none;pointer-events:none}
+.k-stage{position:absolute;z-index:2;display:flex;flex-direction:column-reverse;align-items:center}
+.k-podium{flex:none;width:100%;max-width:none;transform:translateX(2.9%)}
+.k-product{position:relative;z-index:1;flex:1;min-height:0;width:66%;margin-bottom:-8.5%;display:flex;align-items:flex-end;justify-content:center}
+.k-product::before{content:"";position:absolute;z-index:-1;left:4%;right:0;bottom:-3%;height:9%;border-radius:50%;background:radial-gradient(closest-side,rgba(20,45,120,.42),rgba(20,45,120,0))}
+.k-product img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+.k-product.is-framed img{background:#fff;padding:14px;border-radius:24px;box-shadow:var(--shade)}
+
+/* ── languages ── */
+.k-langs{display:flex;justify-content:center;gap:clamp(0px,1.2vw,14px)}
+.k-langs button{min-width:52px;min-height:52px;padding:0 14px;font-size:var(--f-note);font-weight:500}
+.k-langs button[aria-pressed=true]{font-weight:700;box-shadow:inset 0 -4px 0 var(--blue)}
+.k-langs .k-short{display:none}
+
+/* ── chips, links, messages ── */
+.k-chip{display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:0 22px;border-radius:26px;background:#fff;color:var(--night);font-size:var(--f-note);font-weight:600;line-height:1.1}
+.k-chip svg{width:1em;height:1em;flex:none}
+.k-link{min-height:52px;padding:0 14px;font-weight:600;color:var(--blue);text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px}
+.k-msg{font-size:max(16px,var(--f-note));font-weight:600;line-height:1.25;color:var(--error)}
+.k-address{display:block;white-space:nowrap;font-weight:700;color:var(--night);font-size:calc(1em*var(--sz,1))}
+
+/* ── form fields: also used by the staff's e-mail correction ── */
+.k-field label{display:block;margin:0 0 8px 4px;font-size:var(--f-note);font-weight:600}
+.k-field input{width:100%;height:var(--h-field);padding:0 24px;border:2px solid var(--line);border-radius:20px;background:#fff;color:var(--night);font-size:calc(var(--f-body) + 2px);font-weight:500;-webkit-user-select:text;user-select:text}
+.k-field input:focus,.k-field input:focus-visible{outline:4px solid var(--blue);outline-offset:-2px;border-radius:20px}
+.k-field input[aria-invalid=true]{border-color:var(--error)}
+/* placeholders repeat the labels for assistive technology and the tests, not for the eye */
+.k-field input::placeholder{color:transparent}
+
+/* Reduce Motion gives everything a tiny transition (index.css): useFitText would then measure the size from before its change */
+@media (prefers-reduced-motion:reduce){.kiosk *{transition-property:none!important}}
+
+/* things arrive once, with transform and opacity only */
+@media (prefers-reduced-motion:no-preference){
+  .k-sculpture{animation:k-appear .6s ease-out both}
+  .k-product{animation:k-land .55s .08s cubic-bezier(.2,.9,.25,1) both}
+}
+@keyframes k-land{from{transform:translateY(-26px);opacity:0}}
+@keyframes k-appear{from{opacity:0;transform:translateX(24px)}}

@@ -35,6 +35,17 @@ database before reading the warning in [`docs/deployment.md`](docs/deployment.md
 4. Check the secrets listed in [`docs/deployment.md`](docs/deployment.md) (`WEBHOOK_SECRET` is required;
    `STAFF_PIN` should have six digits or more).
 
+### Added — "Vitrine", the redesigned kiosk (switched off)
+- A new look for every customer screen, the notices and the staff overlay: a bright showroom built from the logo's glass, one real product on a podium,
+  thick question cards that follow the finger, a glass object per topic. Same flow, same data, same guarantees. Rules, pictures and 3D sources:
+  [`docs/design/vitrine`](docs/design/vitrine/README.md).
+- **Off everywhere** until `VITE_KIOSK_V2_STORES` names a store (or `all`); `localStorage.wb_ui` = `2` / `1` tries it or backs out of it on one iPad.
+- In the new look a store without discounts never mentions a code, not even on the welcome form.
+- The browser suites run on either look (`E2E_LOOK=2`); `e2e/kiosk-vitrine.spec.ts` covers what only the new one has.
+
+### Fixed
+- Hurrying through the screens could keep three music tracks open at once; one at most now fades out behind the current one (iOS allows few audio contexts).
+
 ### Changed — the kiosk only promises what it delivers
 - The result screen no longer shows a match percentage, stars, "VIP", a manual or a video that does not exist: it says why (the topics the visitor said yes to)
   and lists exactly what the e-mail will carry for that product in that store (`src/lib/offer.ts`). A store discount of 0 % is respected instead of

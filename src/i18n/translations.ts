@@ -11,6 +11,8 @@ export interface T {
   };
   welcome: {
     tagline: string;
+    /** the same two lines in a store that gives no discount: no code is promised */
+    taglineNoCode: string;
     firstName: string;
     lastName: string;
     emailPlaceholder: string;
@@ -29,8 +31,10 @@ export interface T {
     catalogOffline: string;
     offlineBanner: string;
     emailUse: string;
+    emailUseNoCode: string;
     consentLabel: string;
     consentRead: string;
+    close: string;
     consentRequired: string;
   };
   quiz: {
@@ -163,6 +167,7 @@ export const translations: Record<Lang, T> = {
     },
     welcome: {
       tagline: "A chi mandiamo il codice?",
+      taglineNoCode: "A chi mandiamo il risultato?",
       firstName: "Nome",
       lastName: "Cognome",
       emailPlaceholder: "La tua email",
@@ -179,8 +184,10 @@ export const translations: Record<Lang, T> = {
       catalogOffline: "Catalogo offline: verifica la connessione",
       offlineBanner: "Connessione assente. Continua pure: l'email parte appena torna.",
       emailUse: "Usiamo l'email per mandarti risultato e codice sconto.",
+      emailUseNoCode: "Usiamo l'email per mandarti il risultato.",
       consentLabel: "Accetto l'informativa sulla privacy",
       consentRead: "Leggi",
+      close: "Chiudi",
       consentRequired: "Devi accettare l'informativa per continuare",
     },
     quiz: {
@@ -272,7 +279,7 @@ export const translations: Record<Lang, T> = {
         pinSubtitle: "Inserisci il PIN staff per disattivare",
         lockTitle: "Schermo Bloccato",
         lockSubtitle: "Questo iPad è in modalità kiosk",
-        startQuiz: "▶ Avvia il Quiz",
+        startQuiz: "Avvia il Quiz",
         deactivateKiosk: "Disattiva Modalità Kiosk",
         tooManyAttempts: (s) => `Troppi tentativi. Riprova tra ${s}s`,
         verifying: "Verifica in corso…",
@@ -307,6 +314,7 @@ export const translations: Record<Lang, T> = {
     },
     welcome: {
       tagline: "Where should we send the code?",
+      taglineNoCode: "Where should we send the result?",
       firstName: "First name",
       lastName: "Last name",
       emailPlaceholder: "Your email",
@@ -323,8 +331,10 @@ export const translations: Record<Lang, T> = {
       catalogOffline: "Catalog offline: check the connection",
       offlineBanner: "No connection. Carry on: your email leaves as soon as it is back.",
       emailUse: "We use your email to send your result and discount code.",
+      emailUseNoCode: "We use your email to send your result.",
       consentLabel: "I accept the privacy notice",
       consentRead: "Read",
+      close: "Close",
       consentRequired: "You must accept the privacy notice to continue",
     },
     quiz: {
@@ -416,7 +426,7 @@ export const translations: Record<Lang, T> = {
         pinSubtitle: "Enter the staff PIN to disable",
         lockTitle: "Screen Locked",
         lockSubtitle: "This iPad is in kiosk mode",
-        startQuiz: "▶ Start the Quiz",
+        startQuiz: "Start the Quiz",
         deactivateKiosk: "Disable Kiosk Mode",
         tooManyAttempts: (s) => `Too many attempts. Try again in ${s}s`,
         verifying: "Verifying…",
@@ -451,6 +461,7 @@ export const translations: Record<Lang, T> = {
     },
     welcome: {
       tagline: "Para quem enviamos o código?",
+      taglineNoCode: "Para quem enviamos o resultado?",
       firstName: "Nome",
       lastName: "Sobrenome",
       emailPlaceholder: "O seu email",
@@ -467,8 +478,10 @@ export const translations: Record<Lang, T> = {
       catalogOffline: "Catálogo offline: verifique a conexão",
       offlineBanner: "Sem conexão. Pode continuar: o email sai assim que ela voltar.",
       emailUse: "Usamos o email para enviar o resultado e o código de desconto.",
+      emailUseNoCode: "Usamos o email para enviar o resultado.",
       consentLabel: "Aceito a política de privacidade",
       consentRead: "Ler",
+      close: "Fechar",
       consentRequired: "Você precisa aceitar a política de privacidade para continuar",
     },
     quiz: {
@@ -560,7 +573,7 @@ export const translations: Record<Lang, T> = {
         pinSubtitle: "Insira o PIN do staff para desativar",
         lockTitle: "Tela Bloqueada",
         lockSubtitle: "Este iPad está em modo kiosk",
-        startQuiz: "▶ Iniciar o Quiz",
+        startQuiz: "Iniciar o Quiz",
         deactivateKiosk: "Desativar Modo Kiosk",
         tooManyAttempts: (s) => `Muitas tentativas. Tente novamente em ${s}s`,
         verifying: "Verificando…",
@@ -595,6 +608,7 @@ export const translations: Record<Lang, T> = {
     },
     welcome: {
       tagline: "¿A quién enviamos el código?",
+      taglineNoCode: "¿A quién enviamos el resultado?",
       firstName: "Nombre",
       lastName: "Apellido",
       emailPlaceholder: "Tu email",
@@ -611,8 +625,10 @@ export const translations: Record<Lang, T> = {
       catalogOffline: "Catálogo sin conexión: comprueba la red",
       offlineBanner: "Sin conexión. Sigue: el email saldrá en cuanto vuelva.",
       emailUse: "Usamos el email para enviarte el resultado y el código.",
+      emailUseNoCode: "Usamos el email para enviarte el resultado.",
       consentLabel: "Acepto la política de privacidad",
       consentRead: "Leer",
+      close: "Cerrar",
       consentRequired: "Debes aceptar la política de privacidad para continuar",
     },
     quiz: {
@@ -704,7 +720,7 @@ export const translations: Record<Lang, T> = {
         pinSubtitle: "Introduce el PIN del staff para desactivar",
         lockTitle: "Pantalla Bloqueada",
         lockSubtitle: "Este iPad está en modo kiosk",
-        startQuiz: "▶ Iniciar el Quiz",
+        startQuiz: "Iniciar el Quiz",
         deactivateKiosk: "Desactivar Modo Kiosk",
         tooManyAttempts: (s) => `Demasiados intentos. Inténtalo de nuevo en ${s}s`,
         verifying: "Verificando…",
@@ -731,14 +747,15 @@ export const translations: Record<Lang, T> = {
   // ── FRANÇAIS ──────────────────────────────────────────────────────────────
   fr: {
     splash: {
-      headline: "Quel gadget est fait pour vous ?",
+      headline: "Quel gadget est fait pour vous ?",
       sub: "8 questions, oui ou non. Deux minutes.",
       code: "À la fin, un code de réduction par email",
       tap: "Touchez pour commencer",
       chooseLang: "Choisir la langue",
     },
     welcome: {
-      tagline: "À qui envoyer le code ?",
+      tagline: "À qui envoyer le code ?",
+      taglineNoCode: "À qui envoyer le résultat ?",
       firstName: "Prénom",
       lastName: "Nom",
       emailPlaceholder: "Votre email",
@@ -746,17 +763,19 @@ export const translations: Record<Lang, T> = {
       lastNameError: "Entrez votre nom",
       emailError: "Veuillez entrer une adresse email valide.",
       emailSuggestion: "Vouliez-vous dire",
-      emailKeep: "Elle est correcte ? Appuyez à nouveau sur le bouton.",
+      emailKeep: "Elle est correcte ? Appuyez à nouveau sur le bouton.",
       cooldownError: (h) => `Vous avez déjà participé récemment. Réessayez dans ${h} heures.`,
       cta: "Commencer les questions",
       subtitle: "D'abord vos coordonnées, puis 8 questions rapides.",
       noStore: "Boutique non configurée",
       noStoreHint: "Demandez à un collaborateur de sélectionner la boutique avant de commencer.",
-      catalogOffline: "Catalogue hors ligne : vérifiez la connexion",
-      offlineBanner: "Pas de connexion. Continuez : l'email partira dès son retour.",
+      catalogOffline: "Catalogue hors ligne : vérifiez la connexion",
+      offlineBanner: "Pas de connexion. Continuez : l'email partira dès son retour.",
       emailUse: "Votre email sert à envoyer le résultat et le code.",
+      emailUseNoCode: "Votre email sert à envoyer le résultat.",
       consentLabel: "J'accepte la politique de confidentialité",
       consentRead: "Lire",
+      close: "Fermer",
       consentRequired: "Vous devez accepter la politique pour continuer",
     },
     quiz: {
@@ -765,7 +784,7 @@ export const translations: Record<Lang, T> = {
       loading: "Un instant, nous préparons les questions",
     },
     tutorial: {
-      header: "Comment ça marche ?",
+      header: "Comment ça marche ?",
       no: "← Swipe pour NON",
       yes: "Swipe pour OUI →",
       ready: "Je suis prêt",
@@ -773,12 +792,12 @@ export const translations: Record<Lang, T> = {
     swipe: { yes: "OUI", no: "NON" },
     result: {
       forYou: (n) => (n ? `${n}, voici pour vous.` : "Voici pour vous."),
-      withCode: "avec le code, pendant 24 h",
+      withCode: "avec le code, pendant 24 h",
       because: "Car vous avez dit oui à",
-      noneMatched: "Aucun oui en commun : voici un produit à découvrir en boutique.",
-      sendsTo: (items) => `Dans votre email : ${items}. Envoyé à`,
+      noneMatched: "Aucun oui en commun : voici un produit à découvrir en boutique.",
+      sendsTo: (items) => `Dans votre email\u00a0: ${items}. Envoyé\u00a0à`,
       items: { code: "code de réduction", video: "vidéo", faq: "FAQ", product: "fiche produit" },
-      wrongEmail: "Email incorrect ? Demandez à un conseiller.",
+      wrongEmail: "Email incorrect ? Demandez à un conseiller.",
       cta: "Envoyez-moi le code",
       ctaNoDiscount: "Envoyez-moi la fiche",
       productImageAlt: "Image du produit",
@@ -790,7 +809,7 @@ export const translations: Record<Lang, T> = {
       tooManyAttempts: (s) => `Trop de tentatives — réessayez dans ${s}s`,
       verifying: "Vérification…",
       editTitle: "Modifier l'email",
-      currentEmail: "Email actuel :",
+      currentEmail: "Email actuel :",
       newEmailPlaceholder: "nouveau@email.com",
       emailInvalid: "Email invalide",
       save: "Enregistrer l'email",
@@ -807,15 +826,15 @@ export const translations: Record<Lang, T> = {
       productOnWay: "Votre email est en route vers",
       queuedTitle: (n) => (n ? `Enregistré, ${n}.` : "Enregistré."),
       queuedOnWay: "Dès le retour de la connexion, l'email part vers",
-      queuedNote: "Pas de connexion pour le moment : l'email arrivera dès son retour.",
+      queuedNote: "Pas de connexion pour le moment : l'email arrivera dès son retour.",
       stepAsk: "Demandez à un conseiller de vous le montrer.",
       stepCode: "Ouvrez l'email et montrez le code en caisse sous 24 heures.",
       inEmail: "Dans votre email",
-      spamNote: "Vous ne trouvez pas l'email ? Vérifiez aussi le dossier spam.",
+      spamNote: "Vous ne trouvez pas l'email ? Vérifiez aussi le dossier spam.",
       restart: "Terminer, recommencer",
     },
     inactivity: {
-      title: "Vous êtes encore là ?",
+      title: "Vous êtes encore là ?",
       countdown: "Le quiz sera réinitialisé dans",
       dismiss: "Continuer",
       restart: "Recommencer depuis le début",
@@ -831,14 +850,14 @@ export const translations: Record<Lang, T> = {
         kioskInactive: "🔓 Mode Kiosk",
         kioskActiveDesc: "Plein écran — barre d'adresse masquée",
         kioskInactiveDesc: "Activez pour masquer la barre du navigateur",
-        kioskInstallHint: "⚠ Pour saisir (email, nom) sans casser le mode kiosk : ajoutez l'app à l'écran d'accueil de l'iPad — Partager → \"Sur l'écran d'accueil\" — et ouvrez-la depuis cette icône.",
+        kioskInstallHint: "⚠ Pour saisir (email, nom) sans casser le mode kiosk : ajoutez l'app à l'écran d'accueil de l'iPad — Partager → \"Sur l'écran d'accueil\" — et ouvrez-la depuis cette icône.",
         pendingLeads: (n) => `📥 ${n} contact(s) en attente de connexion — envoi automatique`,
         deactivate: "Désactiver",
         activate: "Activer",
       },
       pinStep: {
         confirm: "Confirmer le PIN",
-        unreachable: "Impossible de vérifier le PIN : pas de connexion",
+        unreachable: "Impossible de vérifier le PIN : pas de connexion",
         title: "Accès Staff",
         subtitle: "Entrez le PIN pour continuer",
         cancel: "Annuler",
@@ -848,7 +867,7 @@ export const translations: Record<Lang, T> = {
         pinSubtitle: "Entrez le PIN staff pour désactiver",
         lockTitle: "Écran Verrouillé",
         lockSubtitle: "Cet iPad est en mode kiosk",
-        startQuiz: "▶ Démarrer le Quiz",
+        startQuiz: "Démarrer le Quiz",
         deactivateKiosk: "Désactiver le Mode Kiosk",
         tooManyAttempts: (s) => `Trop de tentatives. Réessayez dans ${s}s`,
         verifying: "Vérification…",
@@ -861,14 +880,14 @@ export const translations: Record<Lang, T> = {
       },
     },
     questions: {
-      1: "Faites-vous du sport ou de l'exercice régulièrement ?",
-      2: "La musique vous accompagne-t-elle toujours, même à l'entraînement ?",
-      3: "Cherchez-vous toujours à optimiser votre temps ?",
-      4: "Consacrez-vous du temps chaque jour à prendre soin de vous ?",
-      5: "Êtes-vous souvent en déplacement ou en voyage ?",
-      6: "Aimez-vous les gadgets intelligents qui suivent santé et activité ?",
-      7: "Le design et l'esthétique comptent-ils beaucoup pour vous ?",
-      8: "La récupération physique et le sommeil de qualité sont-ils prioritaires ?",
+      1: "Faites-vous du sport ou de l'exercice régulièrement ?",
+      2: "La musique vous accompagne-t-elle toujours, même à l'entraînement ?",
+      3: "Cherchez-vous toujours à optimiser votre temps ?",
+      4: "Consacrez-vous du temps chaque jour à prendre soin de vous ?",
+      5: "Êtes-vous souvent en déplacement ou en voyage ?",
+      6: "Aimez-vous les gadgets intelligents qui suivent santé et activité ?",
+      7: "Le design et l'esthétique comptent-ils beaucoup pour vous ?",
+      8: "La récupération physique et le sommeil de qualité sont-ils prioritaires ?",
     },
   },
 };

@@ -7,6 +7,8 @@ import { useFocusTrap } from "@/hooks/useFocusTrap";
 import { useKioskMode } from "@/hooks/useKioskMode";
 import { PinPad } from "@/components/PinPad";
 import { pruneOutbox } from "@/lib/claimOutbox";
+import { useNewLook } from "@/lib/kioskLook";
+import { StaffPin, StaffStore } from "@/components/kiosk/StaffPin";
 
 // PIN validation is server-side via Supabase RPC (verify_staff_pin).
 // Lockout + attempt logging are also managed server-side.
@@ -19,6 +21,7 @@ interface AdminPinOverlayProps {
 
 const AdminPinOverlay = ({ onClose }: AdminPinOverlayProps) => {
   const { t } = useLang();
+  const newLook = useNewLook();
   const { isKioskLocked, activateKiosk, deactivateKiosk, isStandalone } = useKioskMode();
   const [step, setStep] = useState<Step>("pin");
   const [currentStoreId, setCurrentStoreId] = useState<string | null>(getStoredStoreId);
@@ -26,7 +29,7 @@ const AdminPinOverlay = ({ onClose }: AdminPinOverlayProps) => {
   const [waitingLeads] = useState(() => pruneOutbox()); // leads this iPad has not been able to deliver yet
   const navigate = useNavigate();
   const pinDialogRef = useRef<HTMLDivElement>(null);
-  useFocusTrap(pinDialogRef, onClose, step === "pin");
+  useFocusTrap(pinDialogRef, onClose, step === "pin" && !newLook);
 
   const handleSelectStore = (storeId: string) => {
     setStoredStoreId(storeId);
@@ -35,6 +38,13 @@ const AdminPinOverlay = ({ onClose }: AdminPinOverlayProps) => {
     // Brief flash, then clear
     setTimeout(() => setSavedStoreId(null), 1500);
   };
+
+  if (newLook) {
+    return step === "store"
+      ? <StaffStore stores={STORES} currentId={currentStoreId} onSelect={handleSelectStore} onDone={onClose} onGo={navigate} waitingLeads={waitingLeads}
+          kioskLocked={isKioskLocked} onToggleKiosk={isKioskLocked ? deactivateKiosk : activateKiosk} standalone={isStandalone} />
+      : <StaffPin title={t.admin.pinStep.title} subtitle={t.admin.pinStep.subtitle} cancelLabel={t.admin.pinStep.cancel} onValid={() => setStep("store")} onCancel={onClose} />;
+  }
 
   // ─── Store selection step ──────────────────────────────────────────────
   if (step === "store") {

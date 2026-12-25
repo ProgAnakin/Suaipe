@@ -7,6 +7,13 @@ import MatchResult from "@/components/MatchResult";
 import SuccessScreen from "@/components/SuccessScreen";
 import AttractScreen from "@/components/AttractScreen";
 import { KioskLockScreen } from "@/components/KioskLockScreen";
+import Attract from "@/components/kiosk/Attract";
+import Welcome from "@/components/kiosk/Welcome";
+import Quiz from "@/components/kiosk/Quiz";
+import Result from "@/components/kiosk/Result";
+import Success from "@/components/kiosk/Success";
+import { Loading, Lock, Offline, StillThere } from "@/components/kiosk/Overlays";
+import "@/components/kiosk/kiosk.css";
 import { getMatchedProduct, STATIC_TAG_MAP, type Product } from "@/data/products";
 import { supabase } from "@/integrations/supabase/client";
 import { useInactivityReset } from "@/hooks/useInactivityReset";
@@ -31,6 +38,7 @@ import { claimIdentityFor, type ClaimIdentity } from "@/lib/claimIdentity";
 import { endStaffSession } from "@/lib/staffSession";
 import { enqueueClaim } from "@/lib/claimOutbox";
 import { trackFunnel } from "@/lib/funnel";
+import { NewLookContext, usesNewLook } from "@/lib/kioskLook";
 import { emailItems, isRealLink, matchReasons, offeredDiscount } from "@/lib/offer";
 import { submitClaim } from "@/lib/submitClaim";
 import { deliverWaitingClaims, useClaimOutbox } from "@/hooks/useClaimOutbox";
@@ -78,6 +86,9 @@ const screenAnim: Record<Screen, { initial: TargetAndTransition; animate: Target
     transition: { duration: 0.4, ease: "easeOut" },
   },
 };
+
+/** the new look only fades: things land, slide and pop inside the screens, where it means something */
+const fade = { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { duration: 0.16 } };
 
 // ── Startup data: catalogue, per-store settings, quiz cards ───────────────────────────
 type SettingsRow = { product_id: string; active: boolean; price_override: string | null; image_url: string | null; video_url: string | null; discount_percent: number | null; faq_q1?: string | null; faq_a1?: string | null; faq_q2?: string | null; faq_a2?: string | null; faq_q3?: string | null; faq_a3?: string | null };
@@ -145,6 +156,7 @@ const Index = () => {
   const isOnline = useOnlineStatus();
   const [showKioskLock, setShowKioskLock] = useState(isKioskLocked);
   const [screen, setScreen] = useState<Screen>("splash");
+  const [newLook, setNewLook] = useState(() => usesNewLook(getStoredStoreId()));
   const [user, setUser] = useState<UserInfo>({ nome: "", cognome: "", email: "", consentGivenAt: "" });
   const [matchedProduct, setMatchedProduct] = useState<Product | null>(null);
   const [matchPercent, setMatchPercent] = useState(0);
@@ -371,13 +383,14 @@ const Index = () => {
 
   // What this product's e-mail really carries — the result and success screens promise exactly that.
   const discount = matchedProduct ? offeredDiscount(discountOverrides[matchedProduct.id]) : 0;
-  const itemsText = matchedProduct
+  const items = matchedProduct
     ? emailItems({
         discount,
         video: videoFor(matchedProduct),
         hasFaq: storeFaq.has(matchedProduct.id) || matchedProduct.faq.some((f) => f.q?.trim() && f.a?.trim()),
-      }).map((item) => t.result.items[item]).join(", ")
-    : "";
+      })
+    : [];
+  const itemsText = items.map((item) => t.result.items[item]).join(", ");
   const reasons = matchedProduct ? matchReasons(matchedProduct.tags, quizAnswers, tagMap ?? STATIC_TAG_MAP) : [];
   const storeHasDiscount = (activeProductIds ? [...activeProductIds] : []).some((id) => offeredDiscount(discountOverrides[id]) > 0);
 
@@ -501,6 +514,52 @@ const Index = () => {
     dismiss();
   };
 
+  // Staff closed their panel. A device moved to another store must not go on with the previous store's prices, and the
+  // new store may wear the other look.
+  const dataStoreRef = useRef(getStoredStoreId() ?? DEFAULT_STORE_ID);
+  const handleStaffDone = () => {
+    const storeId = getStoredStoreId();
+    setNewLook(usesNewLook(storeId));
+    if ((storeId ?? DEFAULT_STORE_ID) === dataStoreRef.current) return;
+    dataStoreRef.current = storeId ?? DEFAULT_STORE_ID;
+    void refreshStartupData();
+  };
+
+  if (newLook) {
+    const storeProducts = allProducts
+      .filter((p) => !activeProductIds || activeProductIds.has(p.id))
+      .map((p) => ({ name: p.name, tags: p.tags, image: imageOverrides[p.id] ?? p.image }));
+    return (
+      <NewLookContext.Provider value={true}>
+        <div className="kiosk">
+          {!isOnline && <Offline />}
+          <div className="k-body">
+            <AnimatePresence mode="wait">
+              <motion.div key={screen} className="absolute inset-0" {...fade}>
+                {screen === "splash" && <Attract onComplete={handleSplashComplete} hasDiscount={storeHasDiscount} products={storeProducts} />}
+                {screen === "welcome" && (
+                  <Welcome onStart={handleStart} settingsLoadFailed={settingsLoadFailed} hasDiscount={storeHasDiscount} onStaffDone={handleStaffDone}
+                    product={storeProducts[0]} questionCount={quizCards?.length ?? MAX_ACTIVE_QUIZ_CARDS} />
+                )}
+                {screen === "loading_quiz" && <Loading />}
+                {screen === "quiz" && <Quiz onComplete={handleQuizComplete} cards={quizCards ?? undefined} />}
+                {screen === "result" && matchedProduct && (
+                  <Result product={matchedProduct} discount={discount} itemsText={itemsText} reasons={reasons} userName={user.nome} userEmail={user.email}
+                    onClaim={handleClaim} onChangeEmail={(email) => setUser((u) => ({ ...u, email }))} claiming={claiming} claimError={claimError} />
+                )}
+                {screen === "success" && matchedProduct && (
+                  <Success email={user.email} userName={user.nome} product={matchedProduct} items={items} queued={claimQueued} onRestart={handleRestart} />
+                )}
+              </motion.div>
+            </AnimatePresence>
+          </div>
+          {showKioskLock && <Lock onStartQuiz={() => setShowKioskLock(false)} onDeactivate={() => { deactivateKiosk(); setShowKioskLock(false); }} />}
+          {inactivitySecondsLeft !== null && <StillThere seconds={inactivitySecondsLeft} onStay={handleDismiss} onRestart={handleRestart} />}
+        </div>
+      </NewLookContext.Provider>
+    );
+  }
+
   const anim = screenAnim[screen];
 
   return (
@@ -579,7 +638,7 @@ const Index = () => {
           transition={anim.transition}
         >
           {screen === "splash" && <AttractScreen onComplete={handleSplashComplete} hasDiscount={storeHasDiscount} />}
-          {screen === "welcome" && <WelcomeScreen onStart={handleStart} settingsLoadFailed={settingsLoadFailed} />}
+          {screen === "welcome" && <WelcomeScreen onStart={handleStart} settingsLoadFailed={settingsLoadFailed} onStaffDone={handleStaffDone} />}
           {screen === "loading_quiz" && (
             <div className="fixed inset-0 flex flex-col items-center justify-center bg-background p-8 text-center">
               <div className="max-w-md w-full space-y-8">

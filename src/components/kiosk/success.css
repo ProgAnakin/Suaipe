@@ -1,0 +1,65 @@
+/* Success, the hand-over to the shop: the same showroom, now with the glass e-mail beside the product, and on the white card
+   (the one the questions were on) the two things to do next. */
+.k-success{--act:calc(var(--h-cta) + var(--f-note)*1.35 + 40px + var(--safe-bottom))}
+.k-success .k-sculpture{left:36%;top:-6%;height:66%}
+.k-success .k-hand{position:absolute;z-index:2;left:30%;width:78%;top:19%;bottom:calc(var(--act) + 190px)}
+.k-success .k-stage{inset:0}
+.k-success .k-product{width:60%;transform-origin:50% 100%}
+/* on the podium, in front of the product: percentages of the padding follow the width, as the podium's height does */
+.k-success .k-mail{position:absolute;z-index:3;left:8%;right:0;bottom:0;padding-bottom:17%;pointer-events:none}
+.k-success .k-mail img{width:38%;display:block}
+.k-success .k-copy{position:absolute;z-index:3;inset:calc(max(var(--top),var(--safe-top) + 10px) + var(--logo)) var(--m) calc(18px + var(--safe-bottom));display:grid;grid-template:minmax(0,1fr) auto auto auto/minmax(0,1fr)}
+
+.k-success .k-told{width:44%;min-height:0;padding-top:calc(var(--gap)*1.9)}
+.k-success h1{font-size:calc(var(--f-h1)*1.2*var(--sz,1))}
+.k-success .k-lead{margin-top:var(--gap)}
+/* a long address may take a second line, never letters too small to check */
+.k-success .k-address{white-space:normal;overflow-wrap:anywhere;letter-spacing:-.02em;font-size:max(16px,.8em,calc(1em*var(--sz,1)))}
+.k-success .k-inside{margin-top:var(--gap);color:var(--sub)}
+.k-success .k-inside b{display:block;color:var(--night);font-weight:700}
+
+.k-success .k-next{position:relative;isolation:isolate;padding:calc(var(--gap)*1.3) calc(var(--gap)*1.5);margin-bottom:calc(var(--gap)*1.2);font-size:var(--f-body);font-weight:600;line-height:1.25}
+.k-success .k-next::before{content:"";position:absolute;inset:0;border-style:solid;border-width:40px;border-image:url("../../assets/kiosk/card.webp") 120 fill stretch;z-index:-1;filter:drop-shadow(0 16px 22px rgba(38,78,170,.22))}
+.k-success .k-next h2{font-size:calc(var(--f-body)*1.35)}
+.k-success .k-next ol{display:flex;gap:calc(var(--gap)*1.6);margin-top:calc(var(--gap)*.7)}
+.k-success .k-next li{flex:1;display:flex;align-items:center;gap:.7em;text-wrap:balance}
+.k-success .k-next b{flex:none;color:var(--blue);font-size:calc(var(--f-h1)*.95);font-variant-numeric:normal}
+.k-success .k-next li:only-child b{display:none}
+.k-success .k-hint{margin-top:14px;text-wrap:balance;text-align:center}
+
+@media (orientation:landscape){
+  .k-success .k-sculpture{left:47%;top:-1%;height:98%}
+  .k-success .k-hand{left:46%;width:53%;top:12%;bottom:3%}
+  .k-success .k-copy{right:auto;width:43%}
+  .k-success .k-told{width:auto;padding-top:calc(var(--gap)*1.4)}
+  .k-success .k-next ol{flex-direction:column;gap:calc(var(--gap)*.5)}
+  .k-success .k-next b{width:.62em;font-size:calc(var(--f-h1)*.8)}
+  .k-success .k-hint{text-align:left}
+}
+@media (orientation:landscape) and (max-height:960px){
+  .k-success h1{font-size:calc(var(--f-h1)*1.08*var(--sz,1))}
+  .k-success .k-lead,.k-success .k-inside{margin-top:10px}
+  .k-success .k-next{padding-block:var(--gap)}
+}
+@media (max-width:599px){
+  .k-success h1{font-size:calc(var(--f-h1)*var(--sz,1))}
+  .k-success .k-told{width:auto;padding-top:var(--gap)}
+  .k-success .k-lead,.k-success .k-inside{margin-top:8px}
+  .k-success .k-inside b{display:inline}
+  .k-success .k-sculpture{left:24%;top:29%;height:33%}
+  .k-success .k-hand{left:16%;width:80%;top:32%;bottom:calc(var(--act) + 178px)}
+  .k-success .k-next ol{flex-direction:column;gap:6px}
+  .k-success .k-next b{width:.62em}
+}
+/* the smallest phones: the words first */
+@media (max-width:599px) and (max-height:740px){.k-success .k-hand,.k-success .k-sculpture{display:none}}
+
+@media (prefers-reduced-motion:no-preference){
+  /* the product is already there; what arrives now is the e-mail */
+  .k-success .k-product{animation:none}
+  .k-success .k-mail{animation:k-success-mail .7s .2s cubic-bezier(.3,1.2,.5,1) both}
+  .k-success.is-queued .k-mail{animation:none} /* nothing has left yet */
+  .k-success .k-next{animation:k-success-rise .35s .35s ease-out both}
+}
+@keyframes k-success-mail{from{transform:translate(-120px,-70px) rotate(-9deg);opacity:0}}
+@keyframes k-success-rise{from{transform:translateY(24px);opacity:0}}

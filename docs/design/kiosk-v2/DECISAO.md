@@ -1,5 +1,7 @@
 # Decisão do juiz · Suaipe
 
+> **Substituída.** O visual desta decisão não foi aprovado. O que está em uso é [`docs/design/vitrine`](../vitrine/README.md); esta pasta fica só como registro.
+
 Anexos que fazem parte da decisão: `referencia.html` (abrir com `#atracao #boas #quiz #resultado #sucesso #pin #inatividade`; `?l=fr`, `?p=aeris|radio|nimbus|opaca`, `?m=0`, `?d=0.8`), `referencia.png`, `tokens.css`, `textos.ts` (5 idiomas), `icones.svg`, `_src/img` (fotos aparadas), `_src/archivo.woff2`, `_src/contraste.txt`. **Se texto e referência divergirem, vale este texto.**
 
 ## 1. Veredito

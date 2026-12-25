@@ -78,7 +78,8 @@ export async function boot(page: Page, opts: BootOptions = {}): Promise<Booted> 
         for (const [k, v] of Object.entries(storage)) localStorage.setItem(k, v);
       } catch { /* storage unavailable */ }
     },
-    { storeId, lang, storage: opts.storage ?? {} },
+    // E2E_LOOK=2 runs any suite on the redesigned kiosk, E2E_LOOK=1 on the old one (src/lib/kioskLook.ts)
+    { storeId, lang, storage: { ...(process.env.E2E_LOOK ? { wb_ui: process.env.E2E_LOOK } : {}), ...opts.storage } },
   );
 
   const errors: string[] = [];

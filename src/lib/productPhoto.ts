@@ -11,3 +11,8 @@ export const kioskPhoto = (src: string) => {
 };
 
 export const isCutOut = (src: string) => /\.(png|webp)$/i.test(path(src));
+
+/** What the kiosk shows of a product; `image` is the address in the catalogue. */
+export interface Shown { name: string; image: string; tags: string[] }
+
+export const hasPhoto = (p: Shown) => !!p.image && !/\/placeholder\.\w+$/.test(path(p.image));

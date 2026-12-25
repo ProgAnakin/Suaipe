@@ -1,0 +1,67 @@
+/* Quiz: see kiosk.css for the tokens and the shared pieces */
+.k-quiz{--widest:1.3;--r:84px;--pad:60px;--rise:84px;display:grid;padding-bottom:calc(var(--gap)*1.4 + var(--safe-bottom));
+  grid-template:"top top" auto "deck deck" minmax(0,1fr) "no yes" auto "foot foot" auto/1fr 1fr}
+.k-quiz .k-top{grid-area:top;z-index:1}
+.k-quiz .k-count{font-size:var(--f-body);font-weight:600}
+
+/* the card: a thick white tile, its corners cut from the render, a sheet of the logo's glass behind it */
+.k-quiz .k-deck{grid-area:deck;position:relative;z-index:2;width:min(100% - 2*var(--m),800px);margin:var(--rise) auto calc(var(--gap)*1.5)}
+.k-quiz :is(.k-face,.k-behind){position:absolute;inset:0;transform-origin:50% 100%}
+.k-quiz :is(.k-face,.k-behind)::before{content:"";position:absolute;inset:0;z-index:-1;border:solid transparent;border-width:var(--r);border-radius:var(--r);
+  border-image:url("../../assets/kiosk/card.webp") 116 fill stretch;box-shadow:0 26px 50px rgba(32,66,160,.26);
+  background:center/calc(100% - 12px) calc(100% - 12px) no-repeat border-box} /* the background only closes the hairlines between the slices */
+.k-quiz .k-face::before{background-image:linear-gradient(#fdfeff,#fdfeff)}
+.k-quiz .k-behind{inset:0 -1% 6% 5%;transform-origin:50% 50%}
+.k-quiz .k-behind::before{border-image-source:url("../../assets/kiosk/card-back.webp");background-image:linear-gradient(90deg,#3E9BF5,#3052D6 50%,#3A86EC)}
+/* one bitmap each: they move without being painted again, and the slices of the borders cannot come apart when they turn */
+.k-quiz :is(.k-face,.k-behind,.k-reply,.k-said,.k-figbox,.k-arrival){will-change:transform}
+.k-quiz .k-face{isolation:isolate;display:flex;flex-direction:column;padding:0 var(--pad);-webkit-user-select:none;user-select:none;cursor:grab}
+.k-quiz .k-face::after{content:"";flex:none;height:calc(var(--pad)*.85)} /* not a padding: useFitText sees a text that runs into it */
+.k-quiz .k-face:active{cursor:grabbing}
+.k-quiz .k-face p{margin-top:auto;font-size:calc(var(--f-q)*var(--sz,1));line-height:1.04;overflow-wrap:break-word}
+
+/* the object: as big as the card allows, over its top edge. The square gives every picture the same room */
+.k-quiz .k-art{position:relative;flex:none;height:50%;margin-bottom:calc(var(--pad)*.3)}
+.k-quiz .k-figbox{position:absolute;left:0;bottom:0;height:calc(100% + var(--rise)*.72);aspect-ratio:1;pointer-events:none}
+.k-quiz .k-arrival{width:100%;height:100%;display:flex;align-items:flex-start}
+.k-quiz .k-fig{flex:none;max-width:none;width:100%;height:100%;object-fit:contain;filter:drop-shadow(26px 34px 26px rgba(28,62,170,.24))}
+/* the renders are square; the flat objects would look small in it */
+.k-quiz .k-fig.is-sport{transform:translateY(-4%) scale(var(--widest));transform-origin:0 50%}
+.k-quiz .k-fig.is-style{transform:translateY(-2%) scale(var(--widest));transform-origin:0 50%}
+.k-quiz .k-fig.is-audio{transform:scale(min(1.12,var(--widest)));transform-origin:0 60%}
+.k-quiz .k-fig.is-upload{width:auto;border-radius:28px}
+.k-quiz .k-fig.is-upload.is-wide{width:calc(min(var(--ratio),var(--widest))*100%);height:auto}
+
+/* the answer the card is going to, in the object's place */
+.k-quiz .k-said{position:absolute;inset:0;display:flex;align-items:center;pointer-events:none}
+/* on the side that stays on the screen */
+.k-quiz .k-said.is-no{justify-content:flex-end}
+.k-quiz .k-said .k-answer{--h:calc(var(--h-answer)*1.25);width:calc(var(--h)*2.4);font-size:calc(var(--f-answer)*1.35)}
+
+/* the two buttons */
+.k-quiz .k-reply{position:relative;z-index:3}
+.k-quiz .k-reply.is-left{grid-area:no;margin:0 calc(var(--gap)*.5) 0 var(--m)}
+.k-quiz .k-reply.is-right{grid-area:yes;margin:0 var(--m) 0 calc(var(--gap)*.5)}
+.k-quiz .k-reply button{width:100%}
+.k-quiz .k-reply i{position:absolute;inset:-45% -14%;background:radial-gradient(closest-side,rgba(76,202,255,.8),rgba(76,202,255,0));pointer-events:none}
+.k-quiz .k-answer span{display:inline-block;text-transform:lowercase}
+.k-quiz .k-answer span::first-letter{text-transform:uppercase}
+
+.k-quiz .k-foot{grid-area:foot;position:relative;z-index:1;margin:calc(var(--gap)*1.3) var(--m) 0;text-align:center}
+.k-quiz .k-progress{display:flex;gap:12px;max-width:780px;margin:0 auto calc(var(--gap)*.7)}
+.k-quiz .k-progress i{position:relative;flex:1;height:10px;border-radius:5px;box-shadow:inset 0 0 0 1.5px var(--line);overflow:hidden}
+.k-quiz .k-progress i::before{content:"";position:absolute;inset:0;border-radius:5px;background:var(--night);transform:translateX(-101%);transition:transform .35s ease-out}
+.k-quiz .k-progress i.is-in::before{transform:none}
+
+@media (max-width:999px) and (orientation:portrait){.k-quiz{--r:66px;--pad:46px;--rise:64px}}
+/* landscape: each answer stands on the side the card goes to */
+@media (orientation:landscape){
+  .k-quiz{--pad:52px;--rise:44px;grid-template:"top top top" auto "no deck yes" minmax(0,1fr) "foot foot foot" auto/1fr minmax(0,620px) 1fr}
+  .k-quiz{--h-answer:128px}
+  .k-quiz .k-deck{width:100%;margin-bottom:calc(var(--gap)*.8)}
+  /* beside the object, so that the card can slide under them without hiding a word of the question */
+  .k-quiz .k-reply{align-self:center;top:-5vh}
+}
+@media (orientation:landscape) and (max-height:860px){.k-quiz{--h-answer:102px;--r:58px;--pad:38px;--rise:26px;grid-template-columns:1fr minmax(0,540px) 1fr}}
+@media (max-width:599px){.k-quiz{--widest:1;--r:46px;--pad:26px;--rise:44px}.k-quiz .k-said .k-answer{--h:var(--h-answer)}.k-quiz .k-progress{gap:7px}.k-quiz .k-progress i{height:8px}}
+@media (prefers-reduced-motion:reduce){.k-quiz .k-progress i::before{transition:none}}

@@ -5,7 +5,8 @@ import { translations } from "@/i18n/translations";
 
 const verify = vi.fn();
 vi.mock("@/lib/verifyStaffPin", () => ({ verifyStaffPin: (pin: string) => verify(pin) }));
-import { PinPad, PIN_MAX } from "@/components/PinPad";
+import { PinPad } from "@/components/PinPad";
+import { PIN_MAX } from "@/hooks/usePinEntry";
 
 const t = translations.en;
 const type = (digits: string) => [...digits].forEach((d) => fireEvent.click(screen.getByRole("button", { name: `Digit ${d}` })));

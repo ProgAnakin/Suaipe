@@ -1,7 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import fs from "node:fs";
 import { MockBackend, seedTables, type Row } from "./support/mock-backend";
-import { appErrors, attractCta, boot, BROKEN_TEXT, T, tapToStart } from "./support/kiosk";
+import { appErrors, attractCta, boot, BROKEN_TEXT, labelRe, T, tapToStart } from "./support/kiosk";
 import { sampleSessions, signInAs } from "./support/staff";
 
 // The staff areas against a backend with MORE data than one request can carry (PostgREST answers
@@ -93,8 +93,8 @@ test.describe("the staff overlay of the kiosk", () => {
     backend.clearFaults();
     await type(page, "246810");
     await confirm.click();
-    await expect(page.getByRole("button", { name: t.admin.storeStep.saveAndReturn })).toBeVisible();
-    await expect(page.getByText("📥")).toHaveCount(0); // nothing is waiting on this iPad
+    await expect(page.getByRole("button", { name: labelRe(t.admin.storeStep.saveAndReturn) })).toBeVisible();
+    await expect(page.getByText(/waiting for a connection/)).toHaveCount(0); // nothing is waiting on this iPad
   });
 
   test("staff see how many leads are waiting for a connection — on an 11\" iPad in landscape too", async ({ page }) => {
@@ -106,15 +106,15 @@ test.describe("the staff overlay of the kiosk", () => {
     const { t } = await open(page, backend);
     await type(page, "246810");
     await page.getByRole("button", { name: t.admin.pinStep.confirm }).click();
-    await expect(page.getByText(t.admin.storeStep.pendingLeads(2))).toBeInViewport({ ratio: 1 });
+    await expect(page.getByText(labelRe(t.admin.storeStep.pendingLeads(2)))).toBeInViewport({ ratio: 1 });
     await expect(page.getByText("v1@example.com")).toHaveCount(0); // a count, never the people
-    await expect(page.getByRole("button", { name: t.admin.storeStep.goToConsulente })).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole("button", { name: labelRe(t.admin.storeStep.goToConsulente) })).toBeInViewport({ ratio: 1 });
     // a screen shorter than the panel (or a longer list of stores): it scrolls inside itself — the kiosk page never does
-    await page.setViewportSize({ width: 1133, height: 600 });
-    const last = page.getByRole("button", { name: t.admin.storeStep.activate });
+    await page.setViewportSize({ width: 1133, height: 300 });
+    const last = page.getByRole("button", { name: labelRe(t.admin.storeStep.activate) });
+    await expect(last).not.toBeInViewport({ ratio: 1 }); // it really has to scroll
     await last.scrollIntoViewIfNeeded();
     await expect(last).toBeInViewport({ ratio: 1 });
-    await expect(page.getByText(t.admin.storeStep.title)).not.toBeInViewport(); // it really had to scroll
   });
 });
 
@@ -287,7 +287,7 @@ test.describe("manager · product photos", () => {
     expect(png[25], "colour type 6 = RGB + alpha").toBe(6);
 
     await expect(input).toBeEnabled({ timeout: T(10_000) });
-    await input.setInputFiles({ name: "shelf.jpg", mimeType: "image/jpeg", buffer: fs.readFileSync("docs/design/kiosk-v2/referencia.jpg") });
+    await input.setInputFiles({ name: "shelf.jpg", mimeType: "image/jpeg", buffer: fs.readFileSync("docs/design/vitrine/approved.jpg") });
     await expect.poll(() => uploads.length, { timeout: T(20_000) }).toBe(2);
     expect(uploads[1].path).toMatch(/\.jpg$/);
     expect(uploads[1].body.includes(Buffer.from([0xff, 0xd8, 0xff]))).toBe(true);

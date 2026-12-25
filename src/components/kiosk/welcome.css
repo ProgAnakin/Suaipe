@@ -1,0 +1,103 @@
+/* Welcome, the form: see kiosk.css for the tokens and the shared pieces.
+   The form is the top card of the deck of questions (the same card, the same blue one behind it), standing in the showroom before
+   the S. Portrait: the product stands on the card's upper edge. Landscape: the product on its podium at the left, the card at the right.
+   The fields stay in the part of the screen the iPad's keyboard leaves free, and every message has its place kept: START never moves. */
+.k-welcome{--card-r:44px;--pad:44px;--msg:30px;--mail-msg:102px;
+  display:grid;grid-template:"top" auto "say" 1fr "card" auto "go" auto "foot" auto/100%;padding-bottom:calc(18px + var(--safe-bottom))}
+.k-welcome .k-top{grid-area:top}
+.k-welcome .k-sculpture{right:-7vw;top:-1%;width:62vw}
+
+.k-welcome .k-say{grid-area:say;position:relative;z-index:1;padding:clamp(12px,1.8vh,30px) var(--m) 0;min-height:0}
+.k-welcome h1{font-size:calc(var(--f-h2)*.93*var(--sz,1));max-width:44vw}
+.k-welcome .k-say .k-lead{margin-top:.6em;max-width:38vw}
+.k-welcome .k-stage{pointer-events:none;grid-area:say;z-index:3;left:auto;right:9vw;bottom:-6px;width:36vw;height:82%}
+.k-welcome .k-podium{display:none}
+.k-welcome .k-product{width:100%;margin:0}
+
+.k-welcome .k-form{display:flex;flex-direction:column;grid-area:card;position:relative;z-index:2;margin:0 var(--m);padding:var(--pad) var(--pad) calc(var(--pad)*.7)}
+.k-welcome .k-deck{position:absolute;inset:0;z-index:-1;pointer-events:none}
+.k-welcome .k-deck i{position:absolute;inset:0;border:var(--card-r) solid transparent;border-image:url("../../assets/kiosk/card.webp") 114 fill stretch}
+.k-welcome .k-deck i:first-child{border-image-source:url("../../assets/kiosk/card-back.webp");transform:rotate(2.2deg) translate(8px,2px)}
+.k-welcome .k-deck::before{content:"";position:absolute;inset:44px 26px -12px;border-radius:var(--card-r);background:rgba(28,62,150,.3);box-shadow:0 0 40px 18px rgba(28,62,150,.3)}
+
+.k-welcome .k-two{display:grid;grid-template-columns:1fr 1fr;gap:var(--gap)}
+.k-welcome .k-field input{border-color:transparent;background:#E6EEFB;box-shadow:inset 0 0 0 2px #7F93C0,inset 0 7px 12px rgba(28,62,150,.2)}
+/* an address that is still being typed is not a mistake yet */
+.k-welcome .k-field input:focus{border-color:transparent}
+.k-welcome .k-field input[aria-invalid=true]:not(:focus){box-shadow:inset 0 0 0 3px var(--error)}
+.k-welcome .k-msg{min-height:var(--msg);padding:4px 0 0 4px}
+.k-welcome .k-msg-email{display:flex;flex-wrap:wrap;align-content:flex-start;align-items:center;gap:6px 10px;height:var(--mail-msg);min-height:0;overflow:hidden;padding-top:10px}
+.k-welcome .k-msg-email span:not([role=alert]){color:var(--night)}
+.k-welcome .k-msg-email .k-note{font-weight:500}
+/* one row of whole chips: the ones that do not fit are the least likely */
+.k-welcome .k-msg-email.is-chips{gap:20px 8px;height:62px;margin-bottom:calc(var(--mail-msg) - 62px)}
+.k-welcome .is-chips .k-chip{padding:0 16px}
+.k-welcome .k-msg-email .k-chip{background:#DCE8FD}
+.k-welcome .k-msg-email>[role=alert]{min-width:0;max-width:100%}
+.k-welcome .k-msg-email .k-chip-wide{display:inline-block;max-width:100%;text-align:left;padding:8px 22px}
+.k-welcome .k-chip b{font-weight:700;color:var(--blue);overflow-wrap:anywhere}
+
+.k-welcome .k-consent{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.k-welcome .k-consent label{display:flex;align-items:center;gap:16px;min-height:56px;font-weight:600;line-height:1.2;cursor:pointer}
+.k-welcome .k-consent input{appearance:none;-webkit-appearance:none;position:relative;flex:none;width:44px;height:44px;margin:0;border:3px solid var(--blue);border-radius:13px;background:#fff;cursor:pointer}
+.k-welcome .k-consent input:checked{background:var(--blue)}
+.k-welcome .k-consent input:checked::after{content:"";position:absolute;left:12px;top:3px;width:13px;height:23px;border:solid #fff;border-width:0 5px 5px 0;transform:rotate(43deg)}
+.k-welcome .k-link{flex:none}
+
+.k-welcome .k-go{grid-area:go;position:relative;z-index:3;margin:calc(var(--gap) + 12px) var(--m) 0}
+/* the eight questions ahead: the same line of steps the quiz fills */
+.k-welcome .k-ahead{display:flex;gap:10px;margin:18px 0 0}
+.k-welcome .k-ahead i{flex:1;height:10px;border-radius:5px;box-shadow:inset 0 0 0 2px var(--line)}
+
+.k-welcome .k-foot{grid-area:foot;position:relative;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:16px;margin:12px var(--m) 0;min-height:60px}
+.k-welcome .k-store{display:flex;align-items:center;gap:10px;min-height:52px;min-width:52px;text-align:left;font-weight:600;line-height:1.2}
+.k-welcome .k-store svg{flex:none;width:1.3em;height:1.3em}
+.k-welcome .k-store small{display:block;font-size:max(16px,.86em);font-weight:500}
+.k-welcome .k-langs{flex:none;gap:0}
+.k-welcome .k-long{display:none}
+.k-welcome .k-langs .k-short{display:inline}
+
+@media (max-width:999px) and (orientation:portrait){.k-welcome{--card-r:36px;--pad:28px;--msg:26px;--mail-msg:96px;--h-cta:112px}
+  .k-welcome .k-msg-consent{min-height:52px}
+  .k-welcome .k-say .k-lead{max-width:44vw}
+  .k-welcome .k-go{margin-top:24px}
+  .k-welcome .k-ahead{margin-top:14px}}
+
+@media (orientation:landscape){
+  .k-welcome{--card-w:55vw;--pad:44px;--h-field:106px;--msg:34px;--mail-msg:104px;grid-template:"top card" auto "say card" 1fr "say go" auto "foot go" auto/1fr var(--card-w);padding-top:max(var(--top),calc(var(--safe-top) + 10px))}
+  .k-welcome .k-top{padding-top:0;padding-bottom:10px}
+  .k-welcome .k-sculpture{right:auto;left:10vw;top:auto;bottom:9%;width:50vh}
+  .k-welcome h1{max-width:none;font-size:calc(var(--f-h2)*.9*var(--sz,1))}
+  .k-welcome .k-langs{position:absolute;z-index:4;right:calc(var(--card-w) + 2.4vw);top:calc(max(var(--top),var(--safe-top) + 10px) + (var(--logo) - 52px)/2)}
+  .k-welcome .k-foot{position:static}
+  .k-welcome .k-say .k-lead{max-width:36vw}
+  .k-welcome .k-say{padding-right:3vw}
+  .k-welcome .k-stage{grid-area:auto;left:4vw;right:auto;bottom:9%;width:min(33vw,46vh);height:46%}
+  .k-welcome .k-podium{display:block}
+  .k-welcome .k-product{width:80%;margin-bottom:-8%}
+  .k-welcome .k-form,.k-welcome .k-go{margin-left:0}
+  .k-welcome .k-msg-consent{margin-bottom:auto}
+}
+@media (orientation:landscape) and (max-height:860px){.k-welcome{--card-r:32px;--pad:26px;--h-field:70px;--msg:25px;--mail-msg:94px}}
+
+/* phone: no room for the product; the S looks over the card, the languages stand beside the logo */
+@media (max-width:599px){
+  .k-welcome{--card-r:26px;--pad:16px;--msg:44px;--h-field:52px;--h-cta:74px;--mail-msg:102px;grid-template:"top" auto "say" auto "card" auto "go" auto "foot" 1fr/100%;padding-bottom:calc(8px + var(--safe-bottom))}
+  .k-welcome .k-stage,.k-welcome .k-ahead{display:none}
+  .k-welcome .k-sculpture{right:-17vw;top:66px;width:57vw}
+  .k-welcome .k-say{padding-top:14px;padding-bottom:14px}
+  .k-welcome h1{max-width:58vw;font-size:calc(31px*var(--sz,1))}
+  .k-welcome .k-consent label{min-height:48px}
+  .k-welcome .k-say .k-lead{max-width:56vw;font-size:17px}
+  .k-welcome .k-form{padding-bottom:10px}
+  .k-welcome .k-field label{margin-bottom:5px}
+  .k-welcome .k-field input{padding:0 16px}
+  .k-welcome .k-msg-email{padding-top:6px;gap:4px 8px}
+  .k-welcome .k-msg-email .k-chip-wide{padding:5px 16px}
+  .k-welcome .k-msg-consent{min-height:64px}
+  .k-welcome .k-go{margin-top:18px}
+  .k-welcome .k-foot{position:static;margin-top:0;min-height:48px}
+  .k-welcome .k-langs{position:absolute;z-index:4;right:12px;top:max(9px,calc(var(--safe-top) + 3px))}
+  .k-welcome .k-langs button{min-width:50px;padding:0 6px}
+  .k-offline~.k-body .k-welcome .k-say .k-lead{display:none}
+}
