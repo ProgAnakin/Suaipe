@@ -267,9 +267,30 @@ test.describe("manager · product photos", () => {
       uploads.push({ path: new URL(route.request().url()).pathname, body: route.request().postDataBuffer()! });
       return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ Key: "k", path: "p" }) });
     });
+    const seen: string[] = [];
+    page.on("console", (m) => seen.push(`console ${m.type()}: ${m.text()}`));
+    page.on("pageerror", (e) => seen.push(`pageerror: ${e.message}`));
+    page.on("request", (r) => { if (/storage/.test(r.url())) seen.push(`request ${r.method()} ${r.url()}`); });
+    page.on("requestfailed", (r) => { if (/storage/.test(r.url())) seen.push(`failed ${r.url()} ${r.failure()?.errorText}`); });
     const input = page.locator('input[type="file"][accept="image/*"]').first(); // the page's first file field takes the price CSV
 
     await input.setInputFiles("public/products/echobox-riff.png"); // 1683 × 939, the radio fills 1171 × 764 of it
+    await page.waitForTimeout(8000);
+    if (!uploads.length) {
+      const probe = await page.evaluate(async () => {
+        const out: string[] = []; const t0 = performance.now(); const say = (x: string) => out.push(`${Math.round(performance.now() - t0)} ${x}`);
+        try {
+          const file = document.querySelector<HTMLInputElement>('input[type="file"][accept="image/*"]')!.files?.[0]; say(`input holds ${file ? `${file.name} ${file.type} ${file.size}` : "nothing"}`);
+          const blob = await (await fetch("/products/echobox-riff.png")).blob(); say(`blob ${blob.type} ${blob.size}`);
+          await new Promise((res) => { const r = new FileReader(); r.onload = () => { say("FileReader ok"); res(0); }; r.onerror = () => { say(`FileReader ${r.error}`); res(0); }; r.readAsArrayBuffer(blob); });
+          const img = new Image(); const ok = await new Promise((res) => { img.onload = () => res("loaded"); img.onerror = () => res("img error"); img.src = URL.createObjectURL(blob); }); say(`${ok} ${img.naturalWidth}x${img.naturalHeight}`);
+          const c = document.createElement("canvas"); c.width = 1183; c.height = 776; const x = c.getContext("2d")!; x.drawImage(img, 0, 0); x.getImageData(0, 0, 800, 446); say("getImageData ok");
+          const b = await new Promise<Blob | null>((res) => c.toBlob(res, "image/png")); say(`toBlob ${b?.type} ${b?.size}`);
+        } catch (e) { say(`threw ${e}`); }
+        return out;
+      });
+      throw new Error("NO UPLOAD\n" + [...seen, ...probe, "PAGE: " + (await page.locator("body").innerText()).replace(/\s+/g, " ").slice(0, 1500)].join("\n"));
+    }
     await expect.poll(() => uploads.length, { timeout: T(20_000) }).toBe(1);
     expect(uploads[0].path).toMatch(/\.png$/);
     const png = uploads[0].body.subarray(uploads[0].body.indexOf(Buffer.from([0x89, 0x50, 0x4e, 0x47])));
