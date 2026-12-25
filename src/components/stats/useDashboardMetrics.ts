@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { DAY_LABELS, productName, type DayCount, type ProductStat, type QuizSession } from "./types";
+import { DAY_LABELS, daysAgoStr, productName, ymdLocal, type DayCount, type ProductStat, type QuizSession } from "./types";
 
 interface MatchBracket {
   label: string;
@@ -14,7 +14,19 @@ interface MatchBracket {
  * sessions list. All branches are memoised so an unrelated render
  * (e.g. opening the filter panel) doesn't recompute the lot.
  */
-export const useDashboardMetrics = (filteredSessions: QuizSession[]) => {
+export const useDashboardMetrics = (filteredSessions: QuizSession[], weekTimes: string[]) => {
+  // "Today" and the 7-day chart follow the chosen store but not the chosen dates, and count the VIEWER's days: a claim made
+  // at 22:00 in Rio belongs to that evening, not to the UTC day after.
+  const week = useMemo(() => {
+    const perDay: Record<string, number> = {};
+    weekTimes.forEach((t) => { const day = ymdLocal(new Date(t)); perDay[day] = (perDay[day] ?? 0) + 1; });
+    const dayCounts: DayCount[] = Array.from({ length: 7 }, (_, i) => {
+      const date = daysAgoStr(6 - i);
+      const [y, m, d] = date.split("-").map(Number);
+      return { day: DAY_LABELS[new Date(y, m - 1, d).getDay()], date, count: perDay[date] ?? 0 };
+    });
+    return { dayCounts, maxDay: Math.max(...dayCounts.map((d) => d.count), 1), todaySessions: dayCounts[6].count };
+  }, [weekTimes]);
   const total = filteredSessions.length;
 
   const kpis = useMemo(() => {
@@ -22,10 +34,7 @@ export const useDashboardMetrics = (filteredSessions: QuizSession[]) => {
     const avgMatch = total
       ? Math.round(filteredSessions.reduce((sum, s) => sum + s.match_percent, 0) / total)
       : 0;
-    const todaySessions = filteredSessions.filter(
-      (s) => new Date(s.created_at).toDateString() === new Date().toDateString(),
-    ).length;
-    return { uniqueEmails, avgMatch, todaySessions };
+    return { uniqueEmails, avgMatch };
   }, [filteredSessions, total]);
 
   const productStats = useMemo<ProductStat[]>(() => {
@@ -77,29 +86,14 @@ export const useDashboardMetrics = (filteredSessions: QuizSession[]) => {
     });
     const returningCount = Object.values(emailFreq).filter((n) => n > 1).length;
 
-    // The 7-day chart always shows real days regardless of the active
-    // filter — the comment in the UI tells the user why.
-    const dayCounts: DayCount[] = Array.from({ length: 7 }, (_, i) => {
-      const d = new Date();
-      d.setDate(d.getDate() - (6 - i));
-      const date = d.toISOString().slice(0, 10);
-      return {
-        day: DAY_LABELS[d.getDay()],
-        date,
-        count: filteredSessions.filter((s) => s.created_at.slice(0, 10) === date).length,
-      };
-    });
-    const maxDay = Math.max(...dayCounts.map((d) => d.count), 1);
-
     return {
       emailSentCount, emailDeliveryRate,
       codesGenerated, codesUsed,
       hourlyCounts, peakHour, maxHourly,
       matchBrackets, maxBracket,
       returningCount,
-      dayCounts, maxDay,
     };
   }, [filteredSessions, total]);
 
-  return { total, ...kpis, productStats, ...extras };
+  return { total, ...week, ...kpis, productStats, ...extras };
 };

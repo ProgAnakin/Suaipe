@@ -69,7 +69,7 @@ export function storeName(id: string | null): string {
 // ─── Date-range helpers (YYYY-MM-DD) ──────────────────────────────────────────
 
 /** A Date as YYYY-MM-DD in the VIEWER'S time zone (toISOString() would give the UTC day). */
-function ymdLocal(d: Date): string {
+export function ymdLocal(d: Date): string {
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }

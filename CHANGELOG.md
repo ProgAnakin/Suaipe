@@ -81,6 +81,8 @@ database before reading the warning in [`docs/deployment.md`](docs/deployment.md
   - CI: a read-only workflow token and every action pinned to a verified commit.
 
 ### Fixed
+- **"Last 7 days" and "Today" in `/stats` show the real days again.** With a date filter on, the days outside it dropped to zero although the page says
+  the chart ignores the filter; and the chart split days at UTC midnight, so an evening claim in Rio landed on the next day.
 - **A customer who claimed while the network was down no longer counts as one who walked away.** The lead waited on the iPad and arrived later, but
   its `claimed` step was never recorded: "Not claimed" in `/manager` and the claim rate in `/stats` came out worse than the truth. The visit now travels
   with the waiting lead and its funnel is completed on delivery. Every funnel step also gets three attempts instead of one.

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { endOfLocalDayISO, startOfLocalDayISO } from "@/lib/dayRange";
 import { fetchAllPages } from "@/lib/fetchAllPages";
-import type { FunnelCounts, QuizSession } from "./types";
+import { daysAgoStr, type FunnelCounts, type QuizSession } from "./types";
 
 /** Safety cap on the sessions read for the charts (50 pages of 1000). */
 const MAX_SESSIONS = 50_000;
@@ -23,6 +23,8 @@ interface DashboardDataOptions {
  */
 export const useDashboardData = ({ dateFrom, dateTo, filterStore, dateRangeInvalid }: DashboardDataOptions) => {
   const [sessions, setSessions] = useState<QuizSession[]>([]);
+  /** when each session of the last 7 local days was made: the chosen store, but NOT the chosen dates */
+  const [weekTimes, setWeekTimes] = useState<string[]>([]);
   const [funnel, setFunnel] = useState<FunnelCounts | null>(null);
   const [loading, setLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
@@ -38,6 +40,14 @@ export const useDashboardData = ({ dateFrom, dateTo, filterStore, dateRangeInval
 
     if (dateRangeInvalid) { setLoading(false); return; }
 
+    const week = fetchAllPages<{ id: string; created_at: string }>((from, to) => {
+      let q = supabase.from("quiz_sessions").select("id, created_at")
+        .gte("created_at", startOfLocalDayISO(daysAgoStr(6)))
+        .order("created_at", { ascending: false }).order("id").range(from, to);
+      if (filterStore) q = q.eq("store_id", filterStore);
+      return q;
+    }, { maxRows: MAX_SESSIONS, key: (r) => r.id });
+
     const { rows, truncated: cut, error } = await fetchAllPages<QuizSession>((from, to) => {
       let q = supabase
         .from("quiz_sessions")
@@ -52,6 +62,9 @@ export const useDashboardData = ({ dateFrom, dateTo, filterStore, dateRangeInval
     }, { maxRows: MAX_SESSIONS, key: (r) => r.id });
     if (error) setHasError(true);
     else { setSessions(rows); setTruncated(cut); }
+    const { rows: weekRows, error: weekError } = await week;
+    if (weekError) setHasError(true);
+    else setWeekTimes(weekRows.map((r) => r.created_at));
 
     // The funnel follows the same store and dates as everything else on the page — a store's
     // claim rate computed from every store's events says nothing about that store. Wrapped so a
@@ -79,5 +92,5 @@ export const useDashboardData = ({ dateFrom, dateTo, filterStore, dateRangeInval
 
   useEffect(() => { fetchData(); }, [fetchData]);
 
-  return { sessions, funnel, loading, hasError, truncated, refetch: fetchData };
+  return { sessions, weekTimes, funnel, loading, hasError, truncated, refetch: fetchData };
 };

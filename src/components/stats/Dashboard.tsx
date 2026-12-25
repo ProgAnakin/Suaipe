@@ -31,12 +31,12 @@ export const Dashboard = ({ onLogout }: DashboardProps) => {
   const { dateFrom, dateTo, filterStore, isFiltered, dateRangeInvalid } = filters;
 
   const data = useDashboardData({ dateFrom, dateTo, filterStore, dateRangeInvalid });
-  const { sessions, funnel, loading, hasError, truncated } = data;
+  const { sessions, weekTimes, funnel, loading, hasError, truncated } = data;
 
   // Server already filtered by date + store — client-side filtering only adds
   // text search across email / product / name on top of the fetched page.
   const filteredSessions = sessions;
-  const metrics = useDashboardMetrics(filteredSessions);
+  const metrics = useDashboardMetrics(filteredSessions, weekTimes);
   const globalTotal = sessions.length;
 
   const [showFilters, setShowFilters] = useState(false);
