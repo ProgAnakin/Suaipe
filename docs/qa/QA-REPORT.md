@@ -6,7 +6,7 @@ language. This is the account of what broke, what was fixed, what was **not** fi
 has to do.
 
 > **Read this first.** On the original live project the database hardening and the new `on-session-created` have been live since
-> 2026-12-23. `verify-pin` and `relay-to-sheets` are still the versions of May and June: redeploy them (see
+> 2026-12-23. `verify-pin` followed on 2026-12-25. `relay-to-sheets` (nothing in the app calls it) is still an old version: redeploy it (see
 > [Operator actions](#operator-actions-in-this-order)). On any other existing project nothing has happened yet: until then, anyone
 > holding the public anon key — it ships in the browser bundle — can delete every lead, forge discount codes and guess the staff
 > PIN without limit.

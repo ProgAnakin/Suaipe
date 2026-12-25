@@ -98,7 +98,7 @@ Legenda: **Antes** = já resolvido nesta branch antes desta rodada · **Agora** 
 3. **Pedido de titular** (acesso/apagar por e-mail): um procedimento documentado (consulta + `DELETE`) já basta; RPC só se houver volume.
 
 **P2**
-4. **Contador do PIN persistente** (R09) — ✅ feito em `20261226000001` (falta aplicar e republicar `verify-pin`). Antes a Edge Function conta em memória; cold start zera. Desenho do GPT: RPC `verify_staff_pin_server(..., p_secret_valid)`
+4. **Contador do PIN persistente** (R09) — ✅ feito em `20261226000001` (aplicado, e `verify-pin` republicada, em 2026-12-25). Antes a Edge Function conta em memória; cold start zera. Desenho do GPT: RPC `verify_staff_pin_server(..., p_secret_valid)`
    **só para `service_role`** (`REVOKE … FROM PUBLIC, anon, authenticated`), IP com hash. **Nunca** acrescentar um parâmetro "segredo válido" à RPC pública (seria um bypass de autenticação).
 5. **Funil: `claimed` derivado do lead** e teto por loja (R06). Gatilho em `quiz_sessions` que registra o `claimed`; a política deixa de aceitar `claimed` do cliente.
    Mexe no e2e do funil (o mock não tem gatilhos).
