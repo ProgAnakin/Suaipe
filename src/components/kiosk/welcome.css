@@ -72,7 +72,7 @@
   .k-welcome .k-foot{position:static}
   .k-welcome .k-say .k-lead{max-width:36vw}
   .k-welcome .k-say{padding-right:3vw}
-  .k-welcome .k-stage{grid-area:auto;left:4vw;right:auto;bottom:9%;width:min(33vw,46vh);height:46%}
+  .k-welcome .k-stage{z-index:1;grid-area:auto;left:4vw;right:auto;bottom:9%;width:min(33vw,46vh);height:46%}
   .k-welcome .k-podium{display:block}
   .k-welcome .k-product{width:80%;margin-bottom:-8%}
   .k-welcome .k-form,.k-welcome .k-go{margin-left:0}

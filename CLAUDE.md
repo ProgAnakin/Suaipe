@@ -188,7 +188,7 @@ npm run dev         # Vite dev server (http://localhost:8080)
 npm run typecheck   # tsc --noEmit (tsconfig.app.json)
 npm run lint        # eslint (3 known react-refresh warnings, 0 errors)
 npm test            # vitest (404 unit tests)
-npm run test:e2e    # Playwright — all projects (99 browser tests, in-memory backend; E2E_LOOK=2 = on the new look)
+npm run test:e2e    # Playwright — all projects (105 browser tests, in-memory backend; E2E_LOOK=2 = on the new look)
 npm run test:e2e:smoke       # only the ipad-landscape smoke project (what CI requires)
 npm run test:e2e:resilience  # kiosk resilience / layout / chaos + staff areas
 npm run test:sql    # migrations from zero + 213 checks (148 attacks, run with the 2nd factor off, on, and on a drifted database; 65 aal1/aal2) on a DISPOSABLE PostgreSQL

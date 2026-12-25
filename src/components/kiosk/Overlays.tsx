@@ -1,10 +1,9 @@
 import "./overlays.css";
 import { useState, type SyntheticEvent } from "react";
 import { WifiOff } from "lucide-react";
-import podium from "@/assets/kiosk/podium.webp";
 import { useLang } from "@/i18n/LanguageContext";
 import { CATEGORY_ORDER } from "./categories";
-import { Brand, MainButton, Sculpture, Title } from "./parts";
+import { Brand, MainButton, Podium, Sculpture, Title } from "./parts";
 import { StaffPin } from "./StaffPin";
 import { Topic } from "./Topic";
 
@@ -17,14 +16,15 @@ export const StillThere = ({ seconds, onStay, onRestart }: { seconds: number; on
   const { t } = useLang();
   return (
     <div className="k-room k-still" role="dialog" aria-modal="true" aria-label={t.inactivity.title} onClick={onStay} onMouseDown={keep} onTouchStart={keep} onTouchMove={keep}>
-      <Sculpture />
+      {/* the S comes apart as the seconds go; a touch closes it */}
+      <Sculpture open={Math.max(0, 10 - seconds) * 1.6} />
       <div className="k-top"><Brand /></div>
       <div className="k-room-say">
         <Title>{t.inactivity.title}</Title>
         <p className="k-lead">{t.inactivity.countdown}</p>
       </div>
       <div className="k-stage">
-        <img className="k-podium" src={podium} alt="" aria-hidden draggable={false} />
+        <Podium />
         <div className="k-product"><b key={seconds} className="k-num">{seconds}</b></div>
       </div>
       <div className="k-room-do">
@@ -45,7 +45,7 @@ export const Loading = () => {
       <div className="k-top"><Brand /></div>
       <div className="k-room-say" role="status"><Title lines={3}>{t.quiz.loading}</Title></div>
       <div className="k-stage">
-        <img className="k-podium" src={podium} alt="" aria-hidden draggable={false} />
+        <Podium />
         <div className="k-product">{CATEGORY_ORDER.map((tag) => <Topic key={tag} tag={tag} />)}</div>
       </div>
     </main>

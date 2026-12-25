@@ -24,14 +24,15 @@
 @media (max-width:599px){.kiosk{--m:20px;--top:16px;--logo:38px;--f-h1:40px;--f-h2:34px;--f-q:36px;--f-price:52px;--f-answer:30px;--f-cta:24px;--f-lead:19px;--f-body:17px;--f-note:16px;--h-cta:80px;--h-answer:86px;--h-field:56px;--gap:12px}}
 
 /* ── the room: a wall lit from the upper left, a lighter floor ── */
-.kiosk{position:fixed;inset:0;display:flex;flex-direction:column;overflow:hidden;color:var(--night);font:500 var(--f-body)/1.35 Outfit,system-ui,sans-serif;
+.kiosk{position:fixed;inset:0;display:flex;flex-direction:column;overflow:hidden;overflow:clip;color:var(--night);font:500 var(--f-body)/1.35 Outfit,system-ui,sans-serif;
   background:radial-gradient(95% 75% at 12% 4%,#E3EDFF 0,rgba(227,237,255,0) 100%),linear-gradient(155deg,#D3E1FA 10%,#B4C7EC 78%)}
 .kiosk::before{content:"";position:absolute;inset:auto 0 0;height:var(--floor);background:linear-gradient(180deg,rgba(222,233,251,0),#D6E3F9 22%,#DFEAFC 60%,#CBDAF4)}
 .kiosk :is(h1,h2,h3,p,button,input,label,b,strong){font-family:inherit}
 .kiosk button{cursor:pointer;touch-action:manipulation}
 .kiosk :focus-visible{outline:4px solid var(--night);outline-offset:4px;border-radius:8px}
 .k-body{position:relative;flex:1;min-height:0}
-.k-screen{position:absolute;inset:0;overflow:hidden}
+/* clip, not only hidden: a hidden box can still be scrolled by the browser (a field touched while its form is coming in) and stays crooked */
+.k-screen{position:absolute;inset:0;overflow:hidden;overflow:clip}
 .k-title{font-weight:600;letter-spacing:-.025em;line-height:1.02;text-wrap:balance}
 .k-lead{font-size:var(--f-lead);line-height:1.35;color:var(--sub);text-wrap:balance}
 .k-note{font-size:var(--f-note);line-height:1.35;color:var(--sub);text-wrap:pretty}
@@ -55,7 +56,9 @@
 .k-label{display:block;min-width:0;max-width:100%;text-align:center;font-size:calc(1em*var(--sz,1))}
 
 /* ── the logo as a sculpture, and the product on its podium. The screen gives both their place and .k-stage its width and height ── */
-.k-sculpture{position:absolute;z-index:0;max-width:none;pointer-events:none}
+.k-sculpture{position:absolute;z-index:0;aspect-ratio:1332/1423;pointer-events:none}
+.k-half{position:absolute;inset:0;will-change:transform}
+.k-half img{width:100%;height:100%;max-width:none;display:block}
 .k-stage{position:absolute;z-index:2;display:flex;flex-direction:column-reverse;align-items:center}
 .k-podium{flex:none;width:100%;max-width:none;transform:translateX(2.9%)}
 .k-product{position:relative;z-index:1;flex:1;min-height:0;width:66%;margin-bottom:-8.5%;display:flex;align-items:flex-end;justify-content:center}
@@ -86,11 +89,3 @@
 
 /* Reduce Motion gives everything a tiny transition (index.css): useFitText would then measure the size from before its change */
 @media (prefers-reduced-motion:reduce){.kiosk *{transition-property:none!important}}
-
-/* things arrive once, with transform and opacity only */
-@media (prefers-reduced-motion:no-preference){
-  .k-sculpture{animation:k-appear .6s ease-out both}
-  .k-product{animation:k-land .55s .08s cubic-bezier(.2,.9,.25,1) both}
-}
-@keyframes k-land{from{transform:translateY(-26px);opacity:0}}
-@keyframes k-appear{from{opacity:0;transform:translateX(24px)}}

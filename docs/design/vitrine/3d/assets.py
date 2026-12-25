@@ -1,10 +1,10 @@
 """The glass and plaster pieces of the kiosk, one transparent PNG each (r/<name>.png); export.py turns them into src/assets/kiosk.
 
     python -m venv v && v/bin/pip install bpy shapely pillow
-    Q=.3 SP=12 v/bin/python assets.py t_sport sculpt          # drafts; Q=.9 SP=40 for the real thing (sculpt: Q=1.05), 5-60 s each
+    Q=.3 SP=12 v/bin/python assets.py t_sport s_top          # drafts; Q=.9 SP=40 for the real thing (the S: Q=1.05), 5-60 s each
     v/bin/python export.py
 
-Pieces: t_<topic>, t_plain, sculpt, podium, slab_w, slab_b, mail, btn_main, btn_no, btn_yes. A new topic = one more t_ function."""
+Pieces: t_<topic>, t_plain, s_top, s_low, podium, slab_w, slab_b, mail, btn_main, btn_no, btn_yes. A new topic = one more t_ function."""
 import time
 from lib import *
 Q=float(os.environ.get('Q','.9')); SP=int(os.environ.get('SP','40'))
@@ -96,9 +96,12 @@ def t_style():
         put(e,shape(P,m,.14,.09,(s*.74,0,0),scale=1.06)); put(e,shape(rrect(.13,1.5,.06),w,.07,.045,(s*1.34,.72,.34),(0,0,0)))
     put(e,torus(.2,.075,w,.15,math.pi-.15,(0,0,.12),(math.pi/2,0,0)))
 def t_plain(): obj(2.9); e=grp((0,.0,.3)); put(e,shape([(x*1.25,(y-.5)*1.25) for x,y in pts(0)],G(),.4,.13))
-def sculpt():
+def half(i):
+    """one of the two pieces of the S, in its own picture: laid over each other they are the sculpture, moved apart it opens"""
     s=reset(int(1400*Q),int(1500*Q),'#cfe0f7',.62,samples=SP); s.render.film_transparent=True
-    S3(glass2(),rimB(),x=0,z=1.92,y=1.0,s=1.72,depth=.5); lights2(); view(1.92,H=3.7)
+    P=pts(i); at=(0,1.0,1.92); rot=(math.pi/2,0,0); shape(P,glass2()[i],.5,.09,at,rot,1.72); tube(inset(P,.07),rimB(),.007,at,rot,1.72,z=.344); lights2(); view(1.92,H=3.7)
+def s_top(): half(0)
+def s_low(): half(1)
 def podium():
     s=reset(int(1500*Q),int(700*Q),'#cfe0f7',.62,samples=SP); s.render.film_transparent=True
     fl=plane(30,30,pbr('#dbe7f8',.55),(0,0,-.001)); fl.visible_camera=False; cyl(1.42,.34,pbr('#ffffff',.3,coat=.3,emit='#eaf2ff',estr=.24),(0,-1.1,.17),.05); lights2(); view(.12,H=1.75)

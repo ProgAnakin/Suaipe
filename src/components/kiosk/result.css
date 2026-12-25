@@ -61,11 +61,3 @@
   .k-result .k-off{max-width:none;gap:.4em;padding:.5em 1em .5em .8em;white-space:nowrap}
 }
 @media (max-width:599px) and (max-height:740px){.k-result .k-about{display:none}}
-
-@media (prefers-reduced-motion:no-preference){
-  .k-result .k-product{animation:k-result-land .55s .05s cubic-bezier(.3,1.25,.5,1) both}
-  .k-result .k-cost{animation:k-result-rise .3s .3s ease-out both}
-  .k-result .k-why{animation:k-result-rise .3s .4s ease-out both}
-}
-@keyframes k-result-land{from{transform:translateY(-90px);opacity:0}}
-@keyframes k-result-rise{from{transform:translateY(18px);opacity:0}}

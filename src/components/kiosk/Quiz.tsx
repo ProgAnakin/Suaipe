@@ -6,7 +6,7 @@ import { useFitText } from "@/hooks/useFitText";
 import { useQuiz } from "@/hooks/useQuiz";
 import { useLang } from "@/i18n/LanguageContext";
 import { haptic } from "@/lib/haptic";
-import { Brand } from "./parts";
+import { Brand, Sculpture } from "./parts";
 import { Topic } from "./Topic";
 
 type Direction = "left" | "right";
@@ -24,7 +24,7 @@ const Figure = ({ card }: { card: QuizCard }) => {
         className={`k-fig is-upload ${ratio > 1 ? "is-wide" : ""}`} style={{ "--ratio": ratio } as CSSProperties} src={card.image_url} alt="" draggable={false}
         onLoad={(e) => setRatio(e.currentTarget.naturalWidth / (e.currentTarget.naturalHeight || 1))} onError={() => setBroken(true)}
       />
-    : <Topic tag={card.tag} className={`k-fig is-${card.tag}`} />;
+    : <span className={`k-live is-${card.tag}`}><Topic tag={card.tag} className={`k-fig is-${card.tag}`} /></span>;
 };
 
 interface CardProps {
@@ -48,6 +48,7 @@ const Card = ({ card, up, leaving, hint, lean, onAnswer }: CardProps) => {
   // every card has its own position: the next one can never inherit, not even for a frame, the place where the last one left
   const x = useMotionValue(0);
   const rotate = useTransform(x, [-1200, -300, 0, 300, 1200], [-20, -10, 0, 10, 20]);
+  const turn = useTransform(x, [-420, 0, 420], [-24, 0, 24]); // the side it is pushed to goes back into the room
   // an answer counts from 85 px of finger, which the elastic turns into 60 px of card: the answer is solid by then
   const yes = useTransform(x, [12, 56], [0, 1]);
   const no = useTransform(x, [-56, -12], [1, 0]);
@@ -84,7 +85,7 @@ const Card = ({ card, up, leaving, hint, lean, onAnswer }: CardProps) => {
     <motion.div
       className={`k-face ${up ? "k-card" : ""}`} data-fit-box
       {...(up ? { role: "group", "aria-roledescription": "quiz card", "aria-label": text } : { "aria-hidden": true })}
-      style={{ x, rotate: still ? 0 : rotate }}
+      style={{ x, rotate: still ? 0 : rotate, rotateY: still ? 0 : turn, transformPerspective: 1500 }}
       initial={false}
       animate={{ scale: up || still ? 1 : 0.94, opacity: still && leaving ? 0 : 1 }}
       transition={{ type: "spring", stiffness: 380, damping: 24, opacity: { duration: 0.2 } }}
@@ -163,6 +164,8 @@ const Quiz = ({ onComplete, cards: fromDatabase }: { onComplete: (answers: Recor
 
   return (
     <main className="k-screen k-quiz">
+      {/* the S stands open: a half for each answer. It closes on the match. In landscape the answers stand beside the card: the halves leave them the room */}
+      <Sculpture open={window.innerWidth > window.innerHeight ? 100 : 30} />
       <div className="k-top"><Brand /><p className="k-count">{t.quiz.questionOf(currentIndex + 1, cards.length)}</p></div>
       <div className="k-deck">
         <motion.div className="k-behind" style={{ rotate: still ? 5.5 : behind }} aria-hidden />

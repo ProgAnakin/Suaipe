@@ -1,12 +1,15 @@
-import { Fragment, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { Fragment, useRef, useState, type ButtonHTMLAttributes, type ReactNode, type RefObject } from "react";
 import podium from "@/assets/kiosk/podium.webp";
-import sculpture from "@/assets/kiosk/sculpture.webp";
 import logo from "@/assets/suaipe-mark.webp";
 import { useFitText } from "@/hooks/useFitText";
+import { useGlide } from "@/hooks/useGlide";
 import { useLang } from "@/i18n/LanguageContext";
 import { LANGUAGES } from "@/i18n/translations";
 import { hasPhoto, isCutOut, kioskPhoto, type Shown } from "@/lib/productPhoto";
+import { land } from "./land";
 import { Topic } from "./Topic";
+
+export { Sculpture } from "./Sculpture";
 
 /** The signs that are not topics: yes, no, the store. */
 const SIGNS = {
@@ -28,13 +31,19 @@ export const Address = ({ children }: { children: string }) => {
   return <strong ref={ref} className="k-address">{children.split(/(?=@)/).map((part, i) => <Fragment key={i}>{i > 0 && <wbr />}{part}</Fragment>)}</strong>;
 };
 
-interface MainButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> { label: string; icon?: ReactNode }
+interface MainButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  label: string;
+  icon?: ReactNode;
+  /** each new value sends a light across the glass */
+  sheen?: number;
+}
 
 /** The one main action of a screen: a glass bar cut at the logo's angle. */
-export const MainButton = ({ label, icon, ...props }: MainButtonProps) => {
+export const MainButton = ({ label, icon, sheen, ...props }: MainButtonProps) => {
   const ref = useFitText<HTMLSpanElement>(label, 1);
   return (
     <button type="button" {...props} className="k-cta">
+      {sheen !== undefined && <span key={sheen} className="k-sheen" aria-hidden><i /></span>}
       {icon}
       <span ref={ref} className="k-label">{label}</span>
     </button>
@@ -63,19 +72,27 @@ export const Languages = () => {
   );
 };
 
-/** The logo as a glass sculpture, part of the showroom. Each screen places it (.k-sculpture). */
-export const Sculpture = () => <img className="k-sculpture" src={sculpture} alt="" aria-hidden draggable={false} />;
+export const Podium = ({ stand }: { stand?: RefObject<HTMLImageElement> }) => {
+  const own = useRef<HTMLImageElement>(null);
+  const ref = stand ?? own;
+  useGlide(ref, "podium");
+  return <img ref={ref} className="k-podium" src={podium} alt="" aria-hidden draggable={false} />;
+};
 
 /** The product on its podium. A missing or broken photo becomes the object of its first topic — never a hole. */
-export const Stage = ({ product, alt }: { product: Shown; alt: string }) => {
+export const Stage = ({ product, alt, delay = 100 }: { product: Shown; alt: string; /** ms before a product that was not here yet comes down */ delay?: number }) => {
+  const box = useRef<HTMLDivElement>(null);
+  const photo = useRef<HTMLImageElement>(null);
+  const stand = useRef<HTMLImageElement>(null);
   const [broken, setBroken] = useState<string | null>(null);
   const ok = hasPhoto(product) && broken !== product.image;
+  useGlide(photo, "product", product.image, () => land(box.current, stand.current, delay));
   return (
     <div className="k-stage">
-      <img className="k-podium" src={podium} alt="" aria-hidden draggable={false} />
-      <div className={`k-product ${ok && !isCutOut(product.image) ? "is-framed" : ""}`}>
+      <Podium stand={stand} />
+      <div ref={box} className={`k-product ${ok && !isCutOut(product.image) ? "is-framed" : ""}`}>
         {ok
-          ? <img src={kioskPhoto(product.image)} alt={alt} draggable={false} onError={() => setBroken(product.image)} />
+          ? <img ref={photo} src={kioskPhoto(product.image)} alt={alt} draggable={false} onError={() => setBroken(product.image)} />
           : <Topic tag={product.tags[0] ?? ""} />}
       </div>
     </div>

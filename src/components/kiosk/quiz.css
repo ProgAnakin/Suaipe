@@ -2,6 +2,8 @@
 .k-quiz{--widest:1.3;--r:84px;--pad:60px;--rise:84px;display:grid;padding-bottom:calc(var(--gap)*1.4 + var(--safe-bottom));
   grid-template:"top top" auto "deck deck" minmax(0,1fr) "no yes" auto "foot foot" auto/1fr 1fr}
 .k-quiz .k-top{grid-area:top;z-index:1}
+/* open, a half on either side of the card, most of it out of the room */
+.k-quiz .k-sculpture{width:84vw;left:8vw;top:11%}
 .k-quiz .k-count{font-size:var(--f-body);font-weight:600}
 
 /* the card: a thick white tile, its corners cut from the render, a sheet of the logo's glass behind it */

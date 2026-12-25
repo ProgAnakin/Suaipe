@@ -2,7 +2,7 @@
    Portrait: the S rises on the right, the product stands before it, the words keep the corner the S leaves free.
    Landscape: words and button on the left, the window on the right. */
 .k-attract{--foot:calc(var(--h-cta) + 88px + var(--safe-bottom));--s-w:67vw;--s-top:12.5%;--s-right:-8.5vw}
-.k-attract :is(.k-sculpture,.k-glint){right:var(--s-right);top:var(--s-top);width:var(--s-w)}
+.k-attract .k-sculpture{right:var(--s-right);top:var(--s-top);width:var(--s-w)}
 .k-attract .k-say{position:relative;z-index:3;margin:clamp(14px,1.9vh,40px) var(--m) 0}
 .k-attract h1{font-size:calc(var(--f-h1)*.93*var(--sz,1));max-width:47vw}
 .k-attract .k-lead{margin-top:.75em;max-width:38vw}
@@ -10,13 +10,10 @@
 
 .k-attract .k-stage{left:11vw;width:76vw;bottom:calc(var(--foot) - 2.2vw);height:min(66vw,44%)}
 .k-attract .k-turn{position:relative;flex:1;min-height:0;width:80%;margin-bottom:-8%}
-.k-attract .k-product{position:absolute;inset:0;width:auto;margin:0;transform-origin:50% 100%;animation:none}
+.k-attract .k-product{position:absolute;inset:0;width:auto;margin:0;transform-origin:50% 100%}
 .k-attract .k-product::before{left:50%;right:auto;bottom:-4%;height:100%;aspect-ratio:var(--ratio,1);max-width:86%;border-radius:0;transform:translateX(-50%) scaleX(1.28);background:radial-gradient(closest-side,rgba(20,45,120,.5),rgba(20,45,120,0)) 50% 100%/100% 9% no-repeat}
 .k-attract .k-tag{height:96%;max-width:none;margin-bottom:-4%}
 
-.k-attract .k-glint{position:absolute;z-index:0;aspect-ratio:1665/1779;overflow:hidden;pointer-events:none;-webkit-mask:url("../../assets/kiosk/sculpture.webp") 0 0/100% 100% no-repeat;mask:url("../../assets/kiosk/sculpture.webp") 0 0/100% 100% no-repeat}
-.k-attract .k-glint i{position:absolute;inset:-10% auto -10% 0;width:46%;background:linear-gradient(90deg,rgba(255,255,255,0),rgba(214,240,255,.62) 46%,rgba(255,255,255,.12) 62%,rgba(255,255,255,0));transform:translateX(-130%) skewX(-24deg);animation:k-attract-glint 1.5s .35s cubic-bezier(.4,0,.3,1) both}
-@keyframes k-attract-glint{to{transform:translateX(330%) skewX(-24deg)}}
 
 @media (orientation:landscape){
   .k-attract{--s-w:min(64vw,92vh);--s-top:-5%;--s-right:-5vw}

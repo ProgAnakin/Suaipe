@@ -46,7 +46,8 @@ const Result = ({ product, discount, itemsText, reasons, userName, userEmail, on
   return (
     <main className="k-screen k-result">
       <Sculpture />
-      <Stage product={product} alt={product.name} />
+      {/* the halves of the S meet (0.5 s), then the match comes down */}
+      <Stage product={product} alt={product.name} delay={430} />
       <div className="k-top"><Brand /></div>
       <div className="k-copy">
         <section className="k-offer">

@@ -101,3 +101,51 @@ test("“Are you still there?”: a touch anywhere continues the visit, “start
   await expect(emailInput(page, t)).toHaveValue(""); // nothing of the previous visitor
   await expect(startButton(page, t)).toBeVisible();
 });
+
+test("the product tapped on goes along to the form, and the S closes on the match", async ({ page }) => {
+  const { t } = await boot(page, { storage: NEW });
+  const photo = page.locator(".k-product img");
+  const first = await photo.first().getAttribute("src");
+  await expect.poll(() => photo.last().getAttribute("src"), { timeout: T(12_000) }).not.toBe(first); // the next product's turn
+  await page.waitForTimeout(1500);
+  const shown = await photo.last().getAttribute("src");
+  await attractCta(page, t).click();
+  await expect(emailInput(page, t)).toBeVisible();
+  await expect(photo).toHaveAttribute("src", shown!);
+
+  const apart = () => page.locator(".k-half").evaluateAll(([a, b]) => Math.round(b.getBoundingClientRect().x - a.getBoundingClientRect().x));
+  await fillWelcome(page, t);
+  await startGame(page, t);
+  await expect.poll(apart).toBeGreaterThan(200);
+  await answerAll(page, t);
+  await expect(claimButton(page, t)).toBeVisible();
+  await expect.poll(apart).toBe(0);
+});
+
+test("Reduce Motion: nothing moves by itself, and the whole visit still works", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const { t, errors } = await boot(page, { storage: NEW });
+  await tapToStart(page, t);
+  await fillWelcome(page, t);
+  await startGame(page, t);
+  expect(await page.evaluate(() => document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations === Infinity).length)).toBe(0);
+  await answerAll(page, t);
+  await claimButton(page, t).click();
+  await expect(restartButton(page, t)).toBeVisible({ timeout: T(15_000) });
+  expect(appErrors(errors)).toEqual([]);
+});
+
+test("a field touched while the form is still coming in does not leave the screen crooked", async ({ page }) => {
+  await page.setViewportSize({ width: 744, height: 1133 });
+  const { t } = await boot(page, { storage: NEW });
+  const push = () => page.locator(".k-screen").last().evaluate((el) => {
+    // what the browser does by itself to bring a focused field into view
+    for (let e: Element | null = el; e; e = e.parentElement) e.scrollTo(500, 500);
+    return Math.round(el.getBoundingClientRect().x) + el.scrollLeft + el.scrollTop;
+  });
+  await expect(attractCta(page, t)).toBeVisible();
+  expect(await push()).toBe(0);
+  await tapToStart(page, t);
+  await expect(emailInput(page, t)).toBeVisible();
+  expect(await push()).toBe(0);
+});

@@ -14,6 +14,7 @@ import Result from "@/components/kiosk/Result";
 import Success from "@/components/kiosk/Success";
 import { Loading, Lock, Offline, StillThere } from "@/components/kiosk/Overlays";
 import "@/components/kiosk/kiosk.css";
+import { Frame, NowShowing } from "@/components/kiosk/Frame";
 import { getMatchedProduct, STATIC_TAG_MAP, type Product } from "@/data/products";
 import { supabase } from "@/integrations/supabase/client";
 import { useInactivityReset } from "@/hooks/useInactivityReset";
@@ -39,6 +40,7 @@ import { endStaffSession } from "@/lib/staffSession";
 import { enqueueClaim } from "@/lib/claimOutbox";
 import { trackFunnel } from "@/lib/funnel";
 import { NewLookContext, usesNewLook } from "@/lib/kioskLook";
+import type { Shown } from "@/lib/productPhoto";
 import { emailItems, isRealLink, matchReasons, offeredDiscount } from "@/lib/offer";
 import { submitClaim } from "@/lib/submitClaim";
 import { deliverWaitingClaims, useClaimOutbox } from "@/hooks/useClaimOutbox";
@@ -88,7 +90,6 @@ const screenAnim: Record<Screen, { initial: TargetAndTransition; animate: Target
 };
 
 /** the new look only fades: things land, slide and pop inside the screens, where it means something */
-const fade = { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0 }, transition: { duration: 0.16 } };
 
 // ── Startup data: catalogue, per-store settings, quiz cards ───────────────────────────
 type SettingsRow = { product_id: string; active: boolean; price_override: string | null; image_url: string | null; video_url: string | null; discount_percent: number | null; faq_q1?: string | null; faq_a1?: string | null; faq_q2?: string | null; faq_a2?: string | null; faq_q3?: string | null; faq_a3?: string | null };
@@ -516,6 +517,8 @@ const Index = () => {
 
   // Staff closed their panel. A device moved to another store must not go on with the previous store's prices, and the
   // new store may wear the other look.
+  /** new look: the product of the attract loop the visitor tapped on */
+  const heroRef = useRef<Shown | undefined>(undefined);
   const dataStoreRef = useRef(getStoredStoreId() ?? DEFAULT_STORE_ID);
   const handleStaffDone = () => {
     const storeId = getStoredStoreId();
@@ -534,12 +537,13 @@ const Index = () => {
         <div className="kiosk">
           {!isOnline && <Offline />}
           <div className="k-body">
+            <NowShowing.Provider value={screen}>
             <AnimatePresence mode="wait">
-              <motion.div key={screen} className="absolute inset-0" {...fade}>
-                {screen === "splash" && <Attract onComplete={handleSplashComplete} hasDiscount={storeHasDiscount} products={storeProducts} />}
+              <Frame key={screen}>
+                {screen === "splash" && <Attract onComplete={handleSplashComplete} hasDiscount={storeHasDiscount} products={storeProducts} onShow={(p) => { heroRef.current = p; }} />}
                 {screen === "welcome" && (
                   <Welcome onStart={handleStart} settingsLoadFailed={settingsLoadFailed} hasDiscount={storeHasDiscount} onStaffDone={handleStaffDone}
-                    product={storeProducts[0]} questionCount={quizCards?.length ?? MAX_ACTIVE_QUIZ_CARDS} />
+                    product={heroRef.current ?? storeProducts[0]} questionCount={quizCards?.length ?? MAX_ACTIVE_QUIZ_CARDS} />
                 )}
                 {screen === "loading_quiz" && <Loading />}
                 {screen === "quiz" && <Quiz onComplete={handleQuizComplete} cards={quizCards ?? undefined} />}
@@ -550,8 +554,9 @@ const Index = () => {
                 {screen === "success" && matchedProduct && (
                   <Success email={user.email} userName={user.nome} product={matchedProduct} items={items} queued={claimQueued} onRestart={handleRestart} />
                 )}
-              </motion.div>
+              </Frame>
             </AnimatePresence>
+            </NowShowing.Provider>
           </div>
           {showKioskLock && <Lock onStartQuiz={() => setShowKioskLock(false)} onDeactivate={() => { deactivateKiosk(); setShowKioskLock(false); }} />}
           {inactivitySecondsLeft !== null && <StillThere seconds={inactivitySecondsLeft} onStay={handleDismiss} onRestart={handleRestart} />}

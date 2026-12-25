@@ -53,13 +53,3 @@
 }
 /* the smallest phones: the words first */
 @media (max-width:599px) and (max-height:740px){.k-success .k-hand,.k-success .k-sculpture{display:none}}
-
-@media (prefers-reduced-motion:no-preference){
-  /* the product is already there; what arrives now is the e-mail */
-  .k-success .k-product{animation:none}
-  .k-success .k-mail{animation:k-success-mail .7s .2s cubic-bezier(.3,1.2,.5,1) both}
-  .k-success.is-queued .k-mail{animation:none} /* nothing has left yet */
-  .k-success .k-next{animation:k-success-rise .35s .35s ease-out both}
-}
-@keyframes k-success-mail{from{transform:translate(-120px,-70px) rotate(-9deg);opacity:0}}
-@keyframes k-success-rise{from{transform:translateY(24px);opacity:0}}

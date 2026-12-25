@@ -407,7 +407,7 @@ test.describe("welcome form", () => {
     await expect(page.getByText(t.welcome.consentRequired)).toBeVisible();
     await expect(yesButton(page, t)).toHaveCount(0);
     expect(backend.calls("quiz_funnel_events")).toHaveLength(0);
-    await consentBox(page).check({ force: true });
+    await consentBox(page).check();
     await startGame(page, t);
   });
 
