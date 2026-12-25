@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { usesNewLook } from "@/lib/kioskLook";
+import { adoptLookFromUrl, usesNewLook } from "@/lib/kioskLook";
 
 describe("usesNewLook", () => {
   beforeEach(() => localStorage.clear());
@@ -21,5 +21,18 @@ describe("usesNewLook", () => {
     expect(usesNewLook("milano", "all")).toBe(false);
     localStorage.setItem("wb_ui", "2");
     expect(usesNewLook("milano", undefined)).toBe(true);
+  });
+
+  it("takes the device's choice from the address, once, and leaves the rest of the address alone", () => {
+    const open = (path: string) => { window.history.replaceState(null, "", path); adoptLookFromUrl(); return window.location.pathname + window.location.search; };
+    expect(open("/?ui=2&x=1")).toBe("/?x=1");
+    expect(usesNewLook("milano", undefined)).toBe(true);
+    open("/?ui=1");
+    expect(usesNewLook("milano", "all")).toBe(false);
+    open("/?ui=nonsense");
+    expect(localStorage.getItem("wb_ui")).toBe("1");
+    open("/?ui=0");
+    expect(localStorage.getItem("wb_ui")).toBeNull();
+    expect(open("/?x=1")).toBe("/?x=1");
   });
 });

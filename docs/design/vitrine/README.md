@@ -32,4 +32,4 @@ Pictures: `src/assets/kiosk/`, rendered from `3d/` (Blender's Python module; how
 ## Switching it on
 
 Off by default (`src/lib/kioskLook.ts`). Per store at build time: `VITE_KIOSK_V2_STORES="milano,lisboa"` or `"all"`. On one device:
-`localStorage.wb_ui = "2"` (new) or `"1"` (old), stronger than the build's setting.
+open the kiosk once with `?ui=2` (new) or `?ui=1` (old); it is kept in `localStorage.wb_ui`, stronger than the build's setting. `?ui=0` goes back to it.

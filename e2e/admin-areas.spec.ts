@@ -261,39 +261,40 @@ test.describe("manager · sessions", () => {
 test.describe("manager · product photos", () => {
   // the pictures ARE re-encoded by a real browser here: the unit tests can only stub the canvas
   test("a cut-out stays transparent and is trimmed; a photo with a background stays a JPEG", async ({ page }) => {
-    const uploads: Array<{ path: string; body: Buffer }> = [];
     await openManager(page, new MockBackend());
-    await page.route("**/storage/v1/object/product-images/**", (route) => {
-      uploads.push({ path: new URL(route.request().url()).pathname, body: route.request().postDataBuffer()! });
-      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ Key: "k", path: "p" }) });
+    const opensBlobs = () => page.evaluate(async () => { // TEMP
+      const blob = await (await fetch("/products/echobox-riff.png")).blob();
+      return new Promise((res) => { const img = new Image(); img.onload = () => res("opens"); img.onerror = () => res("does NOT open"); img.src = URL.createObjectURL(blob); });
     });
-    const seen: string[] = [];
-    page.on("console", (m) => seen.push(`console ${m.type()}: ${m.text()}`));
-    page.on("pageerror", (e) => seen.push(`pageerror: ${e.message}`));
-    page.on("request", (r) => { if (/storage/.test(r.url())) seen.push(`request ${r.method()} ${r.url()}`); });
-    page.on("requestfailed", (r) => { if (/storage/.test(r.url())) seen.push(`failed ${r.url()} ${r.failure()?.errorText}`); });
+    console.log("BLOB-PROBE intercepted:", await opensBlobs());
+    // Playwright's WebKit cannot open a blob: picture while requests are intercepted (Safari can): from here on the page answers itself
+    await page.context().unrouteAll({ behavior: "ignoreErrors" });
+    console.log("BLOB-PROBE free:", await opensBlobs());
+    await page.evaluate(() => {
+      const real = window.fetch;
+      const w = window as unknown as { uploads: Array<{ path: string; base64: string }> };
+      w.uploads = [];
+      window.fetch = async (input, init) => {
+        const url = new URL(input instanceof Request ? input.url : String(input), location.href);
+        if (!url.pathname.includes("/storage/v1/object/product-images/")) return /^https?:/.test(url.protocol) && url.origin !== location.origin ? new Response("[]", { status: 200 }) : real(input, init);
+        const body = init?.body;
+        const file = body instanceof FormData ? [...body.values()].find((v): v is File => v instanceof File)! : (body as Blob);
+        const bytes = new Uint8Array(await file.arrayBuffer());
+        let text = "";
+        for (let i = 0; i < bytes.length; i += 32768) text += String.fromCharCode(...bytes.subarray(i, i + 32768));
+        w.uploads.push({ path: url.pathname, base64: btoa(text) });
+        return new Response(JSON.stringify({ Key: "k", path: "p" }), { status: 200, headers: { "content-type": "application/json" } });
+      };
+    });
+    const uploads = async () => (await page.evaluate(() => (window as unknown as { uploads: Array<{ path: string; base64: string }> }).uploads))
+      .map((u) => ({ path: u.path, body: Buffer.from(u.base64, "base64") }));
     const input = page.locator('input[type="file"][accept="image/*"]').first(); // the page's first file field takes the price CSV
 
     await input.setInputFiles("public/products/echobox-riff.png"); // 1683 × 939, the radio fills 1171 × 764 of it
-    await page.waitForTimeout(8000);
-    if (!uploads.length) {
-      const probe = await page.evaluate(async () => {
-        const out: string[] = []; const t0 = performance.now(); const say = (x: string) => out.push(`${Math.round(performance.now() - t0)} ${x}`);
-        try {
-          const file = document.querySelector<HTMLInputElement>('input[type="file"][accept="image/*"]')!.files?.[0]; say(`input holds ${file ? `${file.name} ${file.type} ${file.size}` : "nothing"}`);
-          const blob = await (await fetch("/products/echobox-riff.png")).blob(); say(`blob ${blob.type} ${blob.size}`);
-          await new Promise((res) => { const r = new FileReader(); r.onload = () => { say("FileReader ok"); res(0); }; r.onerror = () => { say(`FileReader ${r.error}`); res(0); }; r.readAsArrayBuffer(blob); });
-          const img = new Image(); const ok = await new Promise((res) => { img.onload = () => res("loaded"); img.onerror = () => res("img error"); img.src = URL.createObjectURL(blob); }); say(`${ok} ${img.naturalWidth}x${img.naturalHeight}`);
-          const c = document.createElement("canvas"); c.width = 1183; c.height = 776; const x = c.getContext("2d")!; x.drawImage(img, 0, 0); x.getImageData(0, 0, 800, 446); say("getImageData ok");
-          const b = await new Promise<Blob | null>((res) => c.toBlob(res, "image/png")); say(`toBlob ${b?.type} ${b?.size}`);
-        } catch (e) { say(`threw ${e}`); }
-        return out;
-      });
-      throw new Error("NO UPLOAD\n" + [...seen, ...probe, "PAGE: " + (await page.locator("body").innerText()).replace(/\s+/g, " ").slice(0, 1500)].join("\n"));
-    }
-    await expect.poll(() => uploads.length, { timeout: T(20_000) }).toBe(1);
-    expect(uploads[0].path).toMatch(/\.png$/);
-    const png = uploads[0].body.subarray(uploads[0].body.indexOf(Buffer.from([0x89, 0x50, 0x4e, 0x47])));
+    await expect.poll(async () => (await uploads()).length, { timeout: T(20_000) }).toBe(1);
+    const [cutOut] = await uploads();
+    expect(cutOut.path).toMatch(/\.png$/);
+    const png = cutOut.body;
     expect(png.readUInt32BE(16)).toBeGreaterThan(1165);
     expect(png.readUInt32BE(16)).toBeLessThan(1185);
     expect(png.readUInt32BE(20)).toBeLessThan(780);
@@ -304,14 +305,16 @@ test.describe("manager · product photos", () => {
       c.drawImage(bitmap, 0, 0);
       return [[0, 0], [bitmap.width - 1, 0]].map(([x, y]) => c.getImageData(x, y, 1, 1).data[3]);
     }, png.toString("base64")).catch(() => null);
+    console.log("BLOB-PROBE corners:", corners);
     if (corners) expect(Math.max(...corners)).toBeLessThan(25); // the CSP may refuse the data: address: the size above still proves the trim
     expect(png[25], "colour type 6 = RGB + alpha").toBe(6);
 
     await expect(input).toBeEnabled({ timeout: T(10_000) });
     await input.setInputFiles({ name: "shelf.jpg", mimeType: "image/jpeg", buffer: fs.readFileSync("docs/design/vitrine/approved.jpg") });
-    await expect.poll(() => uploads.length, { timeout: T(20_000) }).toBe(2);
-    expect(uploads[1].path).toMatch(/\.jpg$/);
-    expect(uploads[1].body.includes(Buffer.from([0xff, 0xd8, 0xff]))).toBe(true);
+    await expect.poll(async () => (await uploads()).length, { timeout: T(20_000) }).toBe(2);
+    const photo = (await uploads())[1];
+    expect(photo.path).toMatch(/\.jpg$/);
+    expect(photo.body.subarray(0, 3)).toEqual(Buffer.from([0xff, 0xd8, 0xff]));
   });
 });
 

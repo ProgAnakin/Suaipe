@@ -39,7 +39,7 @@ import { claimIdentityFor, type ClaimIdentity } from "@/lib/claimIdentity";
 import { endStaffSession } from "@/lib/staffSession";
 import { enqueueClaim } from "@/lib/claimOutbox";
 import { trackFunnel } from "@/lib/funnel";
-import { NewLookContext, usesNewLook } from "@/lib/kioskLook";
+import { NewLookContext, adoptLookFromUrl, usesNewLook } from "@/lib/kioskLook";
 import type { Shown } from "@/lib/productPhoto";
 import { emailItems, isRealLink, matchReasons, offeredDiscount } from "@/lib/offer";
 import { submitClaim } from "@/lib/submitClaim";
@@ -157,7 +157,7 @@ const Index = () => {
   const isOnline = useOnlineStatus();
   const [showKioskLock, setShowKioskLock] = useState(isKioskLocked);
   const [screen, setScreen] = useState<Screen>("splash");
-  const [newLook, setNewLook] = useState(() => usesNewLook(getStoredStoreId()));
+  const [newLook, setNewLook] = useState(() => { adoptLookFromUrl(); return usesNewLook(getStoredStoreId()); });
   const [user, setUser] = useState<UserInfo>({ nome: "", cognome: "", email: "", consentGivenAt: "" });
   const [matchedProduct, setMatchedProduct] = useState<Product | null>(null);
   const [matchPercent, setMatchPercent] = useState(0);

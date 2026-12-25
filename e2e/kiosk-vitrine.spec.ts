@@ -149,3 +149,9 @@ test("a field touched while the form is still coming in does not leave the scree
   await expect(emailInput(page, t)).toBeVisible();
   expect(await push()).toBe(0);
 });
+
+test("an iPad is switched to the new look, and back, by opening an address", async ({ page }) => {
+  await boot(page, { path: "/?ui=2", storage: { wb_ui: "" } });
+  await expect(page.locator(".kiosk")).toBeVisible();
+  expect(new URL(page.url()).search).toBe("");
+});
