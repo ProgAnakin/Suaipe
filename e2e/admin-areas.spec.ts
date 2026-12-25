@@ -262,14 +262,8 @@ test.describe("manager · product photos", () => {
   // the pictures ARE re-encoded by a real browser here: the unit tests can only stub the canvas
   test("a cut-out stays transparent and is trimmed; a photo with a background stays a JPEG", async ({ page }) => {
     await openManager(page, new MockBackend());
-    const opensBlobs = () => page.evaluate(async () => { // TEMP
-      const blob = await (await fetch("/products/echobox-riff.png")).blob();
-      return new Promise((res) => { const img = new Image(); img.onload = () => res("opens"); img.onerror = () => res("does NOT open"); img.src = URL.createObjectURL(blob); });
-    });
-    console.log("BLOB-PROBE intercepted:", await opensBlobs());
     // Playwright's WebKit cannot open a blob: picture while requests are intercepted (Safari can): from here on the page answers itself
     await page.context().unrouteAll({ behavior: "ignoreErrors" });
-    console.log("BLOB-PROBE free:", await opensBlobs());
     await page.evaluate(() => {
       const real = window.fetch;
       const w = window as unknown as { uploads: Array<{ path: string; base64: string }> };
@@ -305,7 +299,6 @@ test.describe("manager · product photos", () => {
       c.drawImage(bitmap, 0, 0);
       return [[0, 0], [bitmap.width - 1, 0]].map(([x, y]) => c.getImageData(x, y, 1, 1).data[3]);
     }, png.toString("base64")).catch(() => null);
-    console.log("BLOB-PROBE corners:", corners);
     if (corners) expect(Math.max(...corners)).toBeLessThan(25); // the CSP may refuse the data: address: the size above still proves the trim
     expect(png[25], "colour type 6 = RGB + alpha").toBe(6);
 
