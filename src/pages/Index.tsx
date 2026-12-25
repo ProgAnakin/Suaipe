@@ -1,12 +1,13 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { AnimatePresence, motion, type TargetAndTransition, type Transition } from "framer-motion";
-import WelcomeScreen, { type UserInfo } from "@/components/WelcomeScreen";
+import WelcomeScreen from "@/components/WelcomeScreen";
+import type { UserInfo } from "@/hooks/useWelcomeForm";
 import QuizScreen from "@/components/QuizScreen";
 import MatchResult from "@/components/MatchResult";
 import SuccessScreen from "@/components/SuccessScreen";
 import AttractScreen from "@/components/AttractScreen";
 import { KioskLockScreen } from "@/components/KioskLockScreen";
-import { getMatchedProduct, type Product } from "@/data/products";
+import { getMatchedProduct, STATIC_TAG_MAP, type Product } from "@/data/products";
 import { supabase } from "@/integrations/supabase/client";
 import { useInactivityReset } from "@/hooks/useInactivityReset";
 import { useWakeLock } from "@/hooks/useWakeLock";
@@ -30,6 +31,7 @@ import { claimIdentityFor, type ClaimIdentity } from "@/lib/claimIdentity";
 import { endStaffSession } from "@/lib/staffSession";
 import { enqueueClaim } from "@/lib/claimOutbox";
 import { trackFunnel } from "@/lib/funnel";
+import { emailItems, isRealLink, matchReasons, offeredDiscount } from "@/lib/offer";
 import { submitClaim } from "@/lib/submitClaim";
 import { deliverWaitingClaims, useClaimOutbox } from "@/hooks/useClaimOutbox";
 import { toAbsoluteAssetUrl } from "@/lib/validators";
@@ -78,7 +80,7 @@ const screenAnim: Record<Screen, { initial: TargetAndTransition; animate: Target
 };
 
 // ── Startup data: catalogue, per-store settings, quiz cards ───────────────────────────
-type SettingsRow = { product_id: string; active: boolean; price_override: string | null; image_url: string | null; video_url: string | null; discount_percent: number | null };
+type SettingsRow = { product_id: string; active: boolean; price_override: string | null; image_url: string | null; video_url: string | null; discount_percent: number | null; faq_q1?: string | null; faq_a1?: string | null; faq_q2?: string | null; faq_a2?: string | null; faq_q3?: string | null; faq_a3?: string | null };
 type CustomRow   = { id: string; name: string; description: string; price: string; rating: number; image_url: string | null; video_url: string | null; tags: string[]; faq: { q: string; a: string }[] };
 type GlobalRow   = { product_id: string; hidden: boolean };
 
@@ -106,7 +108,7 @@ async function fetchStartupSnapshot(storeId: string, previousCards: QuizCard[]):
   const [settingsRes, customRes, globalRes, cardsRes] = await withTimeout(Promise.all([
     supabase
       .from("product_settings")
-      .select("product_id, active, price_override, image_url, video_url, discount_percent")
+      .select("product_id, active, price_override, image_url, video_url, discount_percent, faq_q1, faq_a1, faq_q2, faq_a2, faq_q3, faq_a3")
       .eq("store_id", storeId),
     supabase
       .from("custom_products")
@@ -158,6 +160,8 @@ const Index = () => {
   const [imageOverrides, setImageOverrides] = useState<Record<string, string>>({});
   const [videoOverrides, setVideoOverrides] = useState<Record<string, string>>({});
   const [discountOverrides, setDiscountOverrides] = useState<Record<string, number>>({});
+  /** products whose store settings carry at least one complete question + answer (the e-mail uses those first) */
+  const [storeFaq, setStoreFaq] = useState<Set<string>>(new Set());
   const [allProducts, setAllProducts] = useState<Product[]>([]);
   const [settingsLoadFailed, setSettingsLoadFailed] = useState(false);
   const [settingsLoaded, setSettingsLoaded] = useState(false);
@@ -219,19 +223,24 @@ const Index = () => {
         if (r.price_override)  prices[r.product_id]    = r.price_override;
         if (r.image_url)       images[r.product_id]    = r.image_url;
         if (r.video_url)       videos[r.product_id]    = r.video_url;
-        if (r.discount_percent) discounts[r.product_id] = r.discount_percent;
+        // 0 is a real choice ("no discount"), only an unset one falls back to the default
+        if (r.discount_percent != null) discounts[r.product_id] = r.discount_percent;
       });
       setActiveProductIds(active);
       setPriceOverrides(prices);
       setVideoOverrides(videos);
       setImageOverrides(images);
       setDiscountOverrides(discounts);
+      setStoreFaq(new Set(data
+        .filter((r) => (r.faq_q1?.trim() && r.faq_a1?.trim()) || (r.faq_q2?.trim() && r.faq_a2?.trim()) || (r.faq_q3?.trim() && r.faq_a3?.trim()))
+        .map((r) => r.product_id)));
     } else {
       setActiveProductIds(new Set(merged.map((p) => p.id)));
       setPriceOverrides({});
       setVideoOverrides({});
       setImageOverrides({});
       setDiscountOverrides({});
+      setStoreFaq(new Set());
     }
     if (snap.cardsData.length > 0) {
       // Defensive cap — never expose more than the fixed 8 swipes, even if a
@@ -354,6 +363,24 @@ const Index = () => {
     setScreen("result");
   };
 
+  /** the video the e-mail will show: the store's own, else the product's; the bundled "#" means none */
+  const videoFor = (p: Product): string | null => {
+    const url = videoOverrides[p.id] ?? p.videoUrl;
+    return isRealLink(url) ? url : null;
+  };
+
+  // What this product's e-mail really carries — the result and success screens promise exactly that.
+  const discount = matchedProduct ? offeredDiscount(discountOverrides[matchedProduct.id]) : 0;
+  const itemsText = matchedProduct
+    ? emailItems({
+        discount,
+        video: videoFor(matchedProduct),
+        hasFaq: storeFaq.has(matchedProduct.id) || matchedProduct.faq.some((f) => f.q?.trim() && f.a?.trim()),
+      }).map((item) => t.result.items[item]).join(", ")
+    : "";
+  const reasons = matchedProduct ? matchReasons(matchedProduct.tags, quizAnswers, tagMap ?? STATIC_TAG_MAP) : [];
+  const storeHasDiscount = (activeProductIds ? [...activeProductIds] : []).some((id) => offeredDiscount(discountOverrides[id]) > 0);
+
   // Email is collected on the welcome screen — user.email is already set when
   // handleClaim fires. We just persist the session and advance to success.
   const handleClaim = async () => {
@@ -396,9 +423,8 @@ const Index = () => {
       // fallback assets are root-relative ("/products/x.png") and would never
       // load in an email client; custom products carry absolute Storage URLs.
       product_image: toAbsoluteAssetUrl(matchedProduct.image, SITE_URL),
-      product_video: videoOverrides[matchedProduct.id]
-        ?? (matchedProduct.videoUrl && matchedProduct.videoUrl !== "#" ? matchedProduct.videoUrl : null),
-      discount_percent: discountOverrides[matchedProduct.id] ?? 5,
+      product_video: videoFor(matchedProduct),
+      discount_percent: offeredDiscount(discountOverrides[matchedProduct.id]),
       language: lang,
       // GDPR Art. 7(1) — demonstrable record of consent at the moment
       // the customer ticked the privacy checkbox on the welcome screen.
@@ -487,7 +513,7 @@ const Index = () => {
             initial={{ opacity: 0, y: -32 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -32 }}
-            className="fixed inset-x-0 top-0 z-[60] bg-amber-500 px-4 py-2 text-center text-xs font-semibold text-white shadow-lg"
+            className="fixed inset-x-0 top-0 z-[60] bg-[#001e60] px-4 py-2.5 text-center text-base font-semibold text-white shadow-lg"
           >
             {t.welcome.offlineBanner}
           </motion.div>
@@ -521,16 +547,15 @@ const Index = () => {
               className="mx-6 w-full max-w-sm rounded-2xl border border-border bg-card p-8 text-center shadow-2xl"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="mb-4 text-5xl">⏱️</div>
               <h2 className="mb-2 text-xl font-bold text-foreground">{t.inactivity.title}</h2>
               <p className="mb-6 text-sm text-muted-foreground">{t.inactivity.countdown}</p>
               <div className="mb-6 flex items-center justify-center">
-                <span className="text-6xl font-bold text-rose-500">{inactivitySecondsLeft}</span>
+                <span className="text-6xl font-bold text-foreground">{inactivitySecondsLeft}</span>
                 <span className="ml-2 text-2xl text-muted-foreground">s</span>
               </div>
               <button
                 onClick={handleDismiss}
-                className="mb-3 w-full rounded-xl bg-primary px-6 py-3 font-semibold text-primary-foreground active:opacity-90"
+                className="kiosk-cta mb-3 w-full rounded-xl px-6 py-3 font-semibold text-white active:opacity-90"
               >
                 {t.inactivity.dismiss}
               </button>
@@ -553,22 +578,12 @@ const Index = () => {
           exit={anim.exit}
           transition={anim.transition}
         >
-          {screen === "splash" && <AttractScreen onComplete={handleSplashComplete} />}
+          {screen === "splash" && <AttractScreen onComplete={handleSplashComplete} hasDiscount={storeHasDiscount} />}
           {screen === "welcome" && <WelcomeScreen onStart={handleStart} settingsLoadFailed={settingsLoadFailed} />}
           {screen === "loading_quiz" && (
             <div className="fixed inset-0 flex flex-col items-center justify-center bg-background p-8 text-center">
-              <div className="max-w-xs w-full space-y-8">
-                <motion.div
-                  className="text-7xl"
-                  animate={{ rotate: [0, -14, 14, -10, 10, 0] }}
-                  transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
-                >
-                  🃏
-                </motion.div>
-                <div className="space-y-2">
-                  <p className="text-lg font-bold text-foreground">{t.quiz.loadingCards}</p>
-                  <p className="text-sm text-muted-foreground">{t.quiz.loadingCardsSub}</p>
-                </div>
+              <div className="max-w-md w-full space-y-8">
+                <p className="text-2xl font-bold text-foreground">{t.quiz.loading}</p>
                 <div className="flex justify-center gap-2">
                   {[0, 1, 2].map((i) => (
                     <motion.div
@@ -586,7 +601,9 @@ const Index = () => {
           {screen === "result" && matchedProduct && (
             <MatchResult
               product={matchedProduct}
-              matchPercent={matchPercent}
+              discount={discount}
+              itemsText={itemsText}
+              reasons={reasons}
               userName={user.nome}
               userEmail={user.email}
               onClaim={handleClaim}
@@ -598,8 +615,10 @@ const Index = () => {
           {screen === "success" && matchedProduct && (
             <SuccessScreen
               email={user.email}
-              userName={`${user.nome} ${user.cognome}`}
+              userName={user.nome}
               productName={matchedProduct.name}
+              itemsText={itemsText}
+              hasDiscount={discount > 0}
               queued={claimQueued}
               onRestart={handleRestart}
             />

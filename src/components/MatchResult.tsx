@@ -1,17 +1,19 @@
-import { motion, AnimatePresence, useMotionValue, useTransform, animate } from "framer-motion";
-import { useEffect, useState, useMemo, useRef, useCallback } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { useState } from "react";
 import type { Product } from "@/data/products";
-import { useSound } from "@/hooks/useSound";
-import { useDevicePerformance } from "@/hooks/useDevicePerformance";
+import { useResultActions } from "@/hooks/useResultActions";
 import { useLang } from "@/i18n/LanguageContext";
 import { PinPad } from "@/components/PinPad";
-import { isValidEmail } from "@/lib/validators";
-
-const EMAIL_TAPS  = 5;
+import { kioskPhoto } from "@/lib/productPhoto";
 
 interface MatchResultProps {
   product: Product;
-  matchPercent: number;
+  /** the percent this store gives with the code; 0 = none, and then no code is mentioned */
+  discount: number;
+  /** what the e-mail really carries, already in the visitor's language */
+  itemsText: string;
+  /** the product's topics the visitor said yes to */
+  reasons: string[];
   userName: string;
   userEmail: string;
   onClaim: () => void;
@@ -20,230 +22,18 @@ interface MatchResultProps {
   claimError?: boolean;
 }
 
-// Brand confetti palette: oranges, blues, amber, white. All indexes map to
-// the --confetti-N variables in index.css.
-const BRAND_CONFETTI_INDEXES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]; // orange range + navy blues + amber + white
-
-function readCssConfettiColors(): string[] {
-  const style = getComputedStyle(document.documentElement);
-  return BRAND_CONFETTI_INDEXES.map((i) => {
-    const raw = style.getPropertyValue(`--confetti-${i}`).trim();
-    return raw ? `hsl(${raw})` : "#888";
-  });
-}
-
-// ── Firework burst — particles explode outward from a fixed point ────────────────────
-interface BurstCfg { bx: number; by: number; startDelay: number; cycle: number; count: number; }
-
-// 12 positions with fast overlapping cycles — multiple bursts visible at once
-const BURST_POSITIONS: BurstCfg[] = [
-  { bx: 14, by: 16, startDelay: 0.0, cycle: 2.8, count: 26 },
-  { bx: 86, by: 14, startDelay: 0.7, cycle: 3.0, count: 26 },
-  { bx: 50, by: 6,  startDelay: 1.4, cycle: 2.9, count: 28 },
-  { bx: 18, by: 78, startDelay: 2.1, cycle: 2.7, count: 24 },
-  { bx: 82, by: 76, startDelay: 1.0, cycle: 2.8, count: 24 },
-  { bx: 50, by: 92, startDelay: 0.3, cycle: 3.0, count: 26 },
-  { bx: 28, by: 44, startDelay: 2.4, cycle: 2.9, count: 22 },
-  { bx: 72, by: 42, startDelay: 1.7, cycle: 2.7, count: 22 },
-  { bx: 8,  by: 55, startDelay: 3.1, cycle: 3.1, count: 20 },
-  { bx: 92, by: 52, startDelay: 2.7, cycle: 2.8, count: 20 },
-  { bx: 36, by: 22, startDelay: 3.5, cycle: 3.0, count: 22 },
-  { bx: 65, by: 68, startDelay: 1.3, cycle: 2.9, count: 22 },
-];
-
-// Stable per-particle pseudo-random (no Math.random at render time)
-function rnd(seed: number, salt: number): number {
-  const x = Math.sin((seed + salt) * 9301 + 49297) * 233280;
-  return x - Math.floor(x); // 0–1
-}
-
-const FireworkBurst = ({ bx, by, startDelay, cycle, count, colors }: BurstCfg & { colors: string[] }) => (
-  <div className="pointer-events-none absolute" style={{ left: `${bx}%`, top: `${by}%` }}>
-    {Array.from({ length: count }, (_, i) => {
-      const s = i * 7 + Math.floor(bx) * 13 + Math.floor(by) * 3;
-
-      // Angle: evenly distributed + random jitter ±18°
-      const angle = (i / count) * Math.PI * 2 + (rnd(s, 1) - 0.5) * 0.63;
-      // Distance: 38–130 px
-      const dist  = 38 + rnd(s, 2) * 92;
-      const tx    = Math.cos(angle) * dist;
-      const ty    = Math.sin(angle) * dist;
-      // Gravity tail drift varies per particle
-      const gravity = 18 + rnd(s, 3) * 55;
-
-      // Shape selection
-      const sr      = rnd(s, 4);
-      const isCircle = sr < 0.15;
-      const isTail   = sr < 0.30 && !isCircle; // long thin streak
-      const isSquare = sr < 0.48 && !isCircle && !isTail;
-      // else: ribbon
-
-      const w = isCircle ? 5 + rnd(s, 5) * 5
-              : isTail   ? 2 + rnd(s, 5) * 2
-              : isSquare ? 5 + rnd(s, 5) * 4
-              :            3 + rnd(s, 5) * 3;
-      const h = isCircle ? w
-              : isTail   ? 14 + rnd(s, 6) * 14 // 14–28 px streak
-              : isSquare ? w
-              :            w * (2.5 + rnd(s, 6) * 2.2); // ribbon 2.5×–4.7×
-
-      const color    = colors[Math.floor(rnd(s, 7) * colors.length)];
-      const dur      = 0.85 + rnd(s, 8) * 0.65; // 0.85–1.5 s
-      const rotSpeed = (rnd(s, 9) > 0.5 ? 1 : -1) * (200 + rnd(s, 10) * 480);
-      const br       = isCircle ? "50%" : isSquare ? "3px" : "2px";
-      const sideWind = (rnd(s, 11) - 0.5) * 28; // random lateral drift at end
-
-      return (
-        <motion.div key={i}
-          className="absolute"
-          style={{
-            width: w, height: h,
-            marginLeft: -w / 2, marginTop: -h / 2,
-            backgroundColor: color,
-            borderRadius: br,
-            willChange: "transform, opacity",
-          }}
-          animate={{
-            x:       [0, tx * 0.3, tx, tx + sideWind],
-            y:       [0, ty * 0.3, ty, ty + gravity],
-            opacity: [0, 1, 0.88, 0],
-            scale:   [0, 1.5, 1, 0.15],
-            rotate:  [0, rotSpeed * 0.4, rotSpeed],
-          }}
-          transition={{
-            duration: dur,
-            delay: startDelay + i * 0.022,
-            repeat: Infinity,
-            repeatDelay: cycle,
-            ease: [0.1, 0.55, 0.6, 1],
-            times: [0, 0.18, 0.72, 1],
-          }}
-        />
-      );
-    })}
-  </div>
-);
-
 const MatchResult = ({
-  product, matchPercent, userName, userEmail,
+  product, discount, itemsText, reasons, userName, userEmail,
   onClaim, onChangeEmail, claiming = false, claimError = false,
 }: MatchResultProps) => {
   const { t } = useLang();
-  const [displayPercent, setDisplayPercent] = useState(0);
   const [imgError, setImgError] = useState(false);
-  const [isScanning, setIsScanning] = useState(true);
-  const [localClaimError, setLocalClaimError] = useState<null | "invalid_email">(null);
-  const { play } = useSound();
-  const tier = useDevicePerformance();
+  const {
+    claim, invalidEmail, onEmailTap, correcting, closeCorrection, saveEmail,
+    pinVerified, onPinValid, newEmail, setNewEmail, newEmailInvalid,
+  } = useResultActions({ userEmail, claiming, onClaim, onChangeEmail });
 
-  // Pre-flight validation: catch problems client-side BEFORE calling onClaim so
-  // the user gets specific, actionable feedback (vs. the generic backend error).
-  const handleClaim = useCallback(() => {
-    if (claiming) return;
-    if (!isValidEmail(userEmail)) { setLocalClaimError("invalid_email"); return; }
-    setLocalClaimError(null);
-    onClaim();
-  }, [claiming, userEmail, onClaim]);
-
-  // ── Change-email state ────────────────────────────────────────────────────────────────────────────
-  const emailTapCount = useRef(0);
-  const emailTapTimer = useRef<ReturnType<typeof setTimeout>>();
-  const [showChangeModal, setShowChangeModal] = useState(false);
-  const [pinVerified, setPinVerified]         = useState(false);
-  const [newEmail, setNewEmail]               = useState("");
-  const [newEmailTouched, setNewEmailTouched] = useState(false);
-
-  const confettiColors = useMemo(() => readCssConfettiColors(), []);
-
-  const ringMotionValue = useMotionValue(0);
-  const circumference   = 2 * Math.PI * 56;
-  const strokeDashoffset = useTransform(ringMotionValue, [0, 100], [circumference, 0]);
-
-  useEffect(() => {
-    let frame: number;
-    let cancelled = false;
-    const timeout = setTimeout(() => {
-      if (cancelled) return;
-      const slotDuration = 900;
-      const slotStart = performance.now();
-      const runSlot = (now: number) => {
-        if (cancelled) return;
-        const elapsed  = now - slotStart;
-        if (elapsed < slotDuration) {
-          const progress = elapsed / slotDuration;
-          const speed    = progress > 0.7 ? 1 - ((progress - 0.7) / 0.3) * 0.85 : 1;
-          if (Math.random() < speed) setDisplayPercent(Math.floor(Math.random() * 99) + 1);
-          frame = requestAnimationFrame(runSlot);
-        } else {
-          setIsScanning(false);
-          play("match");
-          animate(ringMotionValue, matchPercent, { duration: 1.8, ease: [0.16, 1, 0.3, 1] });
-          const countStart    = performance.now();
-          const countDuration = 1800;
-          const runCount = (now2: number) => {
-            if (cancelled) return;
-            const progress = Math.min((now2 - countStart) / countDuration, 1);
-            const eased    = 1 - Math.pow(1 - progress, 3);
-            setDisplayPercent(Math.round(eased * matchPercent));
-            if (progress < 1) frame = requestAnimationFrame(runCount);
-          };
-          frame = requestAnimationFrame(runCount);
-        }
-      };
-      frame = requestAnimationFrame(runSlot);
-    }, 900);
-    return () => { cancelled = true; cancelAnimationFrame(frame); clearTimeout(timeout); };
-  // play and ringMotionValue are stable refs (useCallback / useMotionValue) — safe to omit.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [matchPercent]);
-
-  const starCount = Math.floor(product.rating);
-
-  // Match-tier palette — mapped onto the Suaipe gradient family
-  // (mint success → cyan accent → electric-blue primary → muted indigo).
-  // No warm tones: the post-rebrand identity stays cool end-to-end.
-  const ringColor = matchPercent >= 90 ? "#5eead4"   // mint (success)
-    : matchPercent >= 80 ? "#22d3ee"                  // cyan (accent)
-    : matchPercent >= 65 ? "#3b82f6"                  // electric blue (primary)
-    : "#6366f1";                                       // indigo (muted match)
-
-  const badgeBg = matchPercent >= 90 ? "bg-teal-400 text-slate-900"
-    : matchPercent >= 80 ? "bg-cyan-400 text-slate-900"
-    : matchPercent >= 65 ? "bg-blue-500"
-    : "bg-indigo-500";
-
-  // ── Email-tap handler ────────────────────────────────────────────────────────────────────────────
-  const handleEmailTap = useCallback(() => {
-    emailTapCount.current += 1;
-    clearTimeout(emailTapTimer.current);
-    if (emailTapCount.current >= EMAIL_TAPS) {
-      emailTapCount.current = 0;
-      setPinVerified(false);
-      setNewEmail("");
-      setNewEmailTouched(false);
-      setShowChangeModal(true);
-    } else {
-      emailTapTimer.current = setTimeout(() => { emailTapCount.current = 0; }, 2000);
-    }
-  }, []);
-
-  // ── Save new email ──────────────────────────────────────────────────────────────────────────────────
-  const handleSaveEmail = useCallback(() => {
-    setNewEmailTouched(true);
-    if (!isValidEmail(newEmail)) return;
-    onChangeEmail(newEmail.trim().toLowerCase());
-    setShowChangeModal(false);
-    setPinVerified(false);
-    setNewEmail("");
-    setNewEmailTouched(false);
-  }, [newEmail, onChangeEmail]);
-
-  const closeModal = useCallback(() => {
-    setShowChangeModal(false);
-    setPinVerified(false);
-    setNewEmail("");
-    setNewEmailTouched(false);
-  }, []);
+  const cta = discount > 0 ? t.result.cta : t.result.ctaNoDiscount;
 
   return (
     // The page itself never scrolls on the kiosk, so this screen scrolls INSIDE itself: on a short
@@ -260,54 +50,6 @@ const MatchResult = ({
             "radial-gradient(ellipse 120% 90% at 50% 30%, hsl(230, 55%, 22%) 0%, hsl(230, 60%, 12%) 60%, hsl(230, 65%, 8%) 100%)",
         }}
       >
-        {/* Match-reactive glow — colour shifts with match quality */}
-        <motion.div
-          className="absolute"
-          style={{
-            left: "50%", top: "42%",
-            width: "max(700px, 88vw)", height: "max(700px, 88vw)",
-            marginLeft: "max(-350px, -44vw)", marginTop: "max(-350px, -44vw)",
-            background: `radial-gradient(circle closest-side, ${ringColor}38 0%, ${ringColor}0d 45%, transparent 70%)`,
-            willChange: "transform, opacity",
-          }}
-          animate={{ scale: [1, 1.08, 1], opacity: [0.7, 1, 0.7] }}
-          transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
-        />
-
-        {/* Brand orange accent — top left */}
-        <div
-          className="absolute"
-          style={{
-            left: "-8%", top: "-10%",
-            width: "max(500px, 52vw)", height: "max(500px, 52vw)",
-            background: "radial-gradient(circle closest-side, hsla(217, 91%, 55%, 0.13) 0%, transparent 70%)",
-          }}
-        />
-
-        {/* Subtle star field — orange + white, sparser than quiz (fireworks take the stage) */}
-        {Array.from({ length: 22 }, (_, i) => ({
-          left:  `${(i * 61 + 7) % 95}%`,
-          top:   `${(i * 43 + 5) % 93}%`,
-          size:  0.9 + (i % 3) * 0.6,
-          delay: (i * 0.37) % 8,
-          dur:   2.8 + (i % 5) * 0.8,
-          tint:  i % 3 === 0 ? "hsla(217, 91%, 70%, 0.9)" : "hsla(0, 0%, 100%, 0.85)",
-        })).map((s, i) => (
-          <motion.div
-            key={i}
-            className="absolute rounded-full"
-            style={{
-              left: s.left, top: s.top,
-              width: s.size, height: s.size,
-              background: s.tint,
-              boxShadow: `0 0 ${s.size * 3}px ${s.tint}`,
-              willChange: "opacity, transform",
-            }}
-            animate={{ opacity: [0.1, 0.8, 0.1], scale: [0.6, 1.2, 0.6] }}
-            transition={{ duration: s.dur, delay: s.delay, repeat: Infinity, ease: "easeInOut" }}
-          />
-        ))}
-
         {/* Edge vignette */}
         <div
           className="absolute inset-0"
@@ -327,22 +69,13 @@ const MatchResult = ({
         </svg>
       </div>
 
-      {/* Firework bursts — staggered so only 1–2 are visible at any moment */}
-      {tier !== "low" && (
-        <div className="pointer-events-none absolute inset-0">
-          {BURST_POSITIONS.slice(0, tier === "high" ? 12 : 7).map((cfg) => (
-            <FireworkBurst key={`${cfg.bx}-${cfg.by}`} {...cfg} colors={confettiColors} />
-          ))}
-        </div>
-      )}
-
       {/* ── Change-email modal ────────────────────────────────────────────────────────────────────────── */}
       <AnimatePresence>
-        {showChangeModal && (
+        {correcting && (
           <motion.div
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm"
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            onClick={closeModal}
+            onClick={closeCorrection}
           >
             <motion.div
               className="mx-6 w-full max-w-xs rounded-2xl border border-border bg-card p-6 shadow-2xl"
@@ -358,10 +91,10 @@ const MatchResult = ({
                     {t.changeEmail.pinPrompt}
                   </p>
 
-                  <PinPad onValid={() => setPinVerified(true)} />
+                  <PinPad onValid={onPinValid} />
 
                   <button
-                    onClick={closeModal}
+                    onClick={closeCorrection}
                     className="mt-4 w-full text-center text-xs text-muted-foreground/60 active:opacity-70"
                   >
                     {t.changeEmail.cancel}
@@ -379,27 +112,27 @@ const MatchResult = ({
                     type="email"
                     value={newEmail}
                     onChange={(e) => setNewEmail(e.target.value)}
-                    onKeyDown={(e) => e.key === "Enter" && handleSaveEmail()}
+                    onKeyDown={(e) => e.key === "Enter" && saveEmail()}
                     placeholder={t.changeEmail.newEmailPlaceholder}
                     autoFocus
                     className={`w-full rounded-xl border bg-background px-4 py-3 text-center text-sm text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:ring-2 focus:ring-primary ${
-                      newEmailTouched && !isValidEmail(newEmail)
+                      newEmailInvalid
                         ? "border-destructive focus:ring-destructive"
                         : "border-border"
                     }`}
                   />
-                  {newEmailTouched && !isValidEmail(newEmail) && (
+                  {newEmailInvalid && (
                     <p className="mt-1 text-center text-xs text-destructive">{t.changeEmail.emailInvalid}</p>
                   )}
 
                   <button
-                    onClick={handleSaveEmail}
+                    onClick={saveEmail}
                     className="mt-4 w-full rounded-xl bg-primary px-4 py-3 text-sm font-bold text-primary-foreground active:scale-95 active:opacity-90"
                   >
                     {t.changeEmail.save}
                   </button>
                   <button
-                    onClick={closeModal}
+                    onClick={closeCorrection}
                     className="mt-2 w-full text-center text-xs text-muted-foreground/60 active:opacity-70"
                   >
                     {t.changeEmail.cancel}
@@ -424,63 +157,7 @@ const MatchResult = ({
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.2, duration: 0.4 }}
         >
-          <p className="text-base text-muted-foreground">{t.result.gadgetIntro(userName)}</p>
-        </motion.div>
-
-        {/* Circular ring */}
-        <motion.div
-          className="relative flex items-center justify-center"
-          initial={{ scale: 0 }}
-          animate={{ scale: 1 }}
-          transition={{ type: "spring", delay: 0.2, stiffness: 180, damping: 22 }}
-        >
-          {!isScanning && (
-            <motion.div
-              className="absolute h-[168px] w-[168px] rounded-full short:h-[124px] short:w-[124px]"
-              style={{ background: `radial-gradient(circle, ${ringColor}22 0%, transparent 70%)` }}
-              animate={{ scale: [1, 1.08, 1], opacity: [0.6, 0.2, 0.6] }}
-              transition={{ duration: 2.5, repeat: Infinity, ease: "easeInOut" }}
-            />
-          )}
-          <svg viewBox="0 0 120 120" className="h-40 w-40 short:h-[118px] short:w-[118px]" style={{ overflow: "visible" }}>
-            <circle cx="60" cy="60" r="56" fill="none" stroke="hsl(var(--muted))" strokeWidth="7" opacity="0.25" />
-            <motion.circle
-              cx="60" cy="60" r="56" fill="none"
-              stroke={ringColor} strokeWidth="7" strokeLinecap="round"
-              strokeDasharray={circumference}
-              strokeDashoffset={strokeDashoffset}
-              transform="rotate(-90 60 60)"
-              style={{ filter: `drop-shadow(0 0 8px ${ringColor}60)` }}
-            />
-            {!isScanning && (
-              <motion.circle cx="60" cy="60" r="56" fill="none"
-                stroke={ringColor} strokeWidth="2"
-                // An explicit starting value: without it framer-motion renders the first
-                // frame with r="undefined" and the browser logs an SVG attribute error.
-                initial={{ r: 56, opacity: 0.2 }}
-                animate={{ r: [56, 59, 56], opacity: [0.2, 0, 0.2] }}
-                transition={{ duration: 2.5, repeat: Infinity, ease: "easeInOut" }}
-              />
-            )}
-          </svg>
-          <div className="absolute flex flex-col items-center">
-            <span className={`text-5xl short:text-4xl font-bold tabular-nums leading-none ${isScanning ? "text-muted-foreground" : "text-gradient"}`}>
-              {displayPercent}%
-            </span>
-            <span className="mt-1 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
-              {isScanning ? t.result.scanning : t.result.match}
-            </span>
-          </div>
-        </motion.div>
-
-        {/* Headline */}
-        <motion.div
-          className="text-center"
-          initial={{ opacity: 0, scale: 0.8 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ delay: 0.35, duration: 0.4, ease: "easeOut" }}
-        >
-          <h2 className="text-2xl font-bold tracking-wide text-foreground">{t.result.perfectMatch}</h2>
+          <h2 className="text-3xl font-bold leading-tight text-foreground">{t.result.forYou(userName)}</h2>
         </motion.div>
 
         {/* Product card */}
@@ -490,77 +167,34 @@ const MatchResult = ({
           animate={{ y: 0, opacity: 1 }}
           transition={{ delay: 0.45, duration: 0.5, ease: "easeOut" }}
         >
-          <div className="relative flex h-52 items-center justify-center bg-secondary/50 overflow-hidden short:h-36">
+          <div className="relative flex h-80 items-center justify-center overflow-hidden bg-white short:h-52">
             {product.image && !imgError ? (
               <img
-                src={product.image}
+                src={kioskPhoto(product.image)}
                 alt={product.name}
-                className="h-full w-full object-cover"
+                className="h-full w-full object-contain p-3"
                 onError={() => setImgError(true)}
               />
             ) : (
-              <div className="flex flex-col items-center gap-2 text-muted-foreground">
-                <span className="text-6xl">📦</span>
-                <span className="text-xs font-medium">{t.result.productImageAlt}</span>
-              </div>
-            )}
-            {!isScanning && (
-              <motion.div
-                className={`absolute right-3 top-3 rounded-full px-3 py-1 text-xs font-bold text-white shadow-lg ${badgeBg}`}
-                initial={{ scale: 0 }} animate={{ scale: 1 }}
-                transition={{ type: "spring", stiffness: 280, damping: 18 }}
-              >
-                {displayPercent}% {t.result.match}
-              </motion.div>
+              <span className="text-base font-medium text-slate-600">{t.result.productImageAlt}</span>
             )}
           </div>
 
           <div className="p-5">
-            <h3 className="text-xl font-bold leading-snug text-foreground">{product.name}</h3>
-            <p className="mt-1 text-sm text-muted-foreground line-clamp-2">{product.description}</p>
-            <div className="mt-3 flex items-center justify-between">
-              <span className="text-2xl font-bold text-gradient">{product.price}</span>
-              <span className="flex items-center gap-0.5">
-                {Array.from({ length: 5 }, (_, i) => (
-                  <svg key={i} width="14" height="14" viewBox="0 0 24 24"
-                    fill={i < starCount ? "#22d3ee" : "none"}
-                    stroke={i < starCount ? "#22d3ee" : "hsl(var(--muted-foreground))"}
-                    strokeWidth="1.5">
-                    <polygon points="12,2 15.09,8.26 22,9.27 17,14.14 18.18,21.02 12,17.77 5.82,21.02 7,14.14 2,9.27 8.91,8.26" />
-                  </svg>
-                ))}
-                <span className="ml-1 text-xs text-muted-foreground">{product.rating}</span>
-              </span>
+            <h3 className="text-2xl font-bold leading-snug text-foreground">{product.name}</h3>
+            <p className="mt-1 text-base text-muted-foreground line-clamp-3 short:line-clamp-2">{product.description}</p>
+            <p className="mt-2 text-base text-foreground">
+              {reasons.length > 0 ? (
+                <>{t.result.because} <strong>{reasons.map((tag) => t.categories[tag] ?? tag).join(", ")}</strong></>
+              ) : t.result.noneMatched}
+            </p>
+            <div className="mt-3 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+              <span className="text-3xl font-bold text-foreground">{product.price}</span>
+              {discount > 0 && (
+                <span className="text-lg text-foreground"><strong>−{discount}%</strong> {t.result.withCode}</span>
+              )}
             </div>
           </div>
-        </motion.div>
-
-        {/* Benefits strip */}
-        <motion.div
-          className="flex w-full gap-2"
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.6, duration: 0.4 }}
-        >
-          {[
-            { icon: "🎥", label: t.result.video },
-            { icon: "📖", label: t.result.manual },
-            { icon: "💰", label: t.result.discount },
-          ].map((item, i) => (
-            <div
-              key={i}
-              className={`flex flex-1 flex-col items-center gap-1 rounded-2xl border p-3 ${
-                i === 2
-                  ? "border-primary/60 bg-primary/10 ring-1 ring-primary/30"
-                  : "border-border bg-card/80"
-              }`}
-            >
-              <span className="text-xl">{item.icon}</span>
-              <span className={`text-[10px] font-semibold ${i === 2 ? "text-primary" : "text-muted-foreground"}`}>
-                {item.label}
-              </span>
-            </div>
-          ))}
         </motion.div>
 
         {/* ── Email reminder (5-tap secret) ───────────────────────────────────────────────────── */}
@@ -569,7 +203,7 @@ const MatchResult = ({
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.7, duration: 0.4 }}
-          onClick={handleEmailTap}
+          onClick={onEmailTap}
         >
           <div
             className="w-full cursor-default select-none rounded-2xl px-4 py-3.5 relative overflow-hidden"
@@ -596,11 +230,10 @@ const MatchResult = ({
 
               {/* Text */}
               <div className="flex-1 min-w-0">
-                <p className="text-[10px] font-medium uppercase tracking-widest mb-0.5"
-                  style={{ color: "hsl(var(--primary)/0.7)" }}>
-                  {t.result.sendTo}
+                <p className="mb-0.5 text-base text-muted-foreground">
+                  {t.result.sendsTo(itemsText)}
                 </p>
-                <p className="text-sm font-bold text-foreground truncate">{userEmail}</p>
+                <p className="truncate text-lg font-bold text-foreground">{userEmail}</p>
               </div>
 
               {/* Check badge */}
@@ -614,19 +247,19 @@ const MatchResult = ({
             </div>
           </div>
 
-          <p className="mt-1.5 text-center text-[10px] text-muted-foreground/65 leading-relaxed">
-            {t.changeEmail.emailHint}
+          <p className="mt-2 text-center text-base text-muted-foreground">
+            {t.result.wrongEmail}
           </p>
         </motion.div>
 
         {/* CTA — sticky: always on screen, whatever the screen height */}
         <div className="sticky bottom-0 z-20 -mx-6 w-[calc(100%+3rem)] bg-gradient-to-t from-background via-background/90 to-transparent px-6 pb-2 pt-4">
         <motion.button
-          onClick={handleClaim}
+          onClick={claim}
           disabled={claiming}
           aria-busy={claiming}
-          aria-label={t.result.cta}
-          className="gradient-primary shadow-glow flex w-full items-center justify-center rounded-2xl px-8 py-5 text-xl font-bold text-primary-foreground active:scale-95 disabled:opacity-70 disabled:cursor-not-allowed"
+          aria-label={cta}
+          className="kiosk-cta flex w-full items-center justify-center rounded-2xl px-8 py-5 text-2xl font-bold text-white active:scale-95 disabled:opacity-70 disabled:cursor-not-allowed"
           whileTap={{ scale: claiming ? 1 : 0.97 }}
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
@@ -638,32 +271,24 @@ const MatchResult = ({
               aria-hidden="true"
             />
           ) : (
-            t.result.cta
+            cta
           )}
         </motion.button>
         </div>
 
         {/* Claim error feedback — local validation OR backend error */}
         <AnimatePresence>
-          {(claimError || localClaimError) && (
+          {(claimError || invalidEmail) && (
             <motion.p
-              className="text-center text-xs font-medium text-destructive"
+              className="text-center text-base font-medium text-red-400"
               initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
             >
-              {localClaimError === "invalid_email" ? t.changeEmail.emailInvalid
+              {invalidEmail ? t.changeEmail.emailInvalid
               : t.changeEmail.connectionError}
             </motion.p>
           )}
         </AnimatePresence>
 
-        <motion.p
-          className="text-center text-xs text-muted-foreground"
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 0.6 }}
-          transition={{ delay: 0.9 }}
-        >
-          {t.result.emailSubtitle}
-        </motion.p>
       </motion.div>
     </div>
   );

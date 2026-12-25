@@ -7,6 +7,10 @@ interface SuccessScreenProps {
   email: string;
   userName: string;
   productName: string;
+  /** what the e-mail really carries, already in the visitor's language */
+  itemsText: string;
+  /** false = the e-mail carries no code: the step about the till is not shown */
+  hasDiscount: boolean;
   /** kept on this device, not delivered yet: the e-mail leaves when the connection is back */
   queued?: boolean;
   onRestart: () => void;
@@ -156,7 +160,7 @@ const EnvelopeIcon = () => (
 );
 
 // ── Main component ───────────────────────────────────────────────────────────────────────────
-const SuccessScreen = ({ email, userName, productName, queued = false, onRestart }: SuccessScreenProps) => {
+const SuccessScreen = ({ email, userName, productName, itemsText, hasDiscount, queued = false, onRestart }: SuccessScreenProps) => {
   const checkScale = useMotionValue(0);
   const checkOpacity = useTransform(checkScale, [0, 1], [0, 1]);
   const { play } = useSound();
@@ -173,12 +177,7 @@ const SuccessScreen = ({ email, userName, productName, queued = false, onRestart
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const benefits = [
-    { icon: "🎦", title: t.success.benefits.video.title,    desc: t.success.benefits.video.desc,    highlight: false },
-    { icon: "📖", title: t.success.benefits.manual.title,   desc: t.success.benefits.manual.desc,   highlight: false },
-    { icon: "❓", title: t.success.benefits.faq.title,      desc: t.success.benefits.faq.desc,      highlight: false },
-    { icon: "🏷️", title: t.success.benefits.discount.title, desc: t.success.benefits.discount.desc, highlight: true  },
-  ];
+  const steps = [t.success.stepAsk, ...(hasDiscount ? [t.success.stepCode] : [])];
 
   return (
     // Scrolls inside itself when the screen is short (an iPad mini in landscape): the page is locked
@@ -229,10 +228,10 @@ const SuccessScreen = ({ email, userName, productName, queued = false, onRestart
           transition={{ type: "spring", stiffness: 200, damping: 18, delay: 0.55 }}
         >
           <h2 className="text-3xl font-bold text-foreground leading-tight">
-            {userName ? t.success.title(userName) : t.success.titleNoName}
+            {queued ? t.success.queuedTitle(userName) : t.success.title(userName)}
           </h2>
           <motion.p
-            className="mt-1 text-lg font-semibold text-gradient"
+            className="mt-1 text-xl font-semibold text-foreground"
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.7 }}
@@ -240,7 +239,7 @@ const SuccessScreen = ({ email, userName, productName, queued = false, onRestart
             {productName}
           </motion.p>
           <motion.p
-            className="mt-1.5 text-sm text-muted-foreground"
+            className="mt-1.5 text-lg text-muted-foreground"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ delay: 0.85 }}
@@ -257,40 +256,25 @@ const SuccessScreen = ({ email, userName, productName, queued = false, onRestart
           animate={{ opacity: 1, scale: 1 }}
           transition={{ type: "spring", stiffness: 180, damping: 18, delay: 0.75 }}
         >
-          <div className="gradient-primary px-4 py-2">
-            <p className="text-center text-xs font-bold uppercase tracking-widest text-primary-foreground">
-              {t.success.recipient}
-            </p>
-          </div>
-          <div className="px-4 py-3">
-            <p className="text-center font-mono text-sm text-foreground">{email}</p>
-          </div>
+          <p className="break-all px-4 py-4 text-center text-xl font-bold text-foreground">{email}</p>
         </motion.div>
 
-        {/* ── Benefits ── */}
-        <div className="grid w-full grid-cols-2 gap-3">
-          {benefits.map((item, i) => (
-            <motion.div key={i}
-              className={`flex flex-col items-center gap-1.5 rounded-2xl border p-4 backdrop-blur-sm ${
-                item.highlight
-                  ? "border-primary/60 bg-primary/12 ring-2 ring-primary/25"
-                  : "border-border/60 bg-card/50"
-              }`}
-              initial={{ opacity: 0, y: 16, scale: 0.88 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              transition={{ type: "spring", stiffness: 200, damping: 20, delay: 0.95 + i * 0.08 }}
-            >
-              <span className="text-2xl">{item.icon}</span>
-              <span className={`text-center text-xs font-bold leading-tight ${item.highlight ? "text-primary" : "text-foreground"}`}>
-                {item.title}
-              </span>
-              <span className="text-center text-[10px] leading-snug text-muted-foreground">{item.desc}</span>
-            </motion.div>
-          ))}
-        </div>
+        {/* ── What to do next: the visitor is still in the store ── */}
+        <motion.div className="w-full space-y-3 rounded-2xl border border-border bg-card p-5"
+          initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.95 }}>
+          <ol className="space-y-3">
+            {steps.map((step, i) => (
+              <li key={step} className="flex items-start gap-3 text-lg leading-snug text-foreground">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-base font-bold text-[#001e60]">{i + 1}</span>
+                {step}
+              </li>
+            ))}
+          </ol>
+          <p className="text-base text-muted-foreground">{t.success.inEmail}: {itemsText}</p>
+        </motion.div>
 
         {/* ── Spam note ── */}
-        <motion.p className="text-center text-xs text-muted-foreground"
+        <motion.p className="text-center text-base text-muted-foreground"
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.35 }}>
           {queued ? t.success.queuedNote : t.success.spamNote}
         </motion.p>
@@ -299,7 +283,7 @@ const SuccessScreen = ({ email, userName, productName, queued = false, onRestart
         <div className="sticky bottom-0 z-20 -mx-6 w-[calc(100%+3rem)] bg-gradient-to-t from-background via-background/90 to-transparent px-6 pb-2 pt-4">
         <motion.button
           onClick={onRestart}
-          className="gradient-primary shadow-glow w-full rounded-2xl px-8 py-4 text-lg font-bold text-primary-foreground active:scale-95"
+          className="kiosk-cta w-full rounded-2xl px-8 py-5 text-2xl font-bold text-white active:scale-95"
           whileHover={{ scale: 1.03 }}
           whileTap={{ scale: 0.97 }}
           initial={{ opacity: 0, y: 20 }}

@@ -110,9 +110,26 @@ async function assertSafeRaster(file: File): Promise<void> {
 
 // ── decode → resize → re-encode ───────────────────────────────────────────────────────────────────────────
 
-async function rasterize(file: File, maxPx: number, outType: "image/jpeg" | "image/png", quality?: number): Promise<File> {
+/** Which part of the picture to keep, as what, and how big — decided once it is decoded. */
+interface Plan { type: "image/jpeg" | "image/png"; maxPx: number; quality?: number; crop?: { x: number; y: number; w: number; h: number } }
+
+function drawn(img: HTMLImageElement, crop: { x: number; y: number; w: number; h: number }, bound: number, type: Plan["type"]) {
+  const scale = Math.min(1, bound / Math.max(crop.w, crop.h));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(crop.w * scale));
+  canvas.height = Math.max(1, Math.round(crop.h * scale));
+  const context = canvas.getContext("2d");
+  if (!context) return null;
+  if (type === "image/jpeg") { // a JPEG has no transparency: without this, see-through areas come out BLACK
+    context.fillStyle = "#ffffff";
+    context.fillRect?.(0, 0, canvas.width, canvas.height);
+  }
+  context.drawImage(img, crop.x, crop.y, crop.w, crop.h, 0, 0, canvas.width, canvas.height);
+  return canvas;
+}
+
+async function rasterize(file: File, choose: (img: HTMLImageElement, width: number, height: number) => Plan): Promise<File> {
   await assertSafeRaster(file);
-  const bound = Math.max(1, Math.round(maxPx));
   return new Promise<File>((resolve, reject) => {
     const img = new Image();
     const url = URL.createObjectURL(file);
@@ -133,18 +150,24 @@ async function rasterize(file: File, maxPx: number, outType: "image/jpeg" | "ima
         const width = img.naturalWidth || img.width;
         const height = img.naturalHeight || img.height;
         checkSize(width, height); // what the browser really decoded, not only what the header claimed
-        const scale = Math.min(1, bound / Math.max(width, height));
-        const canvas = document.createElement("canvas");
-        canvas.width = Math.max(1, Math.round(width * scale));
-        canvas.height = Math.max(1, Math.round(height * scale));
-        const context = canvas.getContext("2d");
-        if (!context) { done(null); return; }
-        context.drawImage(img, 0, 0, canvas.width, canvas.height);
-        canvas.toBlob((blob) => {
-          if (!blob || blob.type !== outType || blob.size > MAX_IMAGE_BYTES) { done(null); return; }
-          const base = file.name.replace(/\.[^.]*$/, "").replace(/[^\w.-]+/g, "_").replace(/^\.+/, "").slice(0, 80) || "upload";
-          done(new File([blob], `${base}.${outType === "image/png" ? "png" : "jpg"}`, { type: outType }));
-        }, outType, quality);
+        const plan = choose(img, width, height);
+        const crop = plan.crop ?? { x: 0, y: 0, w: width, h: height };
+        const encode = (bound: number) => {
+          const canvas = drawn(img, crop, Math.max(1, Math.round(bound)), plan.type);
+          if (!canvas) { done(null); return; }
+          canvas.toBlob((blob) => {
+            if (!blob || blob.type !== plan.type) { done(null); return; }
+            if (blob.size > MAX_IMAGE_BYTES) {
+              // a detailed cut-out can outgrow the limit as a PNG: smaller is better than refused
+              if (plan.type === "image/png" && bound > 800) encode(bound * 0.7);
+              else done(null);
+              return;
+            }
+            const base = file.name.replace(/\.[^.]*$/, "").replace(/[^\w.-]+/g, "_").replace(/^\.+/, "").slice(0, 80) || "upload";
+            done(new File([blob], `${base}.${plan.type === "image/png" ? "png" : "jpg"}`, { type: plan.type }));
+          }, plan.type, plan.quality);
+        };
+        encode(Math.min(plan.maxPx, Math.max(crop.w, crop.h)));
       } catch (e) {
         done(null, e instanceof ImageRejectedError ? e.message : undefined);
       }
@@ -154,12 +177,62 @@ async function rasterize(file: File, maxPx: number, outType: "image/jpeg" | "ima
   });
 }
 
-/** Shared by the catalogue forms: a JPEG no larger than `maxPx` on its longest side. Rejects, never falls back to the original. */
-export const resizeImage = (file: File, maxPx = 1024, quality = 0.8) => rasterize(file, maxPx, "image/jpeg", quality);
+/** A JPEG no larger than `maxPx` on its longest side. Rejects, never falls back to the original. */
+export const resizeImage = (file: File, maxPx = 1024, quality = 0.8) => rasterize(file, () => ({ type: "image/jpeg", maxPx, quality }));
 
 /**
  * A PNG that PRESERVES transparency — used for quiz card images, which sit on the dark card like an emoji
  * cutout (a JPEG would fill the transparent areas with black). Keeps the aspect ratio, capped at `maxPx` on the
  * longest side. Rejects, never falls back to the original.
  */
-export const resizeImagePng = (file: File, maxPx = 600) => rasterize(file, maxPx, "image/png");
+export const resizeImagePng = (file: File, maxPx = 600) => rasterize(file, () => ({ type: "image/png", maxPx }));
+
+/** Pixels fainter than this count as empty: retouched photos carry an invisible haze up to the edges. */
+const VISIBLE_ALPHA = 24;
+
+/**
+ * Where the object is in a cut-out picture: null = not a cut-out (nothing worth calling transparent), "empty" = nothing
+ * visible at all. `rgba` is `width × height` pixels, four bytes each.
+ */
+export function visibleBox(rgba: Uint8ClampedArray, width: number, height: number): { x: number; y: number; w: number; h: number } | "empty" | null {
+  let x0 = width, y0 = height, x1 = -1, y1 = -1, clear = 0;
+  for (let y = 0, i = 3; y < height; y++) {
+    for (let x = 0; x < width; x++, i += 4) {
+      if (rgba[i] <= VISIBLE_ALPHA) { clear++; continue; }
+      if (x < x0) x0 = x;
+      if (x > x1) x1 = x;
+      if (y < y0) y0 = y;
+      if (y > y1) y1 = y;
+    }
+  }
+  if (x1 < 0) return "empty";
+  return clear * 100 < width * height ? null : { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+}
+
+const PRODUCT_MAX_PX = 1600;
+const PROBE_PX = 800;
+
+/**
+ * A product photo for the kiosk. A cut-out stays a cut-out: trimmed to the object and saved as a transparent PNG — it used to
+ * become a JPEG on a black rectangle. A photo with a background is a JPEG. **The file type tells the kiosk which one it is.**
+ */
+export const prepareProductImage = (file: File) => rasterize(file, (img, width, height) => {
+  const opaque: Plan = { type: "image/jpeg", maxPx: PRODUCT_MAX_PX, quality: 0.85 };
+  if (file.type === "image/jpeg") return opaque;
+  const probe = drawn(img, { x: 0, y: 0, w: width, h: height }, PROBE_PX, "image/png");
+  const pixels = probe?.getContext("2d")?.getImageData(0, 0, probe.width, probe.height);
+  if (!probe || !pixels) throw new ImageRejectedError("The image could not be converted — choose a valid, smaller picture.");
+  const box = visibleBox(pixels.data, probe.width, probe.height);
+  if (box === "empty") throw new ImageRejectedError("This picture is completely transparent — choose another one.");
+  if (!box) return opaque;
+  // back to the full-size picture, with one probe pixel of margin so that no edge is shaved
+  const k = width / probe.width;
+  const x = Math.max(0, Math.floor((box.x - 1) * k)), y = Math.max(0, Math.floor((box.y - 1) * k));
+  return {
+    type: "image/png", maxPx: PRODUCT_MAX_PX,
+    crop: { x, y, w: Math.min(width - x, Math.ceil((box.w + 2) * k)), h: Math.min(height - y, Math.ceil((box.h + 2) * k)) },
+  };
+});
+
+/** A replaced photo keeps its address: the version makes the iPads fetch the new one instead of showing the one they kept. */
+export const freshUrl = (url: string, now = Date.now()) => `${url}?v=${now}`;

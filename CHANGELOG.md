@@ -35,6 +35,15 @@ database before reading the warning in [`docs/deployment.md`](docs/deployment.md
 4. Check the secrets listed in [`docs/deployment.md`](docs/deployment.md) (`WEBHOOK_SECRET` is required;
    `STAFF_PIN` should have six digits or more).
 
+### Changed — the kiosk only promises what it delivers
+- The result screen no longer shows a match percentage, stars, "VIP", a manual or a video that does not exist: it says why (the topics the visitor said yes to)
+  and lists exactly what the e-mail will carry for that product in that store (`src/lib/offer.ts`). A store discount of 0 % is respected instead of
+  becoming the default 5 %. Texts rewritten in the five languages; the unsubscribe link that never existed is no longer promised.
+- The question card shares the height with the answer buttons: on an iPad mini in landscape it used to cover half of both.
+- **Product photos keep their transparent background.** Uploads were saved as JPEG, which turned it black; a cut-out is now stored as a trimmed PNG,
+  and the ten bundled photos have trimmed copies for the kiosk. The e-mail shows the whole product instead of cropping it
+  (needs `supabase functions deploy on-session-created`).
+
 ### Security
 - **Staff-PIN guesses can no longer slip past the limit by arriving together.** The database counted the failures before writing its own: of 80
   guesses fired at the same instant on a test server, up to 79 were evaluated with a limit of 20. They now queue (`20261226000001`).

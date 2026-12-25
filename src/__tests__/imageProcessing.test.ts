@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { resizeImage, resizeImagePng, readImageSize, ImageRejectedError, MAX_IMAGE_BYTES } from "@/lib/imageProcessing";
+import { freshUrl, prepareProductImage, resizeImage, resizeImagePng, readImageSize, visibleBox, ImageRejectedError, MAX_IMAGE_BYTES } from "@/lib/imageProcessing";
+import { isCutOut, kioskPhoto } from "@/lib/productPhoto";
 
 // The staff upload forms re-encode every picture in the browser. The helper is FAIL-CLOSED: a file that is
 // not what it claims to be, is too big, cannot be decoded or re-encoded is rejected — it used to fall back to
@@ -249,5 +250,78 @@ describe("resizeImage / resizeImagePng", () => {
     await expect(resizeImage(makeFile(webpExtended(300, 200), "a.webp", "image/webp"))).resolves.toBeInstanceOf(File);
     await expect(resizeImage(makeFile(webpLossy(300, 200), "b.webp", "image/webp"))).resolves.toBeInstanceOf(File);
     await expect(resizeImage(makeFile(webpLossless(300, 200), "c.webp", "image/webp"))).resolves.toBeInstanceOf(File);
+  });
+
+  // ── product photos: a cut-out stays a cut-out ─────────────────────────────────────────────────────────────────────
+  /** 2000×1000 decoded, an 800×400 probe in which only x 200–399, y 100–299 is visible (or everything / nothing) */
+  const stubPixels = (visible: "box" | "all" | "none") => {
+    const drawImage = vi.fn();
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
+      drawImage, fillRect: vi.fn(),
+      getImageData: (_x: number, _y: number, w: number, h: number) => {
+        const data = new Uint8ClampedArray(w * h * 4);
+        for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+          const on = visible === "all" || (visible === "box" && x >= 200 && x < 400 && y >= 100 && y < 300);
+          data[(y * w + x) * 4 + 3] = on ? 255 : 12; // 12: the haze retouched photos carry
+        }
+        return { data };
+      },
+    } as unknown as CanvasRenderingContext2D);
+    return drawImage;
+  };
+
+  it("a transparent picture becomes a PNG trimmed to the object, cut from the full-size original", async () => {
+    toBlobResult = new Blob(["x"], { type: "image/png" });
+    const drawImage = stubPixels("box");
+    const out = await prepareProductImage(makeFile());
+    expect([out.type, out.name]).toEqual(["image/png", "photo.png"]);
+    // the box × 2.5, one probe pixel of margin around it
+    expect(drawImage.mock.lastCall?.slice(1, 5)).toEqual([497, 247, 505, 505]);
+  });
+
+  it("a PNG with nothing transparent, and any JPEG, become a JPEG", async () => {
+    stubPixels("all");
+    expect((await prepareProductImage(makeFile())).type).toBe("image/jpeg");
+    expect((await prepareProductImage(makeFile(jpeg(2000, 1000), "p.jpg", "image/jpeg"))).name).toBe("p.jpg");
+  });
+
+  it("REJECTS a picture with nothing visible in it", async () => {
+    stubPixels("none");
+    await expect(prepareProductImage(makeFile())).rejects.toThrow(/completely transparent/i);
+  });
+
+  it("a cut-out too heavy as a PNG is made smaller instead of refused", async () => {
+    stubPixels("box");
+    const sizes: number[] = [];
+    vi.spyOn(HTMLCanvasElement.prototype, "toBlob").mockImplementation(function (this: HTMLCanvasElement, cb: BlobCallback) {
+      sizes.push(this.width);
+      cb(new Blob([new Uint8Array(sizes.length < 2 ? MAX_IMAGE_BYTES + 1 : 10)], { type: "image/png" }));
+    });
+    MockImage.w = 4000; MockImage.h = 4000; // the box covers 2000 px or so: the first try is 1600 px at most
+    await expect(prepareProductImage(makeFile(png(4000, 4000)))).resolves.toBeInstanceOf(File);
+    expect(sizes).toHaveLength(2);
+    expect(sizes[1]).toBeLessThan(sizes[0]);
+  });
+});
+
+describe("visibleBox", () => {
+  it("tells a cut-out from a photo with a few see-through pixels", () => {
+    const rgba = new Uint8ClampedArray(20 * 20 * 4).fill(255);
+    rgba[3] = 0;
+    expect(visibleBox(rgba, 20, 20)).toBeNull(); // 1 of 400
+    for (let i = 3; i < 20 * 4; i += 4) rgba[i] = 0; // the whole first row
+    expect(visibleBox(rgba, 20, 20)).toEqual({ x: 0, y: 1, w: 20, h: 19 });
+  });
+});
+
+describe("product photos on the kiosk", () => {
+  it("bundled photos use their trimmed copy, uploaded ones their own address", () => {
+    expect(kioskPhoto("/products/brevia-gopress.png")).toBe("/products/cut/brevia-gopress.webp");
+    const uploaded = "https://x.supabase.co/storage/v1/object/public/product-images/milano/a.png?v=1";
+    expect(kioskPhoto(uploaded)).toBe(uploaded);
+  });
+  it("the file type says whether it is a cut-out, whatever the version suffix", () => {
+    expect(isCutOut(freshUrl("https://x.example/a.png", 7))).toBe(true);
+    expect(isCutOut(freshUrl("https://x.example/a.jpg", 7))).toBe(false);
   });
 });

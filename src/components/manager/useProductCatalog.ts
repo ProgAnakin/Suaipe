@@ -3,7 +3,7 @@ import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { type Product } from "@/data/products";
 import { getStoreById } from "@/data/stores";
-import { resizeImage } from "@/lib/imageProcessing";
+import { freshUrl, prepareProductImage } from "@/lib/imageProcessing";
 import { isValidPrice, isValidVideoUrl } from "./managerDashboardUtils";
 import type {
   SettingsMap, PriceMap, ImageMap, VideoMap, DiscountMap, FaqMap, UpdatedAtMap,
@@ -224,17 +224,17 @@ export const useProductCatalog = (storeId: string) => {
     setUploadingImageId(productId);
     let file: File;
     try {
-      file = await resizeImage(rawFile);
+      file = await prepareProductImage(rawFile);
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "The image could not be processed.");
       setUploadingImageId(null);
       return;
     }
-    const path = `${storeId}/${productId}.jpg`;
+    const path = `${storeId}/${productId}.${file.type === "image/png" ? "png" : "jpg"}`;
 
     const { error: uploadError } = await supabase.storage
       .from("product-images")
-      .upload(path, file, { upsert: true, contentType: "image/jpeg" });
+      .upload(path, file, { upsert: true, contentType: file.type });
 
     if (uploadError) {
       toast.error("Image upload error: " + uploadError.message);
@@ -245,7 +245,7 @@ export const useProductCatalog = (storeId: string) => {
     const { data: urlData } = supabase.storage
       .from("product-images")
       .getPublicUrl(path);
-    const imageUrl = urlData.publicUrl;
+    const imageUrl = freshUrl(urlData.publicUrl);
 
     await supabase.from("product_settings").upsert({
       product_id: productId,

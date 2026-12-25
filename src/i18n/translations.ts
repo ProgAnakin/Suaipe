@@ -4,10 +4,8 @@ export interface T {
   splash: {
     headline: string;
     sub: string;
-    step1: string;
-    step2: string;
-    step3: string;
-    step4: string;
+    /** what the visitor gets at the end; hidden when no product of the store has a discount */
+    code: string;
     tap: string;
     chooseLang: string;
   };
@@ -30,17 +28,15 @@ export interface T {
     noStoreHint: string;
     catalogOffline: string;
     offlineBanner: string;
-    privacy: string;
-    noSpam: string;
+    emailUse: string;
     consentLabel: string;
     consentRead: string;
     consentRequired: string;
   };
   quiz: {
     questionOf: (current: number, total: number) => string;
-    chooseDestiny: string;
-    loadingCards: string;
-    loadingCardsSub: string;
+    hint: string;
+    loading: string;
   };
   tutorial: {
     header: string;
@@ -53,18 +49,19 @@ export interface T {
     no: string;
   };
   result: {
-    gadgetIntro: (name: string) => string;
-    scanning: string;
-    match: string;
-    perfectMatch: string;
-    video: string;
-    manual: string;
-    discount: string;
+    forYou: (name: string) => string;
+    /** follows the discount: "−10% …" */
+    withCode: string;
+    /** followed by the topics the visitor said yes to and the product is about */
+    because: string;
+    noneMatched: string;
+    /** `items` is what the e-mail REALLY carries for this product (see lib/offer.ts); the address follows */
+    sendsTo: (items: string) => string;
+    items: { code: string; video: string; faq: string; product: string };
+    wrongEmail: string;
     cta: string;
-    emailSubtitle: string;
+    ctaNoDiscount: string;
     productImageAlt: string;
-    sendTo: string;
-    changeEmail: string;
   };
   changeEmail: {
     accessTitle: string;
@@ -78,37 +75,27 @@ export interface T {
     emailInvalid: string;
     save: string;
     cancel: string;
-    emailHint: string;
     connectionError: string;
   };
   categories: Record<string, string>;
   success: {
     title: (name: string) => string;
-    titleNoName: string;
     productOnWay: string;
     /** the lead is saved but there is no connection: the e-mail follows */
+    queuedTitle: (name: string) => string;
     queuedOnWay: string;
     queuedNote: string;
-    recipient: string;
+    stepAsk: string;
+    stepCode: string;
+    inEmail: string;
     spamNote: string;
     restart: string;
-    benefits: {
-      video: { title: string; desc: string };
-      manual: { title: string; desc: string };
-      faq: { title: string; desc: string };
-      discount: { title: string; desc: string };
-    };
   };
   inactivity: {
     title: string;
     countdown: string;
     dismiss: string;
     restart: string;
-  };
-  attract: {
-    swipes: string;
-    minutes: string;
-    perfect: string;
   };
   // Staff-facing surfaces (admin overlay, kiosk lock screen, error boundary).
   // English-first because non-Italian stores need readable copy too.
@@ -168,17 +155,14 @@ export const translations: Record<Lang, T> = {
   // ── ITALIANO ──────────────────────────────────────────────────────────────
   it: {
     splash: {
-      headline: "Trova il tuo gadget tech ideale",
-      sub: "in soli 8 swipe",
-      step1: "Il prodotto perfetto per te",
-      step2: "L'idea regalo ideale",
-      step3: "Il gadget che stavi cercando",
-      step4: "Il tuo match tech personale",
+      headline: "Quale gadget fa per te?",
+      sub: "8 domande, sì o no. Due minuti.",
+      code: "Alla fine, un codice sconto via email",
       tap: "Tocca per iniziare",
       chooseLang: "Scegli la lingua",
     },
     welcome: {
-      tagline: "Trova il tuo gadget perfetto! 🎯",
+      tagline: "A chi mandiamo il codice?",
       firstName: "Nome",
       lastName: "Cognome",
       emailPlaceholder: "La tua email",
@@ -188,44 +172,40 @@ export const translations: Record<Lang, T> = {
       emailSuggestion: "Forse intendevi",
       emailKeep: "È giusta così? Premi di nuovo il pulsante.",
       cooldownError: (h) => `Hai già partecipato di recente. Riprova tra ${h} ore.`,
-      cta: "🚀 INIZIA IL GIOCO!",
-      subtitle: "Rispondi a 8 domande veloci e scopri il tuo match perfetto",
+      cta: "Inizia le domande",
+      subtitle: "Prima i tuoi dati, poi 8 domande veloci.",
       noStore: "Sede non configurata",
       noStoreHint: "Chiedi a un collaboratore di selezionare la sede prima di iniziare.",
-      catalogOffline: "⚠ Catalogo offline — verifica connessione",
-      offlineBanner: "⚠ Connessione assente — continua pure: l'email partirà appena torna",
-      privacy: "Dati protetti · Conformità GDPR",
-      noSpam: "Niente spam. Puoi cancellarti in qualsiasi momento.",
+      catalogOffline: "Catalogo offline: verifica la connessione",
+      offlineBanner: "Connessione assente. Continua pure: l'email parte appena torna.",
+      emailUse: "Usiamo l'email per mandarti risultato e codice sconto.",
       consentLabel: "Accetto l'informativa sulla privacy",
       consentRead: "Leggi",
       consentRequired: "Devi accettare l'informativa per continuare",
     },
     quiz: {
       questionOf: (c, t) => `Domanda ${c} di ${t}`,
-      chooseDestiny: "SCEGLI IL TUO DESTINO",
-      loadingCards: "Stiamo mischiando le carte…",
-      loadingCardsSub: "Preparati a rispondere a qualche domanda!",
+      hint: "Tocca una risposta o fai scorrere la carta",
+      loading: "Un momento, prepariamo le domande",
     },
     tutorial: {
       header: "Come funziona?",
       no: "← Swipe per NO",
       yes: "Swipe per SÌ →",
-      ready: "Sono pronto!",
+      ready: "Sono pronto",
     },
     swipe: { yes: "SÌ", no: "NO" },
     result: {
-      gadgetIntro: (n) => `${n ? n + "," : ""} il tuo gadget ideale è...`,
-      scanning: "analisi...",
-      match: "match",
-      perfectMatch: "🎉 MATCH PERFETTO!",
-      video: "Video 30s",
-      manual: "Manuale",
-      discount: "Sconto VIP",
-      cta: "🎁 Voglio riceverlo!",
-      emailSubtitle: "Ricevi video, manuale, FAQ e sconto esclusivo via email",
+      forYou: (n) => (n ? `${n}, questo è per te.` : "Questo è per te."),
+      withCode: "con il codice, per 24 ore",
+      because: "Perché hai detto sì a",
+      noneMatched: "Nessun sì in comune: ecco un prodotto da scoprire in negozio.",
+      sendsTo: (items) => `Nella tua email: ${items}. Arriva a`,
+      items: { code: "codice sconto", video: "video", faq: "FAQ", product: "scheda prodotto" },
+      wrongEmail: "Email sbagliata? Chiedi a un consulente.",
+      cta: "Mandami il codice sconto",
+      ctaNoDiscount: "Mandami la scheda",
       productImageAlt: "Immagine prodotto",
-      sendTo: "Il match verrà inviato a:",
-      changeEmail: "Cambia email",
     },
     changeEmail: {
       accessTitle: "Accesso consulente",
@@ -239,7 +219,6 @@ export const translations: Record<Lang, T> = {
       emailInvalid: "Email non valida",
       save: "Salva email",
       cancel: "Annulla",
-      emailHint: "Email non corretta? Chiedi a un consulente presente in negozio di modificarla.",
       connectionError: "Errore di connessione — riprova tra qualche secondo.",
     },
     categories: {
@@ -248,31 +227,22 @@ export const translations: Record<Lang, T> = {
       style: "Stile", recovery: "Recupero",
     },
     success: {
-      title: (n) => `Perfetto, ${n}!`,
-      titleNoName: "Complimenti!",
-      productOnWay: "Il tuo pacchetto esclusivo è in arrivo a:",
-      queuedOnWay: "Salvato! Appena torna la connessione, il pacchetto parte per:",
+      title: (n) => (n ? `Fatto, ${n}.` : "Fatto."),
+      productOnWay: "La tua email è in arrivo a",
+      queuedTitle: (n) => (n ? `Salvato, ${n}.` : "Salvato."),
+      queuedOnWay: "Appena torna la connessione, l'email parte per",
       queuedNote: "Nessuna connessione in questo momento: riceverai l'email appena torna.",
-      recipient: "Destinatario",
+      stepAsk: "Chiedi a un consulente di mostrartelo.",
+      stepCode: "Apri l'email e mostra il codice in cassa entro 24 ore.",
+      inEmail: "Nella tua email",
       spamNote: "Non vedi l'email? Controlla anche la cartella spam.",
-      restart: "🔄 Gioca di Nuovo",
-      benefits: {
-        video:    { title: "Video esclusivo",  desc: "Il consulente ti spiega tutto in 30 secondi" },
-        manual:   { title: "Manuale completo", desc: "Guida passo-passo per iniziare subito" },
-        faq:      { title: "FAQ",              desc: "Risposte alle domande più frequenti" },
-        discount: { title: "Sconto speciale",  desc: "Riservato solo a chi ha giocato oggi!" },
-      },
+      restart: "Fine, ricomincia",
     },
     inactivity: {
       title: "Sei ancora lì?",
-      countdown: "Il quiz si azzererà tra",
-      dismiss: "Sono ancora qui! Continua →",
+      countdown: "Il quiz si azzera tra",
+      dismiss: "Continua",
       restart: "Ricomincia dall'inizio",
-    },
-    attract: {
-      swipes: "8 swipe",
-      minutes: "2 min",
-      perfect: "match perfetto ✓",
     },
     admin: {
       storeStep: {
@@ -329,17 +299,14 @@ export const translations: Record<Lang, T> = {
   // ── ENGLISH ───────────────────────────────────────────────────────────────
   en: {
     splash: {
-      headline: "Find your ideal tech gadget",
-      sub: "in just 8 swipes",
-      step1: "The perfect product for you",
-      step2: "The ideal gift idea",
-      step3: "The gadget you were looking for",
-      step4: "Your personal tech match",
+      headline: "Which gadget is right for you?",
+      sub: "8 questions, yes or no. Two minutes.",
+      code: "At the end, a discount code by email",
       tap: "Tap to start",
       chooseLang: "Choose language",
     },
     welcome: {
-      tagline: "Find your perfect gadget! 🎯",
+      tagline: "Where should we send the code?",
       firstName: "First name",
       lastName: "Last name",
       emailPlaceholder: "Your email",
@@ -349,44 +316,40 @@ export const translations: Record<Lang, T> = {
       emailSuggestion: "Did you mean",
       emailKeep: "Correct as it is? Press the button again.",
       cooldownError: (h) => `You've already played recently. Try again in ${h} hours.`,
-      cta: "🚀 START THE GAME!",
-      subtitle: "Answer 8 quick questions and find your perfect match",
+      cta: "Start the questions",
+      subtitle: "Your details first, then 8 quick questions.",
       noStore: "Store not configured",
       noStoreHint: "Please ask a team member to select the store before you start.",
-      catalogOffline: "⚠ Catalog offline — check connection",
-      offlineBanner: "⚠ No connection — carry on: your email leaves as soon as it's back",
-      privacy: "Secure data · GDPR compliant",
-      noSpam: "No spam. Unsubscribe anytime.",
+      catalogOffline: "Catalog offline: check the connection",
+      offlineBanner: "No connection. Carry on: your email leaves as soon as it is back.",
+      emailUse: "We use your email to send your result and discount code.",
       consentLabel: "I accept the privacy notice",
       consentRead: "Read",
       consentRequired: "You must accept the privacy notice to continue",
     },
     quiz: {
       questionOf: (c, t) => `Question ${c} of ${t}`,
-      chooseDestiny: "CHOOSE YOUR DESTINY",
-      loadingCards: "Shuffling the cards…",
-      loadingCardsSub: "Get ready to answer a few questions!",
+      hint: "Tap an answer or swipe the card",
+      loading: "One moment, getting the questions ready",
     },
     tutorial: {
       header: "How does it work?",
       no: "← Swipe for NO",
       yes: "Swipe for YES →",
-      ready: "I'm ready!",
+      ready: "I'm ready",
     },
     swipe: { yes: "YES", no: "NO" },
     result: {
-      gadgetIntro: (n) => `${n ? n + "," : ""} your ideal gadget is...`,
-      scanning: "scanning...",
-      match: "match",
-      perfectMatch: "🎉 PERFECT MATCH!",
-      video: "Video 30s",
-      manual: "Manual",
-      discount: "VIP Discount",
-      cta: "🎁 I want it!",
-      emailSubtitle: "Receive the video, manual, FAQ and exclusive discount by email",
+      forYou: (n) => (n ? `${n}, this one is for you.` : "This one is for you."),
+      withCode: "with the code, for 24 hours",
+      because: "Because you said yes to",
+      noneMatched: "No yes in common: here is something to discover in store.",
+      sendsTo: (items) => `In your email: ${items}. Sent to`,
+      items: { code: "discount code", video: "video", faq: "FAQ", product: "product details" },
+      wrongEmail: "Wrong email? Ask a consultant.",
+      cta: "Send me the discount code",
+      ctaNoDiscount: "Send me the details",
       productImageAlt: "Product image",
-      sendTo: "Your match will be sent to:",
-      changeEmail: "Change email",
     },
     changeEmail: {
       accessTitle: "Consultant access",
@@ -400,7 +363,6 @@ export const translations: Record<Lang, T> = {
       emailInvalid: "Invalid email",
       save: "Save email",
       cancel: "Cancel",
-      emailHint: "Incorrect email? Ask a store consultant to change it.",
       connectionError: "Connection error — please try again in a moment.",
     },
     categories: {
@@ -409,31 +371,22 @@ export const translations: Record<Lang, T> = {
       style: "Style", recovery: "Recovery",
     },
     success: {
-      title: (n) => `Perfect, ${n}!`,
-      titleNoName: "Congratulations!",
-      productOnWay: "Your exclusive package is on its way to:",
-      queuedOnWay: "Saved! As soon as the connection is back, your package leaves for:",
+      title: (n) => (n ? `Done, ${n}.` : "Done."),
+      productOnWay: "Your email is on its way to",
+      queuedTitle: (n) => (n ? `Saved, ${n}.` : "Saved."),
+      queuedOnWay: "As soon as the connection is back, your email leaves for",
       queuedNote: "There is no connection right now: your email will arrive once it is back.",
-      recipient: "Recipient",
+      stepAsk: "Ask a consultant to show it to you.",
+      stepCode: "Open the email and show the code at the till within 24 hours.",
+      inEmail: "In your email",
       spamNote: "Can't find the email? Check your spam folder too.",
-      restart: "🔄 Play Again",
-      benefits: {
-        video:    { title: "Exclusive video",   desc: "Our consultant explains everything in 30 seconds" },
-        manual:   { title: "Full manual",       desc: "Step-by-step guide to get started right away" },
-        faq:      { title: "FAQ",               desc: "Answers to the most common questions" },
-        discount: { title: "Special discount",  desc: "Reserved only for today's players!" },
-      },
+      restart: "Finish and restart",
     },
     inactivity: {
       title: "Still there?",
-      countdown: "The quiz will reset in",
-      dismiss: "I'm still here! Continue →",
+      countdown: "The quiz resets in",
+      dismiss: "Continue",
       restart: "Restart from the beginning",
-    },
-    attract: {
-      swipes: "8 swipes",
-      minutes: "2 min",
-      perfect: "perfect match ✓",
     },
     admin: {
       storeStep: {
@@ -490,17 +443,14 @@ export const translations: Record<Lang, T> = {
   // ── PORTUGUÊS ─────────────────────────────────────────────────────────────
   pt: {
     splash: {
-      headline: "Encontre o seu gadget tech ideal",
-      sub: "em apenas 8 swipes",
-      step1: "O produto perfeito para você",
-      step2: "A ideia de presente ideal",
-      step3: "O gadget que você procurava",
-      step4: "O seu match tech pessoal",
+      headline: "Qual gadget combina com você?",
+      sub: "8 perguntas, sim ou não. Dois minutos.",
+      code: "No fim, um código de desconto por email",
       tap: "Toque para começar",
       chooseLang: "Escolher idioma",
     },
     welcome: {
-      tagline: "Encontre o seu gadget perfeito! 🎯",
+      tagline: "Para quem enviamos o código?",
       firstName: "Nome",
       lastName: "Sobrenome",
       emailPlaceholder: "O seu email",
@@ -510,44 +460,40 @@ export const translations: Record<Lang, T> = {
       emailSuggestion: "Quis dizer",
       emailKeep: "Está certo assim? Toque no botão outra vez.",
       cooldownError: (h) => `Você já participou recentemente. Tente novamente em ${h} horas.`,
-      cta: "🚀 COMEÇAR O JOGO!",
-      subtitle: "Responda a 8 perguntas rápidas e descubra o seu match perfeito",
+      cta: "Começar as perguntas",
+      subtitle: "Primeiro os seus dados, depois 8 perguntas rápidas.",
       noStore: "Loja não configurada",
       noStoreHint: "Peça a um colaborador para selecionar a loja antes de começar.",
-      catalogOffline: "⚠ Catálogo offline — verifique a conexão",
-      offlineBanner: "⚠ Sem conexão — continue: o e-mail sai assim que ela voltar",
-      privacy: "Dados protegidos · Conformidade GDPR",
-      noSpam: "Sem spam. Pode cancelar a qualquer momento.",
+      catalogOffline: "Catálogo offline: verifique a conexão",
+      offlineBanner: "Sem conexão. Pode continuar: o email sai assim que ela voltar.",
+      emailUse: "Usamos o email para enviar o resultado e o código de desconto.",
       consentLabel: "Aceito a política de privacidade",
       consentRead: "Ler",
       consentRequired: "Você precisa aceitar a política de privacidade para continuar",
     },
     quiz: {
       questionOf: (c, t) => `Pergunta ${c} de ${t}`,
-      chooseDestiny: "ESCOLHA O SEU DESTINO",
-      loadingCards: "Estamos embaralhando as cartas…",
-      loadingCardsSub: "Prepare-se para responder algumas perguntinhas!",
+      hint: "Toque numa resposta ou deslize o cartão",
+      loading: "Um momento, preparando as perguntas",
     },
     tutorial: {
       header: "Como funciona?",
       no: "← Swipe para NÃO",
       yes: "Swipe para SIM →",
-      ready: "Estou pronto!",
+      ready: "Estou pronto",
     },
     swipe: { yes: "SIM", no: "NÃO" },
     result: {
-      gadgetIntro: (n) => `${n ? n + "," : ""} o seu gadget ideal é...`,
-      scanning: "analisando...",
-      match: "match",
-      perfectMatch: "🎉 MATCH PERFEITO!",
-      video: "Vídeo 30s",
-      manual: "Manual",
-      discount: "Desconto VIP",
-      cta: "🎁 Quero receber!",
-      emailSubtitle: "Receba o vídeo, manual, FAQ e desconto exclusivo por email",
+      forYou: (n) => (n ? `${n}, este é para você.` : "Este é para você."),
+      withCode: "com o código, por 24 horas",
+      because: "Porque você disse sim a",
+      noneMatched: "Nenhum sim em comum: aqui está um produto para descobrir na loja.",
+      sendsTo: (items) => `No seu email: ${items}. Vai para`,
+      items: { code: "código de desconto", video: "vídeo", faq: "FAQ", product: "ficha do produto" },
+      wrongEmail: "Email errado? Fale com um consultor.",
+      cta: "Quero o código de desconto",
+      ctaNoDiscount: "Quero os detalhes",
       productImageAlt: "Imagem do produto",
-      sendTo: "O match será enviado para:",
-      changeEmail: "Alterar email",
     },
     changeEmail: {
       accessTitle: "Acesso do consultor",
@@ -561,7 +507,6 @@ export const translations: Record<Lang, T> = {
       emailInvalid: "Email inválido",
       save: "Salvar email",
       cancel: "Cancelar",
-      emailHint: "Email incorreto? Peça a um consultor na loja para alterá-lo.",
       connectionError: "Erro de conexão — tente novamente em instantes.",
     },
     categories: {
@@ -570,31 +515,22 @@ export const translations: Record<Lang, T> = {
       style: "Estilo", recovery: "Recuperação",
     },
     success: {
-      title: (n) => `Perfeito, ${n}!`,
-      titleNoName: "Parabéns!",
-      productOnWay: "O seu pacote exclusivo está a caminho de:",
-      queuedOnWay: "Guardado! Assim que a ligação voltar, o pacote segue para:",
-      queuedNote: "Sem ligação neste momento: o email chega assim que ela voltar.",
-      recipient: "Destinatário",
+      title: (n) => (n ? `Pronto, ${n}.` : "Pronto."),
+      productOnWay: "O seu email está a caminho de",
+      queuedTitle: (n) => (n ? `Salvo, ${n}.` : "Salvo."),
+      queuedOnWay: "Assim que a conexão voltar, o email sai para",
+      queuedNote: "Sem conexão neste momento: o email chega assim que ela voltar.",
+      stepAsk: "Peça a um consultor para mostrar o produto.",
+      stepCode: "Abra o email e mostre o código no caixa em até 24 horas.",
+      inEmail: "No seu email",
       spamNote: "Não encontrou o email? Verifique também a pasta de spam.",
-      restart: "🔄 Jogar Novamente",
-      benefits: {
-        video:    { title: "Vídeo exclusivo",  desc: "O consultor explica tudo em 30 segundos" },
-        manual:   { title: "Manual completo",  desc: "Guia passo a passo para começar já" },
-        faq:      { title: "FAQ",              desc: "Respostas às perguntas mais frequentes" },
-        discount: { title: "Desconto especial", desc: "Reservado só para quem jogou hoje!" },
-      },
+      restart: "Terminar e recomeçar",
     },
     inactivity: {
       title: "Ainda está aí?",
-      countdown: "O quiz será reiniciado em",
-      dismiss: "Ainda estou aqui! Continuar →",
+      countdown: "O quiz recomeça em",
+      dismiss: "Continuar",
       restart: "Recomeçar do início",
-    },
-    attract: {
-      swipes: "8 swipes",
-      minutes: "2 min",
-      perfect: "match perfeito ✓",
     },
     admin: {
       storeStep: {
@@ -651,17 +587,14 @@ export const translations: Record<Lang, T> = {
   // ── ESPAÑOL ───────────────────────────────────────────────────────────────
   es: {
     splash: {
-      headline: "Encuentra tu gadget tech ideal",
-      sub: "en solo 8 swipes",
-      step1: "El producto perfecto para ti",
-      step2: "La idea de regalo ideal",
-      step3: "El gadget que buscabas",
-      step4: "Tu match tech personal",
+      headline: "¿Qué gadget va contigo?",
+      sub: "8 preguntas, sí o no. Dos minutos.",
+      code: "Al final, un código de descuento por email",
       tap: "Toca para empezar",
       chooseLang: "Elegir idioma",
     },
     welcome: {
-      tagline: "¡Encuentra tu gadget perfecto! 🎯",
+      tagline: "¿A quién enviamos el código?",
       firstName: "Nombre",
       lastName: "Apellido",
       emailPlaceholder: "Tu email",
@@ -671,44 +604,40 @@ export const translations: Record<Lang, T> = {
       emailSuggestion: "¿Querías decir",
       emailKeep: "¿Está bien así? Pulsa el botón otra vez.",
       cooldownError: (h) => `Ya has participado recientemente. Inténtalo de nuevo en ${h} horas.`,
-      cta: "🚀 ¡EMPEZAR EL JUEGO!",
-      subtitle: "Responde 8 preguntas rápidas y descubre tu match perfecto",
+      cta: "Empezar las preguntas",
+      subtitle: "Primero tus datos, después 8 preguntas rápidas.",
       noStore: "Tienda no configurada",
       noStoreHint: "Pide a un empleado que seleccione la tienda antes de empezar.",
-      catalogOffline: "⚠ Catálogo sin conexión — comprueba la red",
-      offlineBanner: "⚠ Sin conexión — continúa: el email saldrá en cuanto vuelva",
-      privacy: "Datos protegidos · Cumplimiento RGPD",
-      noSpam: "Sin spam. Puedes darte de baja en cualquier momento.",
+      catalogOffline: "Catálogo sin conexión: comprueba la red",
+      offlineBanner: "Sin conexión. Sigue: el email saldrá en cuanto vuelva.",
+      emailUse: "Usamos el email para enviarte el resultado y el código.",
       consentLabel: "Acepto la política de privacidad",
       consentRead: "Leer",
       consentRequired: "Debes aceptar la política de privacidad para continuar",
     },
     quiz: {
       questionOf: (c, t) => `Pregunta ${c} de ${t}`,
-      chooseDestiny: "ELIGE TU DESTINO",
-      loadingCards: "Mezclando las cartas…",
-      loadingCardsSub: "¡Prepárate para responder algunas preguntas!",
+      hint: "Toca una respuesta o desliza la carta",
+      loading: "Un momento, preparamos las preguntas",
     },
     tutorial: {
       header: "¿Cómo funciona?",
       no: "← Swipe para NO",
       yes: "Swipe para SÍ →",
-      ready: "¡Estoy listo!",
+      ready: "Estoy listo",
     },
     swipe: { yes: "SÍ", no: "NO" },
     result: {
-      gadgetIntro: (n) => `${n ? n + "," : ""} tu gadget ideal es...`,
-      scanning: "analizando...",
-      match: "match",
-      perfectMatch: "🎉 ¡MATCH PERFECTO!",
-      video: "Vídeo 30s",
-      manual: "Manual",
-      discount: "Descuento VIP",
-      cta: "🎁 ¡Lo quiero!",
-      emailSubtitle: "Recibe el vídeo, manual, FAQ y descuento exclusivo por email",
+      forYou: (n) => (n ? `${n}, este es para ti.` : "Este es para ti."),
+      withCode: "con el código, durante 24 horas",
+      because: "Porque dijiste sí a",
+      noneMatched: "Ningún sí en común: aquí tienes un producto para descubrir en tienda.",
+      sendsTo: (items) => `En tu email: ${items}. Llega a`,
+      items: { code: "código de descuento", video: "vídeo", faq: "FAQ", product: "ficha del producto" },
+      wrongEmail: "¿Email incorrecto? Pregunta a un asesor.",
+      cta: "Envíame el código",
+      ctaNoDiscount: "Envíame la ficha",
       productImageAlt: "Imagen del producto",
-      sendTo: "El match se enviará a:",
-      changeEmail: "Cambiar email",
     },
     changeEmail: {
       accessTitle: "Acceso del consultor",
@@ -722,7 +651,6 @@ export const translations: Record<Lang, T> = {
       emailInvalid: "Email no válido",
       save: "Guardar email",
       cancel: "Cancelar",
-      emailHint: "¿Email incorrecto? Pide a un consultor en tienda que lo cambie.",
       connectionError: "Error de conexión — vuelve a intentarlo en un momento.",
     },
     categories: {
@@ -731,31 +659,22 @@ export const translations: Record<Lang, T> = {
       style: "Estilo", recovery: "Recuperación",
     },
     success: {
-      title: (n) => `¡Perfecto, ${n}!`,
-      titleNoName: "¡Felicidades!",
-      productOnWay: "Tu paquete exclusivo está en camino a:",
-      queuedOnWay: "¡Guardado! En cuanto vuelva la conexión, el paquete sale hacia:",
+      title: (n) => (n ? `Listo, ${n}.` : "Listo."),
+      productOnWay: "Tu email va en camino a",
+      queuedTitle: (n) => (n ? `Guardado, ${n}.` : "Guardado."),
+      queuedOnWay: "En cuanto vuelva la conexión, el email sale hacia",
       queuedNote: "Ahora mismo no hay conexión: recibirás el email en cuanto vuelva.",
-      recipient: "Destinatario",
+      stepAsk: "Pide a un asesor que te lo enseñe.",
+      stepCode: "Abre el email y muestra el código en caja antes de 24 horas.",
+      inEmail: "En tu email",
       spamNote: "¿No ves el email? Revisa también la carpeta de spam.",
-      restart: "🔄 Jugar de Nuevo",
-      benefits: {
-        video:    { title: "Vídeo exclusivo",    desc: "Nuestro consultor te explica todo en 30 segundos" },
-        manual:   { title: "Manual completo",    desc: "Guía paso a paso para empezar ya" },
-        faq:      { title: "FAQ",                desc: "Respuestas a las preguntas más frecuentes" },
-        discount: { title: "Descuento especial", desc: "¡Solo para quienes han jugado hoy!" },
-      },
+      restart: "Terminar y reiniciar",
     },
     inactivity: {
       title: "¿Sigues ahí?",
-      countdown: "El quiz se reiniciará en",
-      dismiss: "¡Sigo aquí! Continuar →",
+      countdown: "El quiz se reinicia en",
+      dismiss: "Continuar",
       restart: "Volver a empezar desde el inicio",
-    },
-    attract: {
-      swipes: "8 swipes",
-      minutes: "2 min",
-      perfect: "match perfecto ✓",
     },
     admin: {
       storeStep: {
@@ -812,17 +731,14 @@ export const translations: Record<Lang, T> = {
   // ── FRANÇAIS ──────────────────────────────────────────────────────────────
   fr: {
     splash: {
-      headline: "Trouvez votre gadget tech idéal",
-      sub: "en seulement 8 swipes",
-      step1: "Le produit parfait pour vous",
-      step2: "L'idée cadeau idéale",
-      step3: "Le gadget que vous cherchiez",
-      step4: "Votre match tech personnel",
+      headline: "Quel gadget est fait pour vous ?",
+      sub: "8 questions, oui ou non. Deux minutes.",
+      code: "À la fin, un code de réduction par email",
       tap: "Touchez pour commencer",
       chooseLang: "Choisir la langue",
     },
     welcome: {
-      tagline: "Trouvez votre gadget parfait ! 🎯",
+      tagline: "À qui envoyer le code ?",
       firstName: "Prénom",
       lastName: "Nom",
       emailPlaceholder: "Votre email",
@@ -832,44 +748,40 @@ export const translations: Record<Lang, T> = {
       emailSuggestion: "Vouliez-vous dire",
       emailKeep: "Elle est correcte ? Appuyez à nouveau sur le bouton.",
       cooldownError: (h) => `Vous avez déjà participé récemment. Réessayez dans ${h} heures.`,
-      cta: "🚀 COMMENCER LE JEU !",
-      subtitle: "Répondez à 8 questions rapides et découvrez votre match parfait",
+      cta: "Commencer les questions",
+      subtitle: "D'abord vos coordonnées, puis 8 questions rapides.",
       noStore: "Boutique non configurée",
       noStoreHint: "Demandez à un collaborateur de sélectionner la boutique avant de commencer.",
-      catalogOffline: "⚠ Catalogue hors ligne — vérifiez la connexion",
-      offlineBanner: "⚠ Pas de connexion — continuez : l'email partira dès son retour",
-      privacy: "Données protégées · Conformité RGPD",
-      noSpam: "Aucun spam. Désinscription possible à tout moment.",
+      catalogOffline: "Catalogue hors ligne : vérifiez la connexion",
+      offlineBanner: "Pas de connexion. Continuez : l'email partira dès son retour.",
+      emailUse: "Votre email sert à envoyer le résultat et le code.",
       consentLabel: "J'accepte la politique de confidentialité",
       consentRead: "Lire",
       consentRequired: "Vous devez accepter la politique pour continuer",
     },
     quiz: {
       questionOf: (c, t) => `Question ${c} sur ${t}`,
-      chooseDestiny: "CHOISISSEZ VOTRE DESTIN",
-      loadingCards: "On mélange les cartes…",
-      loadingCardsSub: "Préparez-vous à répondre à quelques questions !",
+      hint: "Touchez une réponse ou faites glisser la carte",
+      loading: "Un instant, nous préparons les questions",
     },
     tutorial: {
       header: "Comment ça marche ?",
       no: "← Swipe pour NON",
       yes: "Swipe pour OUI →",
-      ready: "Je suis prêt !",
+      ready: "Je suis prêt",
     },
     swipe: { yes: "OUI", no: "NON" },
     result: {
-      gadgetIntro: (n) => `${n ? n + "," : ""} votre gadget idéal est...`,
-      scanning: "analyse...",
-      match: "match",
-      perfectMatch: "🎉 MATCH PARFAIT !",
-      video: "Vidéo 30s",
-      manual: "Manuel",
-      discount: "Remise VIP",
-      cta: "🎁 Je le veux !",
-      emailSubtitle: "Recevez la vidéo, le manuel, la FAQ et la remise exclusive par email",
+      forYou: (n) => (n ? `${n}, voici pour vous.` : "Voici pour vous."),
+      withCode: "avec le code, pendant 24 h",
+      because: "Car vous avez dit oui à",
+      noneMatched: "Aucun oui en commun : voici un produit à découvrir en boutique.",
+      sendsTo: (items) => `Dans votre email : ${items}. Envoyé à`,
+      items: { code: "code de réduction", video: "vidéo", faq: "FAQ", product: "fiche produit" },
+      wrongEmail: "Email incorrect ? Demandez à un conseiller.",
+      cta: "Envoyez-moi le code",
+      ctaNoDiscount: "Envoyez-moi la fiche",
       productImageAlt: "Image du produit",
-      sendTo: "Le match sera envoyé à :",
-      changeEmail: "Changer l'email",
     },
     changeEmail: {
       accessTitle: "Accès consultant",
@@ -883,7 +795,6 @@ export const translations: Record<Lang, T> = {
       emailInvalid: "Email invalide",
       save: "Enregistrer l'email",
       cancel: "Annuler",
-      emailHint: "Email incorrect ? Demandez à un consultant en magasin de le modifier.",
       connectionError: "Erreur de connexion — réessayez dans un instant.",
     },
     categories: {
@@ -892,31 +803,22 @@ export const translations: Record<Lang, T> = {
       style: "Style", recovery: "Récupération",
     },
     success: {
-      title: (n) => `Parfait, ${n} !`,
-      titleNoName: "Félicitations !",
-      productOnWay: "Votre colis exclusif est en route vers :",
-      queuedOnWay: "Enregistré ! Dès le retour de la connexion, le colis part vers :",
+      title: (n) => (n ? `C'est fait, ${n}.` : "C'est fait."),
+      productOnWay: "Votre email est en route vers",
+      queuedTitle: (n) => (n ? `Enregistré, ${n}.` : "Enregistré."),
+      queuedOnWay: "Dès le retour de la connexion, l'email part vers",
       queuedNote: "Pas de connexion pour le moment : l'email arrivera dès son retour.",
-      recipient: "Destinataire",
+      stepAsk: "Demandez à un conseiller de vous le montrer.",
+      stepCode: "Ouvrez l'email et montrez le code en caisse sous 24 heures.",
+      inEmail: "Dans votre email",
       spamNote: "Vous ne trouvez pas l'email ? Vérifiez aussi le dossier spam.",
-      restart: "🔄 Rejouer",
-      benefits: {
-        video:    { title: "Vidéo exclusive",  desc: "Notre consultant vous explique tout en 30 secondes" },
-        manual:   { title: "Manuel complet",   desc: "Guide étape par étape pour commencer tout de suite" },
-        faq:      { title: "FAQ",              desc: "Réponses aux questions les plus fréquentes" },
-        discount: { title: "Remise spéciale",  desc: "Réservée uniquement aux joueurs d'aujourd'hui !" },
-      },
+      restart: "Terminer, recommencer",
     },
     inactivity: {
       title: "Vous êtes encore là ?",
       countdown: "Le quiz sera réinitialisé dans",
-      dismiss: "Je suis encore là ! Continuer →",
+      dismiss: "Continuer",
       restart: "Recommencer depuis le début",
-    },
-    attract: {
-      swipes: "8 swipes",
-      minutes: "2 min",
-      perfect: "match parfait ✓",
     },
     admin: {
       storeStep: {

@@ -16,7 +16,7 @@ has to do.
 | Gate | Result |
 |---|---|
 | `npm run typecheck` · `npm run lint` | clean (lint: 0 errors, 3 known `react-refresh` warnings) |
-| `npm test` | **379** unit tests, 40 files |
+| `npm test` | **401** unit tests, 41 files |
 | `npm run build` | passes |
 | `npm audit --omit=dev --audit-level=high` | **0** vulnerabilities |
 | Database attack suite (`npm run test:sql`) | **148** attack checks (run three times: second factor off, then on, then on a database that had drifted like the live one) + **65** second-factor checks; 65 migrations; 12 simultaneous deliveries of one event reserve exactly one e-mail applied to an **empty** PostgreSQL first |

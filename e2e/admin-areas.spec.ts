@@ -258,6 +258,42 @@ test.describe("manager · sessions", () => {
   });
 });
 
+test.describe("manager · product photos", () => {
+  // the pictures ARE re-encoded by a real browser here: the unit tests can only stub the canvas
+  test("a cut-out stays transparent and is trimmed; a photo with a background stays a JPEG", async ({ page }) => {
+    const uploads: Array<{ path: string; body: Buffer }> = [];
+    await openManager(page, new MockBackend());
+    await page.route("**/storage/v1/object/product-images/**", (route) => {
+      uploads.push({ path: new URL(route.request().url()).pathname, body: route.request().postDataBuffer()! });
+      return route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ Key: "k", path: "p" }) });
+    });
+    const input = page.locator('input[type="file"][accept="image/*"]').first(); // the page's first file field takes the price CSV
+
+    await input.setInputFiles("public/products/echobox-riff.png"); // 1683 × 939, the radio fills 1171 × 764 of it
+    await expect.poll(() => uploads.length, { timeout: T(20_000) }).toBe(1);
+    expect(uploads[0].path).toMatch(/\.png$/);
+    const png = uploads[0].body.subarray(uploads[0].body.indexOf(Buffer.from([0x89, 0x50, 0x4e, 0x47])));
+    expect(png.readUInt32BE(16)).toBeGreaterThan(1165);
+    expect(png.readUInt32BE(16)).toBeLessThan(1185);
+    expect(png.readUInt32BE(20)).toBeLessThan(780);
+    const corners = await page.evaluate(async (b64) => {
+      const bitmap = await createImageBitmap(await (await fetch(`data:image/png;base64,${b64}`)).blob()).catch(() => null);
+      if (!bitmap) return null;
+      const c = new OffscreenCanvas(bitmap.width, bitmap.height).getContext("2d")!;
+      c.drawImage(bitmap, 0, 0);
+      return [[0, 0], [bitmap.width - 1, 0]].map(([x, y]) => c.getImageData(x, y, 1, 1).data[3]);
+    }, png.toString("base64")).catch(() => null);
+    if (corners) expect(Math.max(...corners)).toBeLessThan(25); // the CSP may refuse the data: address: the size above still proves the trim
+    expect(png[25], "colour type 6 = RGB + alpha").toBe(6);
+
+    await expect(input).toBeEnabled({ timeout: T(10_000) });
+    await input.setInputFiles({ name: "shelf.jpg", mimeType: "image/jpeg", buffer: fs.readFileSync("docs/design/kiosk-v2/referencia.jpg") });
+    await expect.poll(() => uploads.length, { timeout: T(20_000) }).toBe(2);
+    expect(uploads[1].path).toMatch(/\.jpg$/);
+    expect(uploads[1].body.includes(Buffer.from([0xff, 0xd8, 0xff]))).toBe(true);
+  });
+});
+
 test.describe("stats", () => {
   test("totals beyond 1000 sessions, and a funnel that follows the selected store", async ({ page }) => {
     const rows = sampleSessions(N);

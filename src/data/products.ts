@@ -180,7 +180,7 @@ export const products: Product[] = [
 ];
 // Static fallback — used when no dynamic tagMap is supplied (e.g. in unit tests).
 // Must stay in sync with questions.ts categories and the quiz_cards DB seed.
-const STATIC_TAG_MAP: Record<number, string> = {
+export const STATIC_TAG_MAP: Record<number, string> = {
   1: "sport",
   2: "audio",
   3: "productivity",

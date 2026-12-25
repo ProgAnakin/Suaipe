@@ -464,7 +464,7 @@ function buildEmail(record: Record<string, unknown>, code: string, faq: Array<{ 
         ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
              <tr><td style="padding:0 24px;">
                <img src="${productImage}" alt="${productName}" width="552"
-                    style="width:100%;height:230px;object-fit:cover;object-position:center;border-radius:14px;border:1px solid ${C.border};display:block;"/>
+                    style="width:100%;height:230px;object-fit:contain;object-position:center;background:#ffffff;border-radius:14px;border:1px solid ${C.border};display:block;"/>
              </td></tr>
            </table>`
         : `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">

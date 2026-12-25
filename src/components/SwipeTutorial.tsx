@@ -84,9 +84,9 @@ const SwipeTutorial = ({ onDismiss }: { onDismiss: () => void }) => {
                   >
                     {/* Top accent bar */}
                     <div className="h-1.5 w-full flex-shrink-0 gradient-primary" />
-                    <span className="mt-2 text-6xl">🤔</span>
+                    <span className="mt-2 text-6xl font-bold text-foreground">?</span>
                     <span className="pb-4 text-sm font-semibold text-muted-foreground">
-                      {step === "no" ? t.swipe.no : t.swipe.yes}?
+                      {step === "no" ? t.swipe.no : t.swipe.yes}
                     </span>
                   </motion.div>
                 </AnimatePresence>
@@ -133,7 +133,7 @@ const SwipeTutorial = ({ onDismiss }: { onDismiss: () => void }) => {
             {/* CTA button */}
             <motion.button
               onClick={onDismiss}
-              className="gradient-primary shadow-glow rounded-2xl px-10 py-3.5 text-base font-bold text-primary-foreground active:scale-95"
+              className="kiosk-cta rounded-2xl px-10 py-3.5 text-lg font-bold text-white active:scale-95"
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.4 }}

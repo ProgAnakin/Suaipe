@@ -25,7 +25,8 @@ Storage + Realtime) · Brevo (email) · Google Sheets (CRM relay) · Sentry · P
 
 `splash`(attract) → `welcome`(language + nome/cognome/email + GDPR consent) →
 `[loading_quiz]` → `quiz`(8 swipes) → `result`(product + match% + claim) →
-`success`. Inactivity reset (45 s on the quiz, 90 s on the result **and the welcome form** — a customer's name and
+`success`. The result names the product, the topics it shares with the visitor's yes answers and what the e-mail really carries (`src/lib/offer.ts`) — no
+match %, stars or items the e-mail does not contain. Inactivity reset (45 s on the quiz, 90 s on the result **and the welcome form** — a customer's name and
 address must not stay typed into an unattended iPad; then a 10 s countdown). Restart wipes the previous
 visitor's cooldown marker and the claim identity.
 
@@ -164,7 +165,8 @@ Roles: `manager` / `consulente_responsabile` / `consulente`. RPCs are
     until deployed — keep changes small and re-read them.
 17. **Uploads fail closed.** `src/lib/imageProcessing.ts` rejects (never falls back to the original) a file that is empty,
     over 5 MB, of another type than it claims (headers of PNG/GIF/JPEG/WebP are read), a pixel bomb (> 64 MP), slow to decode
-    or not re-encodable; callers show the message. The `product-images` bucket enforces 5 MiB + JPEG/PNG/WebP itself
+    or not re-encodable; callers show the message. `prepareProductImage` keeps a cut-out transparent (trimmed PNG) and saves everything else as JPEG: the file
+    extension tells the kiosk which one it is (`src/lib/productPhoto.ts`). The `product-images` bucket enforces 5 MiB + JPEG/PNG/WebP itself
     (migration `20261119000001`).
 18. **The browser may hold only the public Supabase key.** `src/lib/publicKey.ts` refuses a service-role JWT, `sb_secret_…`
     or `sbp_…` at start-up AND at build time (a Vite plugin in `vite.config.ts`).
@@ -181,8 +183,8 @@ Roles: `manager` / `consulente_responsabile` / `consulente`. RPCs are
 npm run dev         # Vite dev server (http://localhost:8080)
 npm run typecheck   # tsc --noEmit (tsconfig.app.json)
 npm run lint        # eslint (3 known react-refresh warnings, 0 errors)
-npm test            # vitest (379 unit tests)
-npm run test:e2e    # Playwright — all projects (93 browser tests, in-memory backend)
+npm test            # vitest (401 unit tests)
+npm run test:e2e    # Playwright — all projects (94 browser tests, in-memory backend)
 npm run test:e2e:smoke       # only the ipad-landscape smoke project (what CI requires)
 npm run test:e2e:resilience  # kiosk resilience / layout / chaos + staff areas
 npm run test:sql    # migrations from zero + 213 checks (148 attacks, run with the 2nd factor off, on, and on a drifted database; 65 aal1/aal2) on a DISPOSABLE PostgreSQL
@@ -211,10 +213,10 @@ When piping a gate into `tail`/`head`, use `set -o pipefail` — otherwise a fai
 src/pages/            Index (kiosk), Manager, Stats, Consulente, ResetPassword, Privacy
 src/components/        Attract/Welcome/Quiz/SwipeCard/MatchResult/Success + manager/ stats/ consulente/
 src/data/             products.ts (algorithm + fallback), questions.ts, quiz-cards.ts, stores.ts
-src/hooks/            kiosk hooks (wake lock, inactivity, kiosk mode, bg music, sound, …)
+src/hooks/            kiosk hooks (useWelcomeForm, useQuiz, useResultActions = the logic of the screens; wake lock, inactivity, kiosk mode, bg music, sound, …)
 src/i18n/             translations.ts (5 langs) + LanguageContext
 src/lib/              validators, csv, fetchAllPages, postgrestFilter, dayRange, withTimeout, imageProcessing,
-                      startupCache, verifyStaffPin, haptic, clientId, claimIdentity, claimOutbox, submitClaim, funnel, publicKey, sentryScrub, staffSession
+                      startupCache, verifyStaffPin, haptic, clientId, claimIdentity, claimOutbox, submitClaim, offer (what may be promised), productPhoto, funnel, publicKey, sentryScrub, staffSession
 supabase/functions/   on-session-created, verify-pin, relay-to-sheets, _shared/ (tested reference code)
 supabase/migrations/  versioned SQL (RLS, RPCs, schema) — apply manually; must apply to an EMPTY database
 supabase/tests/       run.sh + security.sql + supabase-shim.sql — the database attack suite

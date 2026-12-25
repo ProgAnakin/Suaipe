@@ -44,7 +44,7 @@ async function settled(locator: ReturnType<Page["locator"]>, timeoutMs = 8_000) 
   }
 }
 
-/** The element is fully on screen and nothing sits on top of its centre. */
+/** The element is fully on screen and nothing sits on top of it — its edges included, not only its centre. */
 async function expectReachable(page: Page, locator: ReturnType<Page["locator"]>, what: string) {
   await settled(locator);
   const box = await locator.boundingBox();
@@ -56,10 +56,13 @@ async function expectReachable(page: Page, locator: ReturnType<Page["locator"]>,
   expect(box!.y + box!.height, `${what}: runs past the bottom edge (${Math.round(box!.y + box!.height)} > ${vp.height})`).toBeLessThanOrEqual(vp.height + 1);
   const covered = await locator.evaluate((el) => {
     const r = el.getBoundingClientRect();
-    const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-    return !(top && (el === top || el.contains(top)));
+    const at = [0.12, 0.5, 0.88];
+    return at.flatMap((fx) => at.map((fy) => [fx, fy])).filter(([fx, fy]) => {
+      const top = document.elementFromPoint(r.left + r.width * fx, r.top + r.height * fy);
+      return !(top && (el === top || el.contains(top)));
+    }).map(([fx, fy]) => `${fx * 100}% × ${fy * 100}%`);
   });
-  expect(covered, `${what}: something covers its centre`).toBe(false);
+  expect(covered, `${what}: something covers it at these points`).toEqual([]);
 }
 
 async function expectNoHorizontalOverflow(page: Page, what: string) {

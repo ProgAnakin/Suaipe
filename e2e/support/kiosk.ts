@@ -35,10 +35,8 @@ export interface Booted {
  */
 export const T = (ms: number): number => ms * (Number(process.env.E2E_TIMEOUT_SCALE) || 1);
 
-const escapeRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-/** "🚀 START THE GAME!" → /START THE GAME/i ; "Tap to start →" → /Tap to start/i  (emoji/arrows/punctuation dropped) */
-export const labelRe = (s: string) =>
-  new RegExp(escapeRe(s.replace(/[^\p{L}\p{N}\s'’-]/gu, "").replace(/\s+/g, " ").trim()).replace(/\\? /g, "\\s+"), "i");
+/** "Tap to start →" → /Tap to start/i ; "Fine, ricomincia" → /Fine … ricomincia/i  (only the words count, not what stands between them) */
+export const labelRe = (s: string) => new RegExp(s.match(/[\p{L}\p{N}]+/gu)!.join("[^\\p{L}\\p{N}]+"), "iu");
 
 /**
  * Console noise that comes from the sandbox, not from the app: blocked autoplay audio, the

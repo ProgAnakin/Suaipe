@@ -1,0 +1,31 @@
+/* Quiosque v2: tokens + PEÇA. Copiar para src/styles/kiosk.css. Nunca mexer em :root global. */
+/* ===== TOKENS ===== */
+.kiosk{
+  --noite:#001E60;--azul:#004BAB;--azul-press:#003B8E;--vivo:#007CE9;--ceu:#72DBF8;
+  --gesso:#F4F8FA;--branco:#fff;--tangerina:#FF8B52;
+  --ardosia:#40557F;--linha:#6F86AB;--futuro:#1F63BC;--erro:#B3261E;--ok:#0B6B4F;
+  --ang:-36deg;--tan:.363; /* metade da tangente de 36°: quanto a peça sobra de cada lado, por px de altura */
+  /* R · retrato grande (>=1000 de largura) */
+  --m:56px;--trilho:124px;--balcao:300px;--shelf:40px;
+  --f-h1:112px;--f-h2:86px;--f-q:84px;--f-preco:92px;--f-resp:58px;--f-cta:44px;--f-lead:34px;--f-body:26px;--f-nota:20px;--f-chip:22px;--f-num:64px;
+  --h-cta:136px;--h-resp:156px;--h-slot:92px;--h-campo:84px;--h-lang:64px;--logo:64px;--pic:300px;
+}
+@media (max-width:999px) and (orientation:portrait){.kiosk{ /* r · retrato médio: 744 e 834 */
+  --m:40px;--trilho:100px;--balcao:250px;--shelf:32px;--f-h1:82px;--f-h2:62px;--f-q:62px;--f-preco:72px;--f-resp:46px;--f-cta:36px;--f-lead:27px;--f-body:22px;--f-nota:18px;--f-chip:19px;--f-num:50px;
+  --h-cta:112px;--h-resp:124px;--h-slot:74px;--h-campo:72px;--h-lang:56px;--logo:54px;--pic:220px}}
+@media (orientation:landscape) and (min-height:861px){.kiosk{ /* P · paisagem grande: 1366x1024, 1440x900 */
+  --trilho:104px;--balcao:192px;--f-h1:100px;--f-h2:76px;--f-q:68px;--f-preco:80px;--f-resp:50px;--f-cta:38px;--f-lead:30px;--f-body:23px;--f-nota:19px;
+  --h-cta:120px;--h-resp:128px;--h-slot:78px;--h-campo:80px;--pic:240px}}
+@media (orientation:landscape) and (max-height:860px){.kiosk{ /* p · paisagem baixa: 1194x834, 1133x744 */
+  --m:40px;--trilho:80px;--balcao:128px;--shelf:24px;--f-h1:78px;--f-h2:58px;--f-q:54px;--f-preco:60px;--f-resp:40px;--f-cta:32px;--f-lead:25px;--f-body:20px;--f-nota:17px;--f-chip:19px;--f-num:42px;
+  --h-cta:88px;--h-resp:88px;--h-slot:60px;--h-campo:64px;--h-lang:52px;--logo:50px;--pic:150px}}
+@media (max-width:599px){.kiosk{ /* T · telefone */
+  --m:20px;--trilho:72px;--balcao:190px;--shelf:20px;--f-h1:50px;--f-h2:40px;--f-q:35px;--f-preco:46px;--f-resp:32px;--f-cta:24px;--f-lead:20px;--f-body:17px;--f-nota:16px;--f-chip:16px;--f-num:32px;
+  --h-cta:76px;--h-resp:92px;--h-slot:46px;--h-campo:58px;--h-lang:48px;--logo:42px;--pic:120px}}
+/* ===== PEÇA: metade do S (ponta redonda + corte de 36°). A área de toque é a própria forma ===== */
+.peca{--h:var(--h-cta);--sobra:calc(var(--h)*var(--tan));--r:20px;position:relative;isolation:isolate;height:var(--h);display:flex;align-items:center;justify-content:center;pointer-events:none}
+.peca::before,.peca::after{content:"";position:absolute;z-index:-1;top:0;bottom:0;background:var(--bg,#fff);pointer-events:auto}
+.peca::before{left:calc(var(--h)*.863);right:var(--sobra);border-radius:0 var(--r) var(--r) 0;transform:skewX(var(--ang))}
+.peca::after{left:0;width:calc(var(--h)*1.3);border-radius:999px 0 0 999px}
+.peca.inv::before{left:var(--sobra);right:calc(var(--h)*.863);border-radius:var(--r) 0 0 var(--r)}.peca.inv::after{left:auto;right:0;border-radius:0 999px 999px 0}
+.peca>*{pointer-events:auto}

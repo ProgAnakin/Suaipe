@@ -111,7 +111,7 @@ const AdminPinOverlay = ({ onClose }: AdminPinOverlayProps) => {
             <motion.button
               onClick={() => { onClose(); }}
               disabled={!currentStoreId}
-              className="gradient-primary shadow-glow w-full rounded-2xl px-6 py-3.5 text-sm font-bold text-primary-foreground active:scale-95 disabled:opacity-40"
+              className="kiosk-cta w-full rounded-2xl px-6 py-3.5 text-base font-bold text-white active:scale-95 disabled:opacity-40"
               whileTap={{ scale: 0.97 }}
             >
               {t.admin.storeStep.saveAndReturn}

@@ -1,11 +1,9 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { AttractBackground } from "./AttractBackground";
 import { SuaipeLogo } from "./SuaipeLogo";
 import { useLang } from "@/i18n/LanguageContext";
 import { LANGUAGES } from "@/i18n/translations";
-
-const MSG_EMOJIS = ["🎯", "🎁", "💡", "✨"];
 
 // ── Language picker modal ────────────────────────────────────────────────────────────────────────────────
 const LanguageModal = ({ onClose }: { onClose: () => void }) => {
@@ -34,7 +32,7 @@ const LanguageModal = ({ onClose }: { onClose: () => void }) => {
         onClick={(e) => e.stopPropagation()}
       >
         <p className="mb-6 text-center text-xs font-semibold uppercase tracking-widest text-white/40">
-          🌍 Lingua / Language
+          Lingua / Language
         </p>
         <div className="flex flex-col gap-3">
           {LANGUAGES.map(({ code, flag, name }) => {
@@ -76,27 +74,13 @@ const LanguageModal = ({ onClose }: { onClose: () => void }) => {
 // ── Main attract screen ─────────────────────────────────────────────────────────────────────────────────
 interface AttractScreenProps {
   onComplete: () => void;
+  /** at least one product of this store has a discount: only then is a code promised */
+  hasDiscount?: boolean;
 }
 
-const AttractScreen = ({ onComplete }: AttractScreenProps) => {
+const AttractScreen = ({ onComplete, hasDiscount = false }: AttractScreenProps) => {
   const { t, lang } = useLang();
-  const [msgIndex, setMsgIndex] = useState(0);
   const [showLangModal, setShowLangModal] = useState(false);
-
-  const messages = [
-    { emoji: MSG_EMOJIS[0], text: t.splash.step1 },
-    { emoji: MSG_EMOJIS[1], text: t.splash.step2 },
-    { emoji: MSG_EMOJIS[2], text: t.splash.step3 },
-    { emoji: MSG_EMOJIS[3], text: t.splash.step4 },
-  ];
-
-  useEffect(() => {
-    const id = setInterval(() => setMsgIndex((i) => (i + 1) % messages.length), 2500);
-    return () => clearInterval(id);
-  // Mount-only: rotates the attract messages on a fixed 2.5 s cadence.
-  // `messages` is module-scope and stable across renders.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   const currentLang = LANGUAGES.find((l) => l.code === lang)!;
 
@@ -160,44 +144,9 @@ const AttractScreen = ({ onComplete }: AttractScreenProps) => {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, delay: 0.48 }}
         >
-          <p className="text-xl font-bold text-white/85">{t.splash.headline}</p>
-          <p className="text-base font-semibold" style={{ color: "hsl(217, 91%,65%)" }}>
-            {t.splash.sub} ✶
-          </p>
-        </motion.div>
-
-        {/* Cycling message — spring bounce pop */}
-        <div className="flex h-[72px] items-center justify-center">
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={`${msgIndex}-${lang}`}
-              className="flex flex-col items-center gap-1"
-              initial={{ opacity: 0, scale: 0.5, rotate: -8 }}
-              animate={{ opacity: 1, scale: 1, rotate: 0 }}
-              exit={{ opacity: 0, scale: 0.65, rotate: 6 }}
-              transition={{ type: "spring", stiffness: 400, damping: 22 }}
-            >
-              <span style={{ fontSize: 30, lineHeight: 1 }}>{messages[msgIndex].emoji}</span>
-              <span className="text-base font-semibold text-white/85">
-                {messages[msgIndex].text}
-              </span>
-            </motion.div>
-          </AnimatePresence>
-        </div>
-
-        {/* Feature strip */}
-        <motion.div
-          className="flex items-center gap-3 text-xs font-semibold"
-          style={{ color: "rgba(255,255,255,0.42)" }}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 0.68, duration: 0.5 }}
-        >
-          <span>{t.attract.swipes}</span>
-          <span style={{ color: "hsl(217, 91%,55%)", fontSize: 18, lineHeight: 1 }}>·</span>
-          <span>{t.attract.minutes}</span>
-          <span style={{ color: "hsl(217, 91%,55%)", fontSize: 18, lineHeight: 1 }}>·</span>
-          <span style={{ color: "hsl(217, 91%,65%)" }}>{t.attract.perfect}</span>
+          <p className="text-4xl font-bold leading-tight text-white short:text-3xl">{t.splash.headline}</p>
+          <p className="pt-2 text-xl font-semibold text-white/85">{t.splash.sub}</p>
+          {hasDiscount && <p className="pt-1 text-lg text-white/85">{t.splash.code}</p>}
         </motion.div>
 
         {/* CTA — breathing light glow */}
@@ -215,11 +164,7 @@ const AttractScreen = ({ onComplete }: AttractScreenProps) => {
             transition={{ duration: 2.8, repeat: Infinity, ease: "easeInOut" }}
           />
           <motion.button
-            className="relative rounded-2xl px-14 py-4 text-lg font-black text-white uppercase tracking-wider"
-            style={{
-              background: "linear-gradient(135deg, hsl(217, 91%,58%), hsl(188, 86%,50%))",
-              letterSpacing: "0.08em",
-            }}
+            className="kiosk-cta relative rounded-2xl px-14 py-5 text-2xl font-bold text-white"
             animate={{
               boxShadow: [
                 "0 0 28px hsla(217, 91%,55%,0.38), 0 8px 28px hsla(0,0%,0%,0.38)",

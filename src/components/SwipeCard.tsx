@@ -6,13 +6,11 @@ import { haptic } from "@/lib/haptic";
 
 interface SwipeCardProps {
   card: QuizCard;
-  totalCards: number;
   onSwipe: (direction: "left" | "right") => void;
   exitDirection?: "left" | "right";
-  index?: number;
 }
 
-const SwipeCard = ({ card, totalCards, onSwipe, exitDirection, index = 0 }: SwipeCardProps) => {
+const SwipeCard = ({ card, onSwipe, exitDirection }: SwipeCardProps) => {
   const { t, lang } = useLang();
 
   const x = useMotionValue(0);
@@ -28,8 +26,6 @@ const SwipeCard = ({ card, totalCards, onSwipe, exitDirection, index = 0 }: Swip
   ]);
 
   const categoryLabel = t.categories[card.tag] ?? card.tag;
-  const stepNum   = String(index + 1).padStart(2, "0");
-  const stepTotal = String(totalCards).padStart(2, "0");
   const displayText = resolveCardText(card, lang);
 
   const handleDragEnd = (_: unknown, info: PanInfo) => {
@@ -43,7 +39,7 @@ const SwipeCard = ({ card, totalCards, onSwipe, exitDirection, index = 0 }: Swip
   const cardBorder = "1px solid rgba(255,255,255,0.09)";
 
   return (
-    <div className="relative flex h-[600px] w-full max-w-[360px] items-center justify-center">
+    <div className="absolute inset-0 m-auto flex max-h-[600px] w-full max-w-[420px] items-center justify-center">
 
       {/* Ghost stack — two cards peeking below */}
       <div
@@ -150,19 +146,12 @@ const SwipeCard = ({ card, totalCards, onSwipe, exitDirection, index = 0 }: Swip
                 style={{ background: "hsl(217, 91%,58%)", opacity: 0.85 }}
               />
               <span
-                className="text-[10px] font-bold uppercase tracking-[0.26em]"
-                style={{ color: "hsla(188, 86%,72%,0.82)" }}
+                className="text-base font-bold"
+                style={{ color: "hsl(188, 86%, 78%)" }}
               >
                 {categoryLabel}
               </span>
             </div>
-            <span
-              className="tabular-nums text-[11px] font-semibold"
-              style={{ color: "hsla(188, 86%,72%,0.60)" }}
-            >
-              {stepNum}
-              <span style={{ opacity: 0.5 }}>&thinsp;/&thinsp;{stepTotal}</span>
-            </span>
           </div>
 
           {/* Thin divider */}
@@ -175,19 +164,19 @@ const SwipeCard = ({ card, totalCards, onSwipe, exitDirection, index = 0 }: Swip
           />
 
           {/* Emoji — or a custom image when the card has one */}
-          <div className="flex flex-1 items-center justify-center px-6">
+          <div className="flex min-h-0 flex-1 items-center justify-center px-6">
             {card.image_url ? (
               <img
                 src={card.image_url}
                 alt=""
                 draggable={false}
                 className="select-none object-contain"
-                style={{ maxHeight: 168, maxWidth: "82%" }}
+                style={{ maxHeight: "min(168px, 20vh)", maxWidth: "82%" }}
               />
             ) : (
               <span
                 className="select-none"
-                style={{ display: "block", fontSize: 116, lineHeight: 1 }}
+                style={{ display: "block", fontSize: "min(92px, 12vh)", lineHeight: 1 }}
               >
                 {card.emoji}
               </span>
@@ -204,9 +193,9 @@ const SwipeCard = ({ card, totalCards, onSwipe, exitDirection, index = 0 }: Swip
           />
 
           {/* Question text */}
-          <div className="relative z-20 px-7 pb-9 pt-5 text-center">
+          <div className="relative z-20 px-6 pb-8 pt-5 text-center short:pb-6 short:pt-4">
             <h2
-              className="text-[1.12rem] font-bold leading-snug text-white"
+              className="text-[1.9rem] font-bold leading-[1.15] text-white short:text-[1.6rem]"
               style={{ textShadow: "0 2px 18px rgba(0,0,0,0.9)" }}
             >
               {displayText}

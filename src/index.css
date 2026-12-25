@@ -62,20 +62,6 @@
     --sidebar-accent-foreground: 240 5.9% 10%;
     --sidebar-border: 220 13% 91%;
     --sidebar-ring: 217.2 91.2% 59.8%;
-
-    /* Confetti palette — repainted to the Suaipe gradient family */
-    --confetti-1:  217 91% 60%;   /* electric blue (primary) */
-    --confetti-2:  202 90% 70%;   /* sky blue */
-    --confetti-3:  188 86% 53%;   /* cyan (accent) */
-    --confetti-4:  175 85% 60%;   /* turquoise */
-    --confetti-5:  168 76% 52%;   /* mint success */
-    --confetti-6:  155 70% 60%;   /* mint light */
-    --confetti-7:  230 80% 72%;   /* periwinkle */
-    --confetti-8:  250 85% 70%;   /* indigo highlight */
-    --confetti-9:  217 91% 75%;   /* electric blue light */
-    --confetti-10: 0   0%  96%;   /* white sparkle */
-    --confetti-11: 188 86% 40%;   /* deep cyan */
-    --confetti-12: 220 70% 35%;   /* deep navy */
   }
 }
 
@@ -266,6 +252,11 @@
 @layer utilities {
   .gradient-primary {
     background: var(--gradient-primary);
+  }
+
+  /* The kiosk's action colour: the two blues of the logo that white text can be read on (6.2:1 and 8.1:1). */
+  .kiosk-cta {
+    background: linear-gradient(135deg, #045fbb, #004bab);
   }
 
   .gradient-card {

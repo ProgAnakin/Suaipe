@@ -4,7 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { AVAILABLE_TAGS } from "@/data/products";
 import { toast } from "sonner";
 
-import { resizeImage } from "@/lib/imageProcessing";
+import { freshUrl, prepareProductImage } from "@/lib/imageProcessing";
 
 /** Strip HTML tags from user-supplied text (XSS protection for custom product fields). */
 function stripHtml(text: string): string {
@@ -220,24 +220,24 @@ export function ProductCatalogTab() {
     // #8 — auto-resize before upload (rejects a file that is not a sound image — it is never uploaded as it is)
     let file: File;
     try {
-      file = await resizeImage(rawFile);
+      file = await prepareProductImage(rawFile);
     } catch (e) {
       setFormError(e instanceof Error ? e.message : "The image could not be processed.");
       setUploadingImage(false);
       return;
     }
     const targetId = form.id || `new-${Date.now()}`;
-    const path = `custom/${targetId}.jpg`;
+    const path = `custom/${targetId}.${file.type === "image/png" ? "png" : "jpg"}`;
     const { error } = await supabase.storage
       .from("product-images")
-      .upload(path, file, { upsert: true, contentType: "image/jpeg" });
+      .upload(path, file, { upsert: true, contentType: file.type });
     if (error) {
       setFormError("Image upload error: " + error.message);
       setUploadingImage(false);
       return;
     }
     const { data: urlData } = supabase.storage.from("product-images").getPublicUrl(path);
-    setForm((f) => ({ ...f, image_url: urlData.publicUrl }));
+    setForm((f) => ({ ...f, image_url: freshUrl(urlData.publicUrl) }));
     setUploadingImage(false);
   };
 
