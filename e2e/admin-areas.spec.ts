@@ -262,6 +262,8 @@ test.describe("manager · product photos", () => {
   // the pictures ARE re-encoded by a real browser here: the unit tests can only stub the canvas
   test("a cut-out stays transparent and is trimmed; a photo with a background stays a JPEG", async ({ page }) => {
     await openManager(page, new MockBackend());
+    const input = page.locator('input[type="file"][accept="image/*"]').first(); // the page's first file field takes the price CSV
+    await expect(input).toBeAttached({ timeout: T(20_000) }); // the catalogue is in: no request is left waiting for an answer
     // Playwright's WebKit cannot open a blob: picture while requests are intercepted (Safari can): from here on the page answers itself
     await page.context().unrouteAll({ behavior: "ignoreErrors" });
     await page.evaluate(() => {
@@ -282,8 +284,6 @@ test.describe("manager · product photos", () => {
     });
     const uploads = async () => (await page.evaluate(() => (window as unknown as { uploads: Array<{ path: string; base64: string }> }).uploads))
       .map((u) => ({ path: u.path, body: Buffer.from(u.base64, "base64") }));
-    const input = page.locator('input[type="file"][accept="image/*"]').first(); // the page's first file field takes the price CSV
-
     await input.setInputFiles("public/products/echobox-riff.png"); // 1683 × 939, the radio fills 1171 × 764 of it
     await expect.poll(async () => (await uploads()).length, { timeout: T(20_000) }).toBe(1);
     const [cutOut] = await uploads();
