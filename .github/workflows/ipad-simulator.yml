@@ -25,7 +25,7 @@ jobs:
           - { device: "iPad Pro 11-inch", orientation: landscape }
           - { device: "iPad mini", orientation: portrait }
     env:
-      VITE_SUPABASE_URL: http://127.0.0.1:4190
+      VITE_SUPABASE_URL: http://127.0.0.1:4317
       VITE_SUPABASE_PUBLISHABLE_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.placeholder
       PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
       IPAD_ORIENTATION: ${{ matrix.orientation }}

@@ -115,7 +115,7 @@ test.beforeAll(async () => {
   test.setTimeout(900_000);
   mkdirSync(OUT, { recursive: true });
   backend = new MockBackend();
-  kiosk = await serve("dist", 4190, backend);
+  kiosk = await serve("dist", 4317, backend) /* not any port: browsers refuse some, Safari 4190 among them */;
   device = await openDevice(kiosk.url, () => backend.requests.length > 0);
 });
 test.afterAll(async () => { await device?.close(); kiosk?.close(); });
