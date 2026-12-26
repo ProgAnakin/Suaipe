@@ -188,7 +188,7 @@ npm run dev         # Vite dev server (http://localhost:8080)
 npm run typecheck   # tsc --noEmit (tsconfig.app.json)
 npm run lint        # eslint (3 known react-refresh warnings, 0 errors)
 npm test            # vitest (405 unit tests)
-npm run test:e2e    # Playwright — all projects (111 browser tests, in-memory backend; E2E_LOOK=2 = on the new look)
+npm run test:e2e    # Playwright — all projects (113 browser tests, in-memory backend; E2E_LOOK=2 = on the new look)
 npm run test:e2e:smoke       # only the ipad-landscape smoke project (what CI requires)
 npm run test:e2e:resilience  # kiosk resilience / layout / chaos + staff areas
 # e2e/ipad/ = the kiosk in Safari on Apple's iPad Simulator (GitHub Mac, .github/workflows/ipad-simulator.yml, advisory; screenshots in the log and artifacts).
@@ -219,7 +219,7 @@ When piping a gate into `tail`/`head`, use `set -o pipefail` — otherwise a fai
 src/pages/            Index (kiosk), Manager, Stats, Consulente, ResetPassword, Privacy
 src/components/        Attract/Welcome/Quiz/SwipeCard/MatchResult/Success + manager/ stats/ consulente/
 src/data/             products.ts (algorithm + fallback), questions.ts, quiz-cards.ts, stores.ts
-src/hooks/            kiosk hooks (useWelcomeForm, useQuiz, useResultActions = the logic of the screens; wake lock, inactivity, kiosk mode, bg music, sound, …)
+src/hooks/            kiosk hooks (useWelcomeForm, useQuiz, useSwipeAnswer, useResultActions = the logic of the screens; wake lock, inactivity, kiosk mode, bg music, sound, …)
 src/i18n/             translations.ts (5 langs) + LanguageContext
 src/lib/              validators, csv, fetchAllPages, postgrestFilter, dayRange, withTimeout, imageProcessing,
                       startupCache, verifyStaffPin, haptic, clientId, claimIdentity, claimOutbox, submitClaim, offer (what may be promised), productPhoto, funnel, publicKey, sentryScrub, staffSession

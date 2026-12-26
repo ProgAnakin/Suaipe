@@ -1,9 +1,10 @@
 import "./quiz.css";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { animate, motion, useMotionValue, useMotionValueEvent, useReducedMotion, useTransform, type MotionValue, type PanInfo } from "framer-motion";
+import { animate, motion, useMotionValue, useMotionValueEvent, useReducedMotion, useTransform, type MotionValue } from "framer-motion";
 import { resolveCardText, type QuizCard } from "@/data/quiz-cards";
 import { useFitText } from "@/hooks/useFitText";
 import { useQuiz } from "@/hooks/useQuiz";
+import { useSwipeAnswer } from "@/hooks/useSwipeAnswer";
 import { useLang } from "@/i18n/LanguageContext";
 import { haptic } from "@/lib/haptic";
 import { Brand, Sculpture } from "./parts";
@@ -74,11 +75,7 @@ const Card = ({ card, up, leaving, hint, lean, onAnswer }: CardProps) => {
     animate(x, (leaving === "right" ? 1.1 : -1.1) * window.innerWidth, { duration: 0.24, ease: thrown ? [0.3, 0.4, 0.8, 1] : [0.5, 0, 0.9, 0.7] });
   }, [leaving, still, x]);
 
-  const onDragEnd = (_: unknown, info: PanInfo) => {
-    const threshold = Math.abs(info.velocity.x) > 400 ? 55 : 85;
-    if (info.offset.x > threshold) onAnswer("right");
-    else if (info.offset.x < -threshold) onAnswer("left");
-  };
+  const swipe = useSwipeAnswer(onAnswer, up && !leaving);
 
   // `drag` itself never changes: a card that became draggable again while the screen is leaving would register with
   // AnimatePresence too late, and the result would never appear. Only the listener is switched.
@@ -93,7 +90,7 @@ const Card = ({ card, up, leaving, hint, lean, onAnswer }: CardProps) => {
       transition={{ type: "spring", stiffness: 380, damping: 24, opacity: { duration: 0.2 } }}
       drag="x" dragListener={up && !leaving} dragConstraints={{ left: 0, right: 0 }} dragElastic={0.7} dragMomentum={false}
       dragTransition={{ bounceStiffness: 380, bounceDamping: 24 }}
-      onDragStart={() => setHeld(true)} onDragEnd={onDragEnd}
+      onDragStart={() => setHeld(true)} {...swipe}
     >
       <div className="k-art">
         <motion.div className="k-figbox" style={{ x: still ? 0 : drift, opacity: answering ? figure : 1 }}>

@@ -1,7 +1,8 @@
-import { motion, useMotionValue, useTransform, PanInfo } from "framer-motion";
+import { motion, useMotionValue, useTransform } from "framer-motion";
 import type { QuizCard } from "@/data/quiz-cards";
 import { resolveCardText } from "@/data/quiz-cards";
 import { useLang } from "@/i18n/LanguageContext";
+import { useSwipeAnswer } from "@/hooks/useSwipeAnswer";
 import { haptic } from "@/lib/haptic";
 
 interface SwipeCardProps {
@@ -28,12 +29,7 @@ const SwipeCard = ({ card, onSwipe, exitDirection }: SwipeCardProps) => {
   const categoryLabel = t.categories[card.tag] ?? card.tag;
   const displayText = resolveCardText(card, lang);
 
-  const handleDragEnd = (_: unknown, info: PanInfo) => {
-    const boost = Math.abs(info.velocity.x) > 400 ? 30 : 0;
-    const threshold = 85 - boost;
-    if      (info.offset.x >  threshold) { haptic(45); onSwipe("right"); }
-    else if (info.offset.x < -threshold) { haptic(30); onSwipe("left");  }
-  };
+  const swipe = useSwipeAnswer((direction) => { haptic(direction === "right" ? 45 : 30); onSwipe(direction); });
 
   const cardBg     = "linear-gradient(158deg, hsl(228,52%,20%) 0%, hsl(228,68%,11%) 100%)";
   const cardBorder = "1px solid rgba(255,255,255,0.09)";
@@ -86,7 +82,7 @@ const SwipeCard = ({ card, onSwipe, exitDirection }: SwipeCardProps) => {
         dragConstraints={{ left: 0, right: 0 }}
         dragElastic={0.55}
         dragTransition={{ bounceStiffness: 200, bounceDamping: 28 }}
-        onDragEnd={handleDragEnd}
+        {...swipe}
         initial={{ opacity: 1, scale: 1, x: 0, y: 0 }}
         animate={{ opacity: 1, scale: 1, x: 0, y: 0 }}
         exit={{

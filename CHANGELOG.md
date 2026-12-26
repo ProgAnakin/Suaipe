@@ -54,6 +54,8 @@ database before reading the warning in [`docs/deployment.md`](docs/deployment.md
   lies under a card or across a product, in 20 screen sizes and 5 languages. The next screens' pictures are fetched while the kiosk waits.
 
 ### Fixed
+- **A swipe could be lost** (both looks): when the iPad was stuck for a moment and the whole gesture fell between two painted frames, the drag library never saw it
+  begin, and the customer who had pushed the card saw nothing happen. `useSwipeAnswer` follows the same finger from its first touch; one answer per gesture.
 - Hurrying through the screens could keep three music tracks open at once; one at most now fades out behind the current one (iOS allows few audio contexts).
 
 ### Changed — the kiosk only promises what it delivers

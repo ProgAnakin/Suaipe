@@ -155,3 +155,34 @@ test("an iPad is switched to the new look, and back, by opening an address", asy
   await expect(page.locator(".kiosk")).toBeVisible();
   expect(new URL(page.url()).search).toBe("");
 });
+
+for (const look of ["2", "1"]) {
+  test(`a quick push while the browser is stuck still counts (look ${look})`, async ({ page }) => {
+    const { t, backend } = await boot(page, { storage: { wb_ui: look } });
+    await tapToStart(page, t);
+    await fillWelcome(page, t);
+    await startGame(page, t);
+    await page.waitForTimeout(700);
+    // finger down, across and up before the next frame is painted: the drag library never sees it begin
+    const flick = (dx: number) => page.evaluate((dx) => {
+      const card = [...document.querySelectorAll('[role="group"][aria-roledescription]')].pop()!;
+      const r = card.getBoundingClientRect();
+      const at = (type: string, x: number) => card.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, isPrimary: true, pointerId: 7, pointerType: "touch", clientX: x, clientY: r.y + r.height * 0.7, buttons: type === "pointerup" ? 0 : 1 }));
+      const x = r.x + r.width / 2;
+      at("pointerdown", x); at("pointermove", x + dx / 2); at("pointermove", x + dx); at("pointerup", x + dx);
+    }, dx);
+    await flick(30);
+    await page.waitForTimeout(500);
+    await expect(page.getByText(labelRe(t.quiz.questionOf(1, 8)))).toBeVisible();
+    for (let n = 2; n <= 8; n++) {
+      await flick(n % 2 ? 160 : -160);
+      await expect(page.getByText(labelRe(t.quiz.questionOf(n, 8)))).toBeVisible();
+      await page.waitForTimeout(350);
+    }
+    await flick(160);
+    await expect(claimButton(page, t)).toBeVisible({ timeout: T(20_000) });
+    await claimButton(page, t).click();
+    await expect(restartButton(page, t)).toBeVisible({ timeout: T(15_000) });
+    expect(backend.rows("quiz_sessions")).toHaveLength(1);
+  });
+}
