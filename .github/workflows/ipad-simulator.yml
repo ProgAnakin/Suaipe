@@ -19,6 +19,7 @@ jobs:
     timeout-minutes: 40
     strategy:
       fail-fast: false
+      max-parallel: 2 # GitHub drops a job that no Mac picks up within 15 minutes
       matrix:
         include:
           - { device: "iPad Pro 11-inch", orientation: portrait }
