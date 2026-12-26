@@ -12,6 +12,11 @@ on:
 permissions:
   contents: read
 
+# few Macs are handed out: a newer push takes the place of the older one
+concurrency:
+  group: ipad-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   safari:
     name: Safari · ${{ matrix.device }} · ${{ matrix.orientation }}
