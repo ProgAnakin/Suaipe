@@ -1,0 +1,84 @@
+name: iPad simulator (one try)
+
+# Called by ipad-simulator.yml, which tries again when GitHub has no Mac to give.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  safari:
+    name: Safari on three iPads
+    # one Mac plays them one after the other: three were rarely free
+    runs-on: macos-15
+    timeout-minutes: 90
+    env:
+      VITE_SUPABASE_URL: http://127.0.0.1:4317
+      VITE_SUPABASE_PUBLISHABLE_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.placeholder
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 20
+          cache: npm
+
+      - run: npm ci
+      - run: npm run build
+
+      - name: Play the kiosk
+        run: |
+          xcodebuild -version
+          xcrun simctl list devices available | grep -E "^--|iPad" || true
+          sudo safaridriver --enable
+          # the keyboard of the iPad, not the one of the Mac
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
+          play() { # <name> <device> <portrait|landscape>
+            export IPAD_ORIENTATION="$3" IPAD_UDID
+            IPAD_UDID=$(xcrun simctl list devices available | grep "$2" | tail -1 | grep -oE "[0-9A-F-]{36}")
+            [ -n "$IPAD_UDID" ] || return 1
+            echo "::group::$1"
+            xcrun simctl boot "$IPAD_UDID"
+            open -a Simulator --args -CurrentDeviceUDID "$IPAD_UDID"
+            xcrun simctl bootstatus "$IPAD_UDID" -b
+            xcrun simctl spawn "$IPAD_UDID" defaults write com.apple.WebInspector RemoteAutomationEnabled -bool true
+            xcrun simctl spawn "$IPAD_UDID" defaults write com.apple.WebInspector IsEnabled -bool true
+            if [ "$3" = landscape ]; then
+              osascript -e 'tell application "Simulator" to activate' -e 'delay 3' -e 'tell application "System Events" to key code 123 using command down' || true
+              sleep 4
+            fi
+            npx playwright test -c playwright.ipad.config.ts; local result=$?
+            mkdir -p "played/$1"; mv ipad-results/* "played/$1/" || true
+            osascript -e 'quit app "Simulator"' || true
+            xcrun simctl shutdown "$IPAD_UDID" || true
+            sleep 5
+            echo "::endgroup::"
+            echo "IPAD $1: $([ $result = 0 ] && echo passed || echo FAILED)"
+            return $result
+          }
+          set +e; failed=0
+          play mini-portrait "iPad mini" portrait || failed=1
+          play pro11-portrait "iPad Pro 11-inch" portrait || failed=1
+          play pro11-landscape "iPad Pro 11-inch" landscape || failed=1
+          exit $failed
+
+      # Small copies in the log (fictional visitor): readable where the artifact storage is not reachable.
+      - name: Contact sheet
+        if: always()
+        run: |
+          for f in played/*/*.png; do
+            [ -f "$f" ] || continue
+            sips -s format jpeg -s formatOptions 55 -Z 1000 "$f" --out /tmp/shot.jpg >/dev/null
+            echo "IMG $(basename "$(dirname "$f")")--$(basename "$f" .png) $(base64 -i /tmp/shot.jpg | tr -d '\n')"
+          done
+
+      - name: Upload screenshots and films
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ipads
+          path: played/
+          retention-days: 7
