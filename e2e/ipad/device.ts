@@ -1,6 +1,6 @@
 // Two ways to hold the same iPad: Safari in Apple's iPad Simulator, driven by Apple's own safaridriver (plain W3C WebDriver
 // over HTTP — no dependency), and a local Chromium to rehearse a script on a machine that is not a Mac (IPAD_REHEARSAL=1).
-import { spawn, type ChildProcess } from "node:child_process";
+import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { chromium, type Browser, type ElementHandle, type Page } from "@playwright/test";
 
@@ -21,10 +21,22 @@ export interface Device {
 export const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 const ELEMENT = "element-6066-11e4-a52e-4f735466cecf";
 
-class SimulatorSafari implements Device {
-  constructor(private base: string, private driver: ChildProcess) {}
+/** the whole glass — Safari's own bars and any system notice included, which a WebDriver screenshot leaves out */
+export const screen = (udid: string, name: string) => { spawnSync("xcrun", ["simctl", "io", udid, "screenshot", `ipad-results/${name}.png`], { timeout: 30_000 }); };
 
-  static async open(udid: string): Promise<SimulatorSafari> {
+class SimulatorSafari implements Device {
+  constructor(private base: string, private driver: ChildProcess, private udid: string) {}
+
+  static async open(udid: string, url: string, visited: () => boolean): Promise<SimulatorSafari> {
+    // Safari must have been opened once, by hand so to speak: a session on a Safari that never ran stays on about:blank
+    for (let i = 0; i < 5 && !visited(); i++) {
+      const r = spawnSync("xcrun", ["simctl", "openurl", udid, url], { timeout: 60_000, encoding: "utf8" });
+      console.log(`openurl: ${r.status} ${r.stderr ?? ""}`);
+      for (let n = 0; n < 30 && !visited(); n++) await sleep(500);
+    }
+    console.log(`Safari has opened the kiosk: ${visited()}`);
+    screen(udid, "simulator-warm");
+    await sleep(8_000);
     const port = 4460;
     const driver = spawn("safaridriver", ["-p", String(port)], { stdio: "inherit" });
     const root = `http://127.0.0.1:${port}`;
@@ -36,7 +48,7 @@ class SimulatorSafari implements Device {
       if (res instanceof Error) last = res.message;
       else {
         const { value } = await res.json() as { value: { sessionId?: string; capabilities?: unknown } };
-        if (value.sessionId) { console.log("session", JSON.stringify(value.capabilities)); return new SimulatorSafari(`${root}/session/${value.sessionId}`, driver); }
+        if (value.sessionId) { console.log("session", JSON.stringify(value.capabilities)); return new SimulatorSafari(`${root}/session/${value.sessionId}`, driver, udid); }
         last = JSON.stringify(value);
       }
       console.log(`safaridriver, attempt ${i + 1}: ${last}`);
@@ -64,7 +76,7 @@ class SimulatorSafari implements Device {
       }
       console.log(`not there yet: ${at}`);
     }
-    await this.shot("ipad-results/failed-to-open.png");
+    screen(this.udid, "simulator-failed-to-open");
     throw new Error(`Safari did not open ${url}: ${at}`);
   };
   run = <T>(script: string, ...args: unknown[]) => this.call<T>("POST", "/execute/sync", { script, args });
@@ -107,5 +119,6 @@ class Rehearsal implements Device {
   close = () => this.browser.close();
 }
 
-export const openDevice = (): Promise<Device> =>
-  process.env.IPAD_UDID ? SimulatorSafari.open(process.env.IPAD_UDID) : Rehearsal.open();
+/** `visited` = the server has been asked for the page: Safari really runs. */
+export const openDevice = (url: string, visited: () => boolean): Promise<Device> =>
+  process.env.IPAD_UDID ? SimulatorSafari.open(process.env.IPAD_UDID, url, visited) : Rehearsal.open();

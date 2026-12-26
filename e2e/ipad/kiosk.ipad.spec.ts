@@ -116,7 +116,7 @@ test.beforeAll(async () => {
   mkdirSync(OUT, { recursive: true });
   backend = new MockBackend();
   kiosk = await serve("dist", 4190, backend);
-  device = await openDevice();
+  device = await openDevice(kiosk.url, () => backend.requests.length > 0);
 });
 test.afterAll(async () => { await device?.close(); kiosk?.close(); });
 test.beforeEach(() => { kiosk.online(true); backend.rows("quiz_sessions").length = 0; backend.rows("quiz_funnel_events").length = 0; });
