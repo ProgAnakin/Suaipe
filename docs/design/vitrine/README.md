@@ -29,6 +29,11 @@ Motion: `motion.css` (all keyframes), `Sculpture.tsx` (the two halves), `Frame.t
 Pictures: `src/assets/kiosk/`, rendered from `3d/` (Blender's Python module; how to run: top of `3d/assets.py`). A new topic needs one
 `t_<name>` function there, one line in `export.py` and one in `Topic.tsx`; until then it shows half of the S.
 
+**Safari on the iPad paints differently from every other browser we test in** (measured on iPadOS 26.2). Two rules came out of it:
+no `drop-shadow()` that reaches past the box of the element that casts it (it is cut there: use `box-shadow`, or a wrapper with room for
+the shadow inside, like `.k-shade`); and a card gets a ground of its own under its border image, its art fetched before the screen comes
+(`art.ts`). `e2e/ipad/` plays the kiosk in that Safari and photographs every screen: look at the pictures after a change here.
+
 ## Switching it on
 
 Off by default (`src/lib/kioskLook.ts`). Per store at build time: `VITE_KIOSK_V2_STORES="milano,lisboa"` or `"all"`. On one device:

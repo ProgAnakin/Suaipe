@@ -45,6 +45,11 @@ database before reading the warning in [`docs/deployment.md`](docs/deployment.md
 - In the new look a store without discounts never mentions a code, not even on the welcome form.
 - The browser suites run on either look (`E2E_LOOK=2`); `e2e/kiosk-vitrine.spec.ts` covers what only the new one has.
 
+### Fixed — what only Safari on the iPad showed
+- The kiosk is now also played in **real iPadOS Safari** (Apple's simulator on a GitHub Mac, `e2e/ipad/`): both looks, portrait and landscape, finger and
+  buttons, the connection lost at the last tap, `?ui=2`. It found four faults of the new look that no other browser shows: the form's white card not painted,
+  a grey box around the glass buttons, the quiz objects' shadow cut in a straight line, and a dark band under Safari's toolbar.
+
 ### Fixed
 - Hurrying through the screens could keep three music tracks open at once; one at most now fades out behind the current one (iOS allows few audio contexts).
 

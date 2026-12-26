@@ -1,5 +1,5 @@
 // Two ways to hold the same iPad: Safari in Apple's iPad Simulator, driven by Apple's own safaridriver (plain W3C WebDriver
-// over HTTP — no dependency), and a local Chromium to rehearse a script on a machine that is not a Mac (IPAD_REHEARSAL=1).
+// over HTTP — no dependency), and a local Chromium to rehearse a script on a machine that is not a Mac (no IPAD_UDID).
 import { spawn, spawnSync, type ChildProcess } from "node:child_process";
 import { writeFileSync } from "node:fs";
 import { chromium, type Browser, type ElementHandle, type Page } from "@playwright/test";

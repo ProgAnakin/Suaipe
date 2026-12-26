@@ -111,7 +111,8 @@ async function start(lang: Lang) {
   await press(t.welcome.cta);
   await until("the quiz", async () => (await device.run(CARD)) !== null);
   await sleep(700);
-  await device.tap(BUTTON, words(t.tutorial.ready)); // the "how does it work" notice, when there is one
+  // the "how does it work" notice, when there is one: a touch while it is still arriving may be lost
+  await until("the notice gone", async () => !(await device.run(BUTTON, words(t.tutorial.ready))) || (await device.tap(BUTTON, words(t.tutorial.ready)), false));
   await sleep(500);
 }
 

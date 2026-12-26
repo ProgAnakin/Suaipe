@@ -191,6 +191,8 @@ npm test            # vitest (405 unit tests)
 npm run test:e2e    # Playwright — all projects (106 browser tests, in-memory backend; E2E_LOOK=2 = on the new look)
 npm run test:e2e:smoke       # only the ipad-landscape smoke project (what CI requires)
 npm run test:e2e:resilience  # kiosk resilience / layout / chaos + staff areas
+# e2e/ipad/ = the kiosk in Safari on Apple's iPad Simulator (GitHub Mac, .github/workflows/ipad-simulator.yml, advisory; screenshots in the log and artifacts).
+#   Rehearse on Chromium: build with VITE_SUPABASE_URL=http://127.0.0.1:4317, then `npx playwright test -c playwright.ipad.config.ts`
 npm run test:sql    # migrations from zero + 213 checks (148 attacks, run with the 2nd factor off, on, and on a drifted database; 65 aal1/aal2) on a DISPOSABLE PostgreSQL
 npm run docs:screenshots     # regenerate docs/screenshots from the running app (neutral sample data)
 npm run build       # production build (needs VITE_SUPABASE_URL + VITE_SUPABASE_PUBLISHABLE_KEY)
@@ -225,7 +227,8 @@ supabase/functions/   on-session-created, verify-pin, relay-to-sheets, _shared/ 
 supabase/migrations/  versioned SQL (RLS, RPCs, schema) — apply manually; must apply to an EMPTY database
 supabase/tests/       run.sh + security.sql + supabase-shim.sql — the database attack suite
 e2e/                  Playwright: support/ (mock backend, kiosk + staff drivers), kiosk-resilience, kiosk-layout,
-                      kiosk-chaos (seeded random actions + soak), kiosk-vitrine (the new look), admin-areas, docs-screenshots
+                      kiosk-chaos (seeded random actions + soak), kiosk-vitrine (the new look), admin-areas, docs-screenshots;
+                      ipad/ (its own config): real iPadOS Safari — it paints some CSS unlike WebKit on Linux, see docs/design/vitrine
 docs/                 deployment.md (go-live) · runbook.md · edge-functions.md · server-hardening.md · qa/ · adr/
 video/                LinkedIn product film (Remotion) — ISOLATED project: own package.json/node_modules, never imported
                       by src/, excluded from the app's eslint. Real-app capture + synthesised soundtrack + AI-generated in-store
