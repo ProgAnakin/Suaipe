@@ -52,7 +52,21 @@ class SimulatorSafari implements Device {
     if (!res.ok) throw new Error(`WebDriver ${method} ${path}: ${value?.error} ${value?.message}`);
     return value;
   }
-  go = async (url: string) => { await this.call("POST", "/url", { url }); };
+  /** Safari answers "navigated" while the old page can still be the one in front: wait for the new one, and ask again if it never comes. */
+  go = async (url: string) => {
+    let at = "";
+    for (let i = 0; i < 4; i++) {
+      await this.call("POST", "/url", { url });
+      for (let n = 0; n < 25; n++) {
+        at = await this.run<string>("return location.origin + ' ' + document.readyState + ' ' + location.href + ' ' + document.title");
+        if (at.startsWith(`${new URL(url).origin} complete`)) return;
+        await sleep(200);
+      }
+      console.log(`not there yet: ${at}`);
+    }
+    await this.shot("ipad-results/failed-to-open.png");
+    throw new Error(`Safari did not open ${url}: ${at}`);
+  };
   run = <T>(script: string, ...args: unknown[]) => this.call<T>("POST", "/execute/sync", { script, args });
   private find = async (body: string, args: unknown[]) => (await this.run<Record<string, string> | null>(body, ...args))?.[ELEMENT];
   tap = async (body: string, ...args: unknown[]) => {

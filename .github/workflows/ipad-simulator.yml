@@ -69,6 +69,16 @@ jobs:
       - name: Play the kiosk
         run: npx playwright test -c playwright.ipad.config.ts
 
+      # Small copies in the log (fictional visitor): readable where the artifact storage is not reachable.
+      - name: Contact sheet
+        if: always()
+        run: |
+          for f in ipad-results/*.png; do
+            [ -f "$f" ] || continue
+            sips -s format jpeg -s formatOptions 55 -Z 1000 "$f" --out /tmp/shot.jpg >/dev/null
+            echo "IMG $(basename "$f" .png) $(base64 -i /tmp/shot.jpg | tr -d '\n')"
+          done
+
       - name: Upload screenshots and films
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
