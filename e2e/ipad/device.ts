@@ -107,6 +107,12 @@ class SimulatorSafari implements Device {
       window.__heard = false; addEventListener("click", () => { window.__heard = true; }, { capture: true, once: true });
       const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 };`, ...args);
     if (!at) return false;
+    if (at.y > await this.run<number>("return visualViewport.height + visualViewport.offsetTop")) { // under the keyboard: a person puts it away first
+      console.log(`${Math.round(at.y)} is under the keyboard`);
+      await this.run("document.activeElement.blur()");
+      await sleep(700);
+      return false;
+    }
     await this.finger([{ ...at, duration: 0 }]);
     for (let i = 0; i < 8; i++) { if (await this.run<boolean>("return window.__heard !== false")) return true; await sleep(100); }
     console.log(`a touch at ${Math.round(at.x)},${Math.round(at.y)} was not heard`);
@@ -115,7 +121,18 @@ class SimulatorSafari implements Device {
   type = async (body: string, text: string, ...args: unknown[]) => {
     const id = await this.find(body, args);
     if (!id) throw new Error("nothing to type into");
-    await this.call("POST", `/element/${id}/value`, { text });
+    const written = async () => (await this.run<string>("return arguments[0].value", { [ELEMENT]: id })) === text;
+    const focused = () => this.run<boolean>("return document.activeElement === arguments[0]", { [ELEMENT]: id });
+    for (let i = 0; i < 3 && !(await focused()); i++) await this.tap(body, ...args);
+    // three ways to type, from the most to the least like fingers on the iPad's keyboard: this driver does not manage the first ones everywhere
+    await this.call("POST", `/element/${id}/value`, { text }).catch((e: Error) => console.log(`value: ${e.message}`));
+    await sleep(200);
+    if (await written()) return;
+    await this.call("POST", "/actions", { actions: [{ type: "key", id: "keys", actions: [...text].flatMap((value) => [{ type: "keyDown", value }, { type: "keyUp", value }]) }] }).catch((e: Error) => console.log(`keys: ${e.message}`));
+    await sleep(200);
+    if (await written()) return void console.log("typed with keys");
+    await this.run("arguments[0].focus(); document.execCommand('selectAll'); document.execCommand('insertText', false, arguments[1]);", { [ELEMENT]: id }, text);
+    console.log(`typed as text, focused: ${await focused()}`);
   };
   swipe = async (from: Point, to: Point, ms = 260) => {
     const steps = 6;

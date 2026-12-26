@@ -44,14 +44,16 @@ const LAB = (card: string) => {
     .deal{animation:deal .7s both}@keyframes deal{from{transform:translateY(105vh) rotate(9deg)}}
     .fan{animation:fan .8s .25s both}@keyframes fan{from{transform:rotate(-3deg)}}
     .art{${art}}.solid{border:30px solid;border-image:url(${card}) 114 fill stretch}.ground{${art};background:linear-gradient(#fdfeff,#fdfeff) center/calc(100% - 8px) calc(100% - 8px) no-repeat border-box;border-radius:30px}
-    .before::before{content:"";position:absolute;inset:0;${art}}</style>
+    .late{border-image-source:url(/__late/a${card})}.later{border-image-source:url(/__late/b${card})}.before::before{content:"";position:absolute;inset:0;${art}}</style>
     ${box("1 border image alone, still", '<i class="art"></i>')}
     ${box("2 same, parent arrives", '<i class="art"></i>', "deal")}
     ${box("3 same, moves itself", '<i class="art fan"></i>')}
     ${box("4 two of them, parent arrives", '<i class="art fan"></i><i class="art"></i>', "deal")}
     ${box("5 border not transparent", '<i class="solid fan"></i><i class="solid"></i>', "deal")}
     ${box("6 on a ground", '<i class="ground fan"></i><i class="ground"></i>', "deal")}
-    ${box("7 on ::before", '<i class="before fan"></i><i class="before"></i>', "deal")}`;
+    ${box("7 on ::before", '<i class="before fan"></i><i class="before"></i>', "deal")}
+    ${box("8 as 4, picture late", '<i class="art late fan"></i><i class="art late"></i>', "deal")}
+    ${box("9 as 6, picture late", '<i class="ground later fan"></i><i class="ground later"></i>', "deal")}`;
 };
 
 export interface Kiosk { url: string; backend: MockBackend; /** how many requests have arrived */ hits: () => number; /** the shop's internet: false = every connection is dropped */ online: (on: boolean) => void; close: () => void }
@@ -80,6 +82,8 @@ export async function serve(dist: string, port: number, backend: MockBackend): P
     if (url.pathname === "/__probe.js") return send(res, 200, TYPES[".js"], PROBE);
     if (url.pathname === "/__blank") return send(res, 200, TYPES[".html"], "<!doctype html><title>blank</title>");
     if (url.pathname === "/__lab") return send(res, 200, TYPES[".html"], LAB(`/assets/${readdirSync(join(dist, "assets")).find((f) => /^card-(?!back).*webp$/.test(f)) ?? ""}`));
+    const late = url.pathname.match(/^\/__late\/\w(\/assets\/card-[\w-]+\.webp)$/); // a picture that arrives 400 ms into the card's own arrival
+    if (late) return void setTimeout(() => send(res, 200, TYPES[".webp"], readFileSync(join(dist, late[1]))), 400);
     const file = join(dist, normalize(decodeURIComponent(url.pathname)));
     if (file.startsWith(dist) && url.pathname !== "/" && url.pathname !== "/index.html" && existsSync(file) && statSync(file).isFile()) return send(res, 200, TYPES[extname(file)] ?? "application/octet-stream", readFileSync(file));
     send(res, 200, TYPES[".html"], index());

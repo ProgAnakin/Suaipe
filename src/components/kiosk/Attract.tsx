@@ -2,6 +2,7 @@ import "./attract.css";
 import { useEffect, useRef, useState, type SyntheticEvent } from "react";
 import { AnimatePresence, motion, useReducedMotion, type TargetAndTransition } from "framer-motion";
 import { useGlide } from "@/hooks/useGlide";
+import { warmArt } from "./art";
 import { useLang } from "@/i18n/LanguageContext";
 import { hasPhoto, isCutOut, kioskPhoto, type Shown } from "@/lib/productPhoto";
 import { CATEGORY_ORDER } from "./categories";
@@ -63,6 +64,8 @@ const Attract = ({ onComplete, hasDiscount, products, onShow }: AttractProps) =>
   // `now` is a new object on every render of the page; the picture says whether it is another product.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(() => onShow(now), [now?.image]);
+
+  useEffect(warmArt, []);
 
   // The next product is fetched while this one stands there: it arrives whole, and a photo that does not load never gets its turn.
   useEffect(() => {

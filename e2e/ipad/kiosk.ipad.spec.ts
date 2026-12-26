@@ -76,12 +76,13 @@ async function open(look: "1" | "2", lang: Lang) {
   await shows(translations[lang].splash.tap);
 }
 
-async function fillForm(lang: Lang) {
+async function fillForm(lang: Lang, shot?: string) {
   const t = translations[lang].welcome;
   await until("first name", () => device.run<boolean>(FIELD.replace("return ", "return !!").replace("|| null", ""), t.firstName));
   await device.type(FIELD, VISITOR.first, t.firstName);
   await device.type(FIELD, VISITOR.last, t.lastName);
   await device.type(FIELD, VISITOR.email, t.emailPlaceholder);
+  if (shot && process.env.IPAD_UDID) screen(process.env.IPAD_UDID, `${shot}-2-typing`); // the whole glass: the keyboard is not part of the page
   expect(await device.run(`return document.querySelector("input[type=checkbox]").checked`), "the consent arrives unticked").toBe(false);
   expect(await device.run("return [...document.querySelectorAll('input:not([type=checkbox])')].map((i) => i.value)")).toEqual([VISITOR.first, VISITOR.last, VISITOR.email]);
   await until("consent ticked", async () => (await device.run<boolean>(`return document.querySelector("input[type=checkbox]").checked`)) || (await device.tap(`return document.querySelector("input[type=checkbox]")`), false));
@@ -146,7 +147,8 @@ for (const [look, name, lang] of [["2", "new", "pt"], ["1", "old", "it"]] as con
       await press(t.splash.tap);
       await sleep(1_600);
       await framesEnd("attract → form");
-      await fillForm(lang);
+      await device.shot(`${OUT}/${name}-2-form-arrived.png`);
+      await fillForm(lang, name);
       const eye = await device.run<{ seen: number; bottom: number }>(`const r = document.activeElement.getBoundingClientRect(); return { seen: visualViewport.height + visualViewport.offsetTop, bottom: r.bottom };`);
       console.log(`keyboard: ${JSON.stringify(eye)}`);
       await wellPlaced("form", t.welcome.cta);
