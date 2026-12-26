@@ -39,3 +39,6 @@ tsconfig.node.tsbuildinfo
 # Playwright artifacts
 test-results/
 playwright-report/
+
+# iPad simulator screenshots and films
+ipad-results/

@@ -1,0 +1,78 @@
+name: iPad simulator
+
+# The kiosk in real Safari on Apple's iPad Simulator: what the Linux WebKit of ci.yml cannot show (iPadOS itself, touch, the
+# animations at full). Advisory — a hosted Mac is slow and now and then does not boot a simulator — and only when the kiosk or this
+# suite changes. Screenshots and films of every run: the `ipad-*` artifacts.
+on:
+  push:
+    branches: ["claude/*", "feat/*", "fix/*"]
+    paths: ["e2e/ipad/**", "playwright.ipad.config.ts", ".github/workflows/ipad-simulator.yml", "src/components/kiosk/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ipad-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  safari:
+    name: Safari · ${{ matrix.device }} · ${{ matrix.orientation }}
+    runs-on: macos-15
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { device: "iPad Pro 11-inch", orientation: portrait }
+          - { device: "iPad Pro 11-inch", orientation: landscape }
+          - { device: "iPad mini", orientation: portrait }
+    env:
+      VITE_SUPABASE_URL: http://127.0.0.1:4190
+      VITE_SUPABASE_PUBLISHABLE_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.placeholder
+      PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: "1"
+      IPAD_ORIENTATION: ${{ matrix.orientation }}
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Boot the iPad
+        run: |
+          xcodebuild -version
+          xcrun simctl list devices available | grep -E "^--|iPad" || true
+          UDID=$(xcrun simctl list devices available | grep "${{ matrix.device }}" | tail -1 | grep -oE "[0-9A-F-]{36}")
+          test -n "$UDID"
+          echo "IPAD_UDID=$UDID" >> "$GITHUB_ENV"
+          # the keyboard of the iPad, not the one of the Mac
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool false
+          xcrun simctl boot "$UDID"
+          open -a Simulator --args -CurrentDeviceUDID "$UDID"
+
+      - run: npm ci
+      - run: npm run build
+
+      - name: Wait for the iPad, turn it
+        run: |
+          xcrun simctl bootstatus "$IPAD_UDID" -b
+          sudo safaridriver --enable
+          if [ "$IPAD_ORIENTATION" = landscape ]; then
+            osascript -e 'tell application "Simulator" to activate' -e 'delay 3' -e 'tell application "System Events" to key code 123 using command down' || true
+            sleep 4
+          fi
+
+      - name: Play the kiosk
+        run: npx playwright test -c playwright.ipad.config.ts
+
+      - name: Upload screenshots and films
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ipad-${{ strategy.job-index }}
+          path: ipad-results/
+          retention-days: 7

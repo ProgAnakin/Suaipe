@@ -80,7 +80,7 @@ export default defineConfig({
         {
           // Smoke, framing and pixel-diff specs: fast, run on every push.
           name: "ipad-landscape",
-          testIgnore: [/(kiosk-(resilience|layout|chaos|vitrine)|admin-areas|docs-screenshots)/, ...(useChromium ? [/visual-regression/] : [])],
+          testIgnore: [/e2e\/ipad\// /* its own config: playwright.ipad.config.ts */, /(kiosk-(resilience|layout|chaos|vitrine)|admin-areas|docs-screenshots)/, ...(useChromium ? [/visual-regression/] : [])],
           use: ipadLandscape,
         },
         {
