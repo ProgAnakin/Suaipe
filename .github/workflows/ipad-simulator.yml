@@ -12,10 +12,10 @@ on:
 permissions:
   contents: read
 
-# few Macs are handed out: a newer push takes the place of the older one
+# few Macs are handed out: one run at a time, and only the newest push waits for its turn
 concurrency:
   group: ipad-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   safari:
