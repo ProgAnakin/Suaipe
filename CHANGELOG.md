@@ -49,6 +49,9 @@ database before reading the warning in [`docs/deployment.md`](docs/deployment.md
 - The kiosk is now also played in **real iPadOS Safari** (Apple's simulator on a GitHub Mac, `e2e/ipad/`): both looks, portrait and landscape, finger and
   buttons, the connection lost at the last tap, `?ui=2`. It found four faults of the new look that no other browser shows: the form's white card not painted,
   a grey box around the glass buttons, the quiz objects' shadow cut in a straight line, and a dark band under Safari's toolbar.
+- Opened in Safari instead of from the home screen, the bars take 86 px: on an iPad mini and a 10.2" iPad in portrait the form's card hid the line above it (and part of
+  the title), and the product or the envelope touched the text. These heights have sizes of their own now, and `e2e/kiosk-legible.spec.ts` checks that no word
+  lies under a card or across a product, in 20 screen sizes and 5 languages. The next screens' pictures are fetched while the kiosk waits.
 
 ### Fixed
 - Hurrying through the screens could keep three music tracks open at once; one at most now fades out behind the current one (iOS allows few audio contexts).

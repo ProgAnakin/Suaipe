@@ -60,6 +60,7 @@
 .k-quiz .k-progress i.is-in::before{transform:none}
 
 @media (max-width:999px) and (orientation:portrait){.k-quiz{--r:66px;--pad:46px;--rise:64px}}
+@media (min-width:600px) and (max-width:999px) and (orientation:portrait) and (max-height:1060px){.k-quiz{--widest:1.16;--rise:54px}}
 /* landscape: each answer stands on the side the card goes to */
 @media (orientation:landscape){
   .k-quiz{--pad:52px;--rise:44px;grid-template:"top top top" auto "no deck yes" minmax(0,1fr) "foot foot foot" auto/1fr minmax(0,620px) 1fr}

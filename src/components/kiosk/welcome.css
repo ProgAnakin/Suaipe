@@ -105,3 +105,11 @@
   .k-welcome .k-langs button{min-width:50px;padding:0 6px}
   .k-offline~.k-body .k-welcome .k-say .k-lead{display:none}
 }
+@media (min-width:600px) and (max-width:999px) and (orientation:portrait) and (max-height:1060px){
+  .k-welcome{--pad:32px;--msg:26px;--mail-msg:84px;padding-bottom:calc(10px + var(--safe-bottom))}
+  .k-welcome .k-say{padding-top:14px}
+  .k-welcome h1{font-size:calc(var(--f-h2)*.88*var(--sz,1));max-width:47vw}
+  .k-welcome .k-say .k-lead{margin-top:.4em;max-width:44vw}
+  .k-welcome .k-ahead{margin-top:12px}
+  .k-welcome .k-foot{margin-top:6px;min-height:52px}
+}

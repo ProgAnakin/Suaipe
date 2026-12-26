@@ -41,6 +41,7 @@
   .k-success .k-lead,.k-success .k-inside{margin-top:10px}
   .k-success .k-next{padding-block:var(--gap)}
 }
+@media (min-width:600px) and (max-width:999px) and (orientation:portrait) and (max-height:1060px){.k-success .k-hand{left:36%;width:74%}.k-success .k-told{width:42%}}
 @media (max-width:599px){
   .k-success h1{font-size:calc(var(--f-h1)*var(--sz,1))}
   .k-success .k-told{width:auto;padding-top:var(--gap)}

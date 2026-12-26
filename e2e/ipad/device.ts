@@ -56,7 +56,8 @@ class SimulatorSafari implements Device {
   }
 
   private async call<T>(method: string, path: string, body?: unknown): Promise<T> {
-    const res = await fetch(this.base + path, { method, body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(90_000) });
+    // a fresh connection each time: safaridriver closes the idle ones, and a command sent at that moment is lost
+    const res = await fetch(this.base + path, { method, headers: { connection: "close" }, body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(90_000) });
     const { value } = await res.json() as { value: T & { error?: string; message?: string } };
     if (!res.ok) throw new Error(`WebDriver ${method} ${path}: ${value?.error} ${value?.message}`);
     return value;

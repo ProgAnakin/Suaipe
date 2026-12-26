@@ -107,6 +107,7 @@ jobs:
           - { spec: admin-areas,      shard: "1/1" }
           # the redesigned kiosk (docs/design/vitrine): what only it has, then every size and language
           - { spec: kiosk-vitrine,    shard: "1/1", look: "2" }
+          - { spec: kiosk-legible,    shard: "1/1", look: "2" }
           - { spec: kiosk-layout,     shard: "1/1", look: "2" }
           - { spec: kiosk-resilience, shard: "1/2", look: "2" }
           - { spec: kiosk-resilience, shard: "2/2", look: "2" }

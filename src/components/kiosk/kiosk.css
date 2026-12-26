@@ -16,6 +16,8 @@
 }
 /* medium portrait: 744 and 834 wide */
 @media (max-width:999px) and (orientation:portrait){.kiosk{--m:44px;--top:36px;--logo:48px;--f-h1:64px;--f-h2:56px;--f-q:64px;--f-price:84px;--f-answer:44px;--f-cta:35px;--f-lead:24px;--f-body:22px;--f-note:19px;--h-cta:118px;--h-answer:122px;--h-field:72px;--gap:18px}}
+/* the same iPads with Safari's bars taking 86 px of the height */
+@media (min-width:600px) and (max-width:999px) and (orientation:portrait) and (max-height:1060px){.kiosk{--top:24px;--f-h1:58px;--f-h2:50px;--f-q:58px;--f-price:76px;--f-answer:40px;--f-cta:32px;--f-lead:22px;--f-body:21px;--f-note:18px;--h-cta:100px;--h-answer:106px;--h-field:62px;--gap:14px}}
 /* large landscape: 1366×1024, 1440×900 */
 @media (orientation:landscape) and (min-height:861px){.kiosk{--top:36px;--f-h1:78px;--f-h2:66px;--f-q:70px;--f-price:96px;--f-answer:50px;--f-cta:40px;--f-body:24px;--f-note:20px;--h-cta:128px;--h-answer:136px;--h-field:78px;--gap:20px}}
 /* low landscape: 1194×834, 1133×744 */

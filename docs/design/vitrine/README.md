@@ -14,7 +14,7 @@ but not its material.
 - **One product, large, real.** Never a demonstration product; no product known yet → the topic objects.
 - **Colours** (`kiosk.css`): light `#DCE7F7`, white, logo blue `#0A48D8`, cyan `#4CCAFF`, night `#071A55` (text), `#33477F` (secondary text).
 - **Type**: Outfit 500/600/700, served by the app. Nothing under 16 px, nothing tappable under 48 px.
-- **Two layouts per screen**: portrait, and a landscape of its own. Five size classes in `kiosk.css`; the page never scrolls.
+- **Two layouts per screen**: portrait, and a landscape of its own. Six size classes in `kiosk.css` (one for portrait iPads with Safari's bars); the page never scrolls.
 - **Motion** says something, and it comes from the logo: the S is two halves that fit. On the attract screen it opens and the next product comes out of it;
   during the questions the halves stand apart, one for each answer; on the result they close, and that is the match. Between two screens the S, the podium and the
   product travel to their new place instead of being replaced. Each topic object has a movement of its own.

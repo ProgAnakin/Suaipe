@@ -188,7 +188,7 @@ npm run dev         # Vite dev server (http://localhost:8080)
 npm run typecheck   # tsc --noEmit (tsconfig.app.json)
 npm run lint        # eslint (3 known react-refresh warnings, 0 errors)
 npm test            # vitest (405 unit tests)
-npm run test:e2e    # Playwright — all projects (106 browser tests, in-memory backend; E2E_LOOK=2 = on the new look)
+npm run test:e2e    # Playwright — all projects (111 browser tests, in-memory backend; E2E_LOOK=2 = on the new look)
 npm run test:e2e:smoke       # only the ipad-landscape smoke project (what CI requires)
 npm run test:e2e:resilience  # kiosk resilience / layout / chaos + staff areas
 # e2e/ipad/ = the kiosk in Safari on Apple's iPad Simulator (GitHub Mac, .github/workflows/ipad-simulator.yml, advisory; screenshots in the log and artifacts).
@@ -227,7 +227,7 @@ supabase/functions/   on-session-created, verify-pin, relay-to-sheets, _shared/ 
 supabase/migrations/  versioned SQL (RLS, RPCs, schema) — apply manually; must apply to an EMPTY database
 supabase/tests/       run.sh + security.sql + supabase-shim.sql — the database attack suite
 e2e/                  Playwright: support/ (mock backend, kiosk + staff drivers), kiosk-resilience, kiosk-layout,
-                      kiosk-chaos (seeded random actions + soak), kiosk-vitrine (the new look), admin-areas, docs-screenshots;
+                      kiosk-chaos (seeded random actions + soak), kiosk-vitrine + kiosk-legible (the new look; no word under a card or a product), admin-areas, docs-screenshots;
                       ipad/ (its own config): real iPadOS Safari — it paints some CSS unlike WebKit on Linux, see docs/design/vitrine
 docs/                 deployment.md (go-live) · runbook.md · edge-functions.md · server-hardening.md · qa/ · adr/
 video/                LinkedIn product film (Remotion) — ISOLATED project: own package.json/node_modules, never imported

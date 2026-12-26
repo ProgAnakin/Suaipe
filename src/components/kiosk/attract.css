@@ -25,6 +25,7 @@
   .k-attract .k-langs{justify-content:space-between;gap:0}
   .k-attract .k-langs button{padding:0 8px}
 }
+@media (min-width:600px) and (max-width:999px) and (orientation:portrait) and (max-height:1060px){.k-attract .k-stage{height:min(58vw,41%)}}
 /* phone: the words first, across the screen; the window below them */
 @media (max-width:599px){
   .k-attract{--s-w:104vw;--s-top:26%;--s-right:-12vw}
