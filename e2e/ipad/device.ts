@@ -98,7 +98,8 @@ class SimulatorSafari implements Device {
   }
   private finger = (path: Array<Point & { duration: number }>) => {
     const move = (p: Point & { duration: number }) => ({ type: "pointerMove", duration: p.duration, origin: "viewport", x: Math.round(p.x + this.shift.x), y: Math.round(p.y + this.shift.y) });
-    return this.call("POST", "/actions", { actions: [{ type: "pointer", id: "finger", parameters: { pointerType: "touch" }, actions: [move(path[0]), { type: "pointerDown", button: 0 }, ...path.slice(1).map(move), { type: "pointerUp", button: 0 }] }] });
+    return this.call("POST", "/actions", { actions: [{ type: "pointer", id: "finger", parameters: { pointerType: "touch" }, actions: [move(path[0]), { type: "pointerDown", button: 0 }, { type: "pause", duration: 40 }, ...path.slice(1).map(move), { type: "pointerUp", button: 0 }] }] })
+      .then(() => this.call("DELETE", "/actions")); // the lifting of the finger waits for the next command: without this one, every tap is a long press
   };
   /** A real touch in the middle of the element. True only if the page heard a click: a touch that got lost is simply tried again. */
   tap = async (body: string, ...args: unknown[]) => {

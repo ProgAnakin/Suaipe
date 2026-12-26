@@ -16,8 +16,12 @@
 
 .k-welcome .k-form{display:flex;flex-direction:column;grid-area:card;position:relative;z-index:2;margin:0 var(--m);padding:var(--pad) var(--pad) calc(var(--pad)*.7)}
 .k-welcome .k-deck{position:absolute;inset:0;z-index:-1;pointer-events:none}
-.k-welcome .k-deck i{position:absolute;inset:0;border:var(--card-r) solid transparent;border-image:url("../../assets/kiosk/card.webp") 114 fill stretch}
-.k-welcome .k-deck i:first-child{border-image-source:url("../../assets/kiosk/card-back.webp");transform:rotate(2.2deg) translate(8px,2px)}
+/* the art sits on a ::before with a ground of its own, as in the quiz: an <i> whose only paint is a border image stays empty in Safari on the iPad */
+.k-welcome .k-deck i{position:absolute;inset:0}
+.k-welcome .k-deck i::before{content:"";position:absolute;inset:0;border:var(--card-r) solid transparent;border-radius:var(--card-r);border-image:url("../../assets/kiosk/card.webp") 114 fill stretch;
+  background:linear-gradient(#fdfeff,#fdfeff) center/calc(100% - 8px) calc(100% - 8px) no-repeat border-box}
+.k-welcome .k-deck i:first-child{transform:rotate(2.2deg) translate(8px,2px)}
+.k-welcome .k-deck i:first-child::before{border-image-source:url("../../assets/kiosk/card-back.webp");background-image:linear-gradient(90deg,#3E9BF5,#3052D6 50%,#3A86EC)}
 .k-welcome .k-deck::before{content:"";position:absolute;inset:44px 26px -12px;border-radius:var(--card-r);background:rgba(28,62,150,.3);box-shadow:0 0 40px 18px rgba(28,62,150,.3)}
 
 .k-welcome .k-two{display:grid;grid-template-columns:1fr 1fr;gap:var(--gap)}

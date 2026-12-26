@@ -83,6 +83,7 @@ async function fillForm(lang: Lang) {
   await device.type(FIELD, VISITOR.last, t.lastName);
   await device.type(FIELD, VISITOR.email, t.emailPlaceholder);
   expect(await device.run(`return document.querySelector("input[type=checkbox]").checked`), "the consent arrives unticked").toBe(false);
+  expect(await device.run("return [...document.querySelectorAll('input:not([type=checkbox])')].map((i) => i.value)")).toEqual([VISITOR.first, VISITOR.last, VISITOR.email]);
   await until("consent ticked", async () => (await device.run<boolean>(`return document.querySelector("input[type=checkbox]").checked`)) || (await device.tap(`return document.querySelector("input[type=checkbox]")`), false));
 }
 
@@ -124,6 +125,12 @@ test.beforeAll(async () => {
 });
 test.afterAll(async () => { await device?.close(); kiosk?.close(); });
 test.beforeEach(() => { kiosk.online(true); backend.rows("quiz_sessions").length = 0; backend.rows("quiz_funnel_events").length = 0; });
+
+test("cards this Safari paints", async () => {
+  await device.go(`${kiosk.url}/__lab`);
+  await sleep(2_500);
+  await device.shot(`${OUT}/lab.png`);
+});
 
 for (const [look, name, lang] of [["2", "new", "pt"], ["1", "old", "it"]] as const) {
   test(`${name} look: a whole visit, with the finger and with the buttons`, async () => {
