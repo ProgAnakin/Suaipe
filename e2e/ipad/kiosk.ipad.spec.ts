@@ -96,7 +96,8 @@ async function answer(lang: Lang, shot?: string) {
     const card = await until(`card ${i + 1}`, () => device.run<(Point & { text: string }) | null>(CARD));
     asked++;
     const yes = i % 3 !== 0;
-    if (i === 1) { await wellPlaced("quiz", t.swipe.yes); if (shot) await device.shot(`${OUT}/${shot}-3-quiz.png`); }
+    if (i === 1) await wellPlaced("quiz", t.swipe.yes);
+    if (shot) await device.shot(`${OUT}/${shot}-3-quiz-${i + 1}.png`);
     if (i % 2) await press(yes ? t.swipe.yes : t.swipe.no);
     else await device.swipe(card, { x: card.x + (yes ? 260 : -260), y: card.y + 8 });
     await until(`card ${i + 1} gone`, async () => (await device.run<{ text: string } | null>(CARD))?.text !== card.text);
@@ -114,7 +115,8 @@ async function start(lang: Lang) {
   await sleep(500);
 }
 
-const errors = () => device.run<string[]>("return window.__errors;");
+/** What went wrong in the page. The ResizeObserver line is the browser saying "next frame", not an error of anybody's. */
+const errors = async () => (await device.run<string[]>("return window.__errors;")).filter((e) => !e.includes("ResizeObserver loop"));
 const leads = () => backend.rows("quiz_sessions");
 
 test.beforeAll(async () => {

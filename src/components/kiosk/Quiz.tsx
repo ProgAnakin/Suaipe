@@ -20,11 +20,13 @@ const Figure = ({ card }: { card: QuizCard }) => {
   const [ratio, setRatio] = useState(1);
   const [broken, setBroken] = useState(false);
   return card.image_url && !broken
-    ? <img
-        className={`k-fig is-upload ${ratio > 1 ? "is-wide" : ""}`} style={{ "--ratio": ratio } as CSSProperties} src={card.image_url} alt="" draggable={false}
-        onLoad={(e) => setRatio(e.currentTarget.naturalWidth / (e.currentTarget.naturalHeight || 1))} onError={() => setBroken(true)}
-      />
-    : <span className={`k-live is-${card.tag}`}><Topic tag={card.tag} className={`k-fig is-${card.tag}`} /></span>;
+    ? <span className="k-shade">
+        <img
+          className={`k-fig is-upload ${ratio > 1 ? "is-wide" : ""}`} style={{ "--ratio": ratio } as CSSProperties} src={card.image_url} alt="" draggable={false}
+          onLoad={(e) => setRatio(e.currentTarget.naturalWidth / (e.currentTarget.naturalHeight || 1))} onError={() => setBroken(true)}
+        />
+      </span>
+    : <span className={`k-live is-${card.tag}`}><span className="k-shade"><Topic tag={card.tag} className={`k-fig is-${card.tag}`} /></span></span>;
 };
 
 interface CardProps {
