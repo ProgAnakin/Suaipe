@@ -23,6 +23,15 @@ const PROBE = `(() => {
   addEventListener("error", (e) => { if (e.message) errors.push("error: " + e.message); });
   addEventListener("unhandledrejection", (e) => errors.push("rejection: " + (e.reason && e.reason.message || e.reason)));
   addEventListener("securitypolicyviolation", (e) => errors.push("csp: " + e.violatedDirective + " " + e.blockedURI));
+  // a simulated finger is lifted at 0,0 wherever it was (a flaw of safaridriver, not of iPadOS): put it back where it last was
+  let last = null;
+  addEventListener("pointermove", (e) => { last = e; }, true);
+  addEventListener("pointerdown", (e) => { last = e; }, true);
+  addEventListener("pointerup", (e) => {
+    if (!e.isTrusted || e.clientX || e.clientY || !last) return;
+    e.stopImmediatePropagation();
+    e.target.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, cancelable: true, composed: true, pointerId: e.pointerId, pointerType: e.pointerType, isPrimary: true, clientX: last.clientX, clientY: last.clientY, screenX: last.screenX, screenY: last.screenY }));
+  }, true);
 })();`;
 
 export interface Kiosk { url: string; backend: MockBackend; /** how many requests have arrived */ hits: () => number; /** the shop's internet: false = every connection is dropped */ online: (on: boolean) => void; close: () => void }

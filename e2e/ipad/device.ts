@@ -44,7 +44,7 @@ class SimulatorSafari implements Device {
       if (res instanceof Error) last = res.message;
       else {
         const { value } = await res.json() as { value: { sessionId?: string; message?: string } };
-        if (value.sessionId) { console.log(`session on attempt ${i}`); return new SimulatorSafari(`${root}/session/${value.sessionId}`, driver, udid); }
+        if (value.sessionId) { console.log(`session on attempt ${i}`); const safari = new SimulatorSafari(`${root}/session/${value.sessionId}`, driver, udid); await safari.calibrate(url); return safari; }
         last = value.message ?? "";
       }
       console.log(`safaridriver, attempt ${i} (openurl ${opened.status} ${opened.stderr ?? ""}, page asked for: ${visited()}): ${last}`);
@@ -78,10 +78,38 @@ class SimulatorSafari implements Device {
   };
   run = <T>(script: string, ...args: unknown[]) => this.call<T>("POST", "/execute/sync", { script, args });
   private find = async (body: string, args: unknown[]) => (await this.run<Record<string, string> | null>(body, ...args))?.[ELEMENT];
+  /** Safari counts the finger from below its toolbar or from the top of the glass, depending on the version: measured once. */
+  private shift: Point = { x: 0, y: 0 };
+  async calibrate(url: string) {
+    await this.go(url);
+    await this.run(`window.__ev = []; document.body.style.cssText = "margin:0;height:100vh;touch-action:none";
+      for (const t of ["pointerdown","pointermove","pointerup","pointercancel","click"]) addEventListener(t, (e) => __ev.push([t, Math.round(e.clientX), Math.round(e.clientY), Math.round(e.timeStamp)]), true);`);
+    const events = () => this.run<Array<[string, number, number, number]>>("return __ev.splice(0)");
+    const at = { x: 300, y: 400 };
+    await this.finger([{ ...at, duration: 0 }]);
+    await sleep(700);
+    const tapped = await events();
+    console.log("finger at 300,400:", JSON.stringify(tapped));
+    const down = tapped.find((e) => e[0] === "pointerdown");
+    if (down) this.shift = { x: at.x - down[1], y: at.y - down[2] };
+    await this.swipe(at, { x: 520, y: 408 });
+    await sleep(500);
+    console.log("swipe 300 → 520:", JSON.stringify(await events()));
+  }
+  private finger = (path: Array<Point & { duration: number }>) => {
+    const move = (p: Point & { duration: number }) => ({ type: "pointerMove", duration: p.duration, origin: "viewport", x: Math.round(p.x + this.shift.x), y: Math.round(p.y + this.shift.y) });
+    return this.call("POST", "/actions", { actions: [{ type: "pointer", id: "finger", parameters: { pointerType: "touch" }, actions: [move(path[0]), { type: "pointerDown", button: 0 }, ...path.slice(1).map(move), { type: "pointerUp", button: 0 }] }] });
+  };
+  /** A real touch in the middle of the element. True only if the page heard a click: a touch that got lost is simply tried again. */
   tap = async (body: string, ...args: unknown[]) => {
-    const id = await this.find(body, args);
-    if (id) await this.call("POST", `/element/${id}/click`, {});
-    return !!id;
+    const at = await this.run<Point | null>(`const e = (function () { ${body} }).apply(null, arguments); if (!e) return null;
+      window.__heard = false; addEventListener("click", () => { window.__heard = true; }, { capture: true, once: true });
+      const r = e.getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 };`, ...args);
+    if (!at) return false;
+    await this.finger([{ ...at, duration: 0 }]);
+    for (let i = 0; i < 8; i++) { if (await this.run<boolean>("return window.__heard !== false")) return true; await sleep(100); }
+    console.log(`a touch at ${Math.round(at.x)},${Math.round(at.y)} was not heard`);
+    return false;
   };
   type = async (body: string, text: string, ...args: unknown[]) => {
     const id = await this.find(body, args);
@@ -89,10 +117,8 @@ class SimulatorSafari implements Device {
     await this.call("POST", `/element/${id}/value`, { text });
   };
   swipe = async (from: Point, to: Point, ms = 260) => {
-    const at = (p: Point, duration: number) => ({ type: "pointerMove", duration, origin: "viewport", x: Math.round(p.x), y: Math.round(p.y) });
     const steps = 6;
-    const moves = Array.from({ length: steps }, (_, i) => at({ x: from.x + ((to.x - from.x) * (i + 1)) / steps, y: from.y + ((to.y - from.y) * (i + 1)) / steps }, Math.round(ms / steps)));
-    await this.call("POST", "/actions", { actions: [{ type: "pointer", id: "finger", parameters: { pointerType: "touch" }, actions: [at(from, 0), { type: "pointerDown", button: 0 }, ...moves, { type: "pointerUp", button: 0 }] }] });
+    await this.finger([{ ...from, duration: 0 }, ...Array.from({ length: steps }, (_, i) => ({ x: from.x + ((to.x - from.x) * (i + 1)) / steps, y: from.y + ((to.y - from.y) * (i + 1)) / steps, duration: Math.round(ms / steps) }))]);
   };
   shot = async (path: string) => writeFileSync(path, Buffer.from(await this.call<string>("GET", "/screenshot"), "base64"));
   close = async () => { await this.call("DELETE", "").catch(() => {}); this.driver.kill(); };

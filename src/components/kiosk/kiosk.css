@@ -23,6 +23,9 @@
 /* phone */
 @media (max-width:599px){.kiosk{--m:20px;--top:16px;--logo:38px;--f-h1:40px;--f-h2:34px;--f-q:36px;--f-price:52px;--f-answer:30px;--f-cta:24px;--f-lead:19px;--f-body:17px;--f-note:16px;--h-cta:80px;--h-answer:86px;--h-field:56px;--gap:12px}}
 
+/* what Safari shows under its own bar and past the edges of the page */
+html:has(.kiosk),html:has(.kiosk) body{background:#DEE9FD}
+
 /* ── the room: a wall lit from the upper left, a lighter floor ── */
 .kiosk{position:fixed;inset:0;display:flex;flex-direction:column;overflow:hidden;overflow:clip;color:var(--night);font:500 var(--f-body)/1.35 Outfit,system-ui,sans-serif;
   background:radial-gradient(95% 75% at 12% 4%,#E3EDFF 0,rgba(227,237,255,0) 100%),linear-gradient(155deg,#D3E1FA 10%,#B4C7EC 78%)}
@@ -46,7 +49,11 @@
 
 /* ── glass buttons: bars rendered in the logo's material, cut at its angle; the ends keep their shape, the middle stretches ── */
 .k-cta,.k-answer{--h:var(--h-cta);position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;gap:.35em;height:var(--h);color:#fff;font-weight:600;letter-spacing:-.02em;line-height:1.05;transition:transform .12s}
-.k-cta::before,.k-answer::before{content:"";position:absolute;inset:0;z-index:-1;border-style:solid;border-width:0 calc(var(--h)*.77);border-image:var(--plate) 0 231 fill stretch;filter:drop-shadow(0 14px 18px rgba(3,20,90,.28))}
+.k-cta::before,.k-answer::before{content:"";position:absolute;inset:0;z-index:-1;border-style:solid;border-width:0 calc(var(--h)*.77);border-image:var(--plate) 0 231 fill stretch}
+/* the shadow comes from a round bar hidden inside the plate, never from drop-shadow(): Safari on the iPad cuts that at the
+   button's box once the layer rests, and a grey rectangle stands around the glass */
+.k-cta::after,.k-answer::after{content:"";position:absolute;inset:calc(var(--h)*.1) calc(var(--h)*.36) calc(var(--h)*.06) calc(var(--h)*.05);z-index:-2;border-radius:calc(var(--h)*.42);box-shadow:0 14px 34px 4px rgba(3,20,90,.3)}
+.k-answer.is-yes::after{inset:calc(var(--h)*.1) calc(var(--h)*.05) calc(var(--h)*.06) calc(var(--h)*.36)}
 .k-cta{--plate:url("../../assets/kiosk/btn-main.webp");width:100%;font-size:var(--f-cta);padding:0 calc(var(--h)*.62) 0 calc(var(--h)*.4)}
 .k-answer{--h:var(--h-answer);font-size:var(--f-answer)}
 .k-answer.is-no{--plate:url("../../assets/kiosk/btn-no.webp");padding-right:calc(var(--h)*.16)}

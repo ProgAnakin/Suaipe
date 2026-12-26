@@ -6,7 +6,7 @@ import { spawn } from "node:child_process";
 import { expect, test } from "@playwright/test";
 import { translations, type Lang } from "../../src/i18n/translations";
 import { MockBackend } from "../support/mock-backend";
-import { openDevice, sleep, type Device, type Point } from "./device";
+import { openDevice, screen, sleep, type Device, type Point } from "./device";
 import { serve, type Kiosk } from "./server";
 
 const OUT = "ipad-results";
@@ -32,7 +32,11 @@ async function until<T>(what: string, check: () => Promise<T | null | undefined 
   for (;;) {
     const value = await check();
     if (value) return value;
-    if (Date.now() - start > ms) { await device.shot(`${OUT}/failed-${what.replace(/\W+/g, "-")}.png`); throw new Error(`waited ${ms} ms for: ${what}`); }
+    if (Date.now() - start > ms) {
+      if (process.env.IPAD_UDID) screen(process.env.IPAD_UDID, `glass-${what.replace(/\W+/g, "-")}`);
+      await device.shot(`${OUT}/failed-${what.replace(/\W+/g, "-")}.png`);
+      throw new Error(`waited ${ms} ms for: ${what}`);
+    }
     await sleep(120);
   }
 }
