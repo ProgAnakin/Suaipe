@@ -12,22 +12,18 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: ipad-${{ github.ref }}
-  cancel-in-progress: true
-
 jobs:
   safari:
     name: Safari · ${{ matrix.device }} · ${{ matrix.orientation }}
-    runs-on: ${{ matrix.os }}
+    runs-on: macos-15
     timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { device: "iPad Pro 11-inch", orientation: portrait, os: macos-26 }
-          - { device: "iPad Pro 11-inch", orientation: landscape, os: macos-26 }
-          - { device: "iPad mini", orientation: portrait, os: macos-15 }
+          - { device: "iPad Pro 11-inch", orientation: portrait }
+          - { device: "iPad Pro 11-inch", orientation: landscape }
+          - { device: "iPad mini", orientation: portrait }
     env:
       VITE_SUPABASE_URL: http://127.0.0.1:4190
       VITE_SUPABASE_PUBLISHABLE_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.placeholder
