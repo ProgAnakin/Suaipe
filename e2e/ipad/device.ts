@@ -28,33 +28,30 @@ class SimulatorSafari implements Device {
   constructor(private base: string, private driver: ChildProcess, private udid: string) {}
 
   static async open(udid: string, url: string, visited: () => boolean): Promise<SimulatorSafari> {
-    // Safari must have been opened once, by hand so to speak: a session on a Safari that never ran stays on about:blank
-    for (let i = 0; i < 5 && !visited(); i++) {
-      const r = spawnSync("xcrun", ["simctl", "openurl", udid, url], { timeout: 60_000, encoding: "utf8" });
-      console.log(`openurl: ${r.status} ${r.stderr ?? ""}`);
-      for (let n = 0; n < 30 && !visited(); n++) await sleep(500);
-    }
-    console.log(`Safari has opened the kiosk: ${visited()}`);
-    screen(udid, "simulator-warm");
-    await sleep(8_000);
-    const port = 4460;
-    const driver = spawn("safaridriver", ["-p", String(port)], { stdio: "inherit" });
-    const root = `http://127.0.0.1:${port}`;
-    for (let i = 0; i < 40; i++) { try { await fetch(`${root}/status`); break; } catch { await sleep(500); } }
+    const simctl = (...args: string[]) => spawnSync("xcrun", ["simctl", ...args], { timeout: 60_000, encoding: "utf8" });
+    const port = 4460, root = `http://127.0.0.1:${port}`;
     const capabilities = { alwaysMatch: { browserName: "Safari", platformName: "iOS", "safari:useSimulator": true, "safari:deviceUDID": udid } };
     let last = "";
-    for (let i = 0; i < 4; i++) {
-      const res = await fetch(`${root}/session`, { method: "POST", body: JSON.stringify({ capabilities }), signal: AbortSignal.timeout(180_000) }).catch((e: Error) => e);
+    // On a hosted Mac the first session is slow and may never come: every attempt starts from a fresh Safari and a fresh driver.
+    for (let i = 1; i <= 6; i++) {
+      if (i > 1) simctl("terminate", udid, "com.apple.mobilesafari");
+      const opened = simctl("openurl", udid, url); // a light page: Safari must be up before anybody asks for it
+      for (let n = 0; n < 60 && !visited(); n++) await sleep(500);
+      await sleep(i > 1 ? 15_000 : 5_000);
+      const driver = spawn("safaridriver", ["-p", String(port)], { stdio: "inherit" });
+      for (let n = 0; n < 40; n++) { try { await fetch(`${root}/status`); break; } catch { await sleep(500); } }
+      const res = await fetch(`${root}/session`, { method: "POST", body: JSON.stringify({ capabilities }), signal: AbortSignal.timeout(100_000) }).catch((e: Error) => e);
       if (res instanceof Error) last = res.message;
       else {
-        const { value } = await res.json() as { value: { sessionId?: string; capabilities?: unknown } };
-        if (value.sessionId) { console.log("session", JSON.stringify(value.capabilities)); return new SimulatorSafari(`${root}/session/${value.sessionId}`, driver, udid); }
-        last = JSON.stringify(value);
+        const { value } = await res.json() as { value: { sessionId?: string; message?: string } };
+        if (value.sessionId) { console.log(`session on attempt ${i}`); return new SimulatorSafari(`${root}/session/${value.sessionId}`, driver, udid); }
+        last = value.message ?? "";
       }
-      console.log(`safaridriver, attempt ${i + 1}: ${last}`);
-      await sleep(5_000);
+      console.log(`safaridriver, attempt ${i} (openurl ${opened.status} ${opened.stderr ?? ""}, page asked for: ${visited()}): ${last}`);
+      driver.kill("SIGKILL");
+      await sleep(1_000);
     }
-    driver.kill();
+    screen(udid, "simulator-no-session");
     throw new Error(`safaridriver opened no session: ${last}`);
   }
 

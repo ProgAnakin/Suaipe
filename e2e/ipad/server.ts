@@ -25,14 +25,15 @@ const PROBE = `(() => {
   addEventListener("securitypolicyviolation", (e) => errors.push("csp: " + e.violatedDirective + " " + e.blockedURI));
 })();`;
 
-export interface Kiosk { url: string; backend: MockBackend; /** the shop's internet: false = every connection is dropped */ online: (on: boolean) => void; close: () => void }
+export interface Kiosk { url: string; backend: MockBackend; /** how many requests have arrived */ hits: () => number; /** the shop's internet: false = every connection is dropped */ online: (on: boolean) => void; close: () => void }
 
 export async function serve(dist: string, port: number, backend: MockBackend): Promise<Kiosk> {
-  let on = true;
+  let on = true, hits = 0;
   const index = () => readFileSync(join(dist, "index.html"), "utf8").replace("<head>", '<head><script src="/__probe.js"></script>');
   const send = (res: ServerResponse, status: number, type: string, body: string | Buffer) => { res.writeHead(status, { ...HEADERS, "Content-Type": type }); res.end(body); };
 
   const server: Server = createServer((req, res) => {
+    hits++;
     if (!on) return void req.socket.destroy();
     const url = new URL(req.url ?? "/", `http://127.0.0.1:${port}`);
     if (/^\/(rest|auth|functions|storage|realtime)\/v1/.test(url.pathname)) {
@@ -54,5 +55,5 @@ export async function serve(dist: string, port: number, backend: MockBackend): P
     send(res, 200, TYPES[".html"], index());
   });
   await new Promise<void>((ready) => server.listen(port, "127.0.0.1", ready));
-  return { url: `http://127.0.0.1:${port}`, backend, online: (v) => { on = v; if (!v) server.closeAllConnections(); }, close: () => { server.closeAllConnections(); server.close(); } };
+  return { url: `http://127.0.0.1:${port}`, backend, hits: () => hits, online: (v) => { on = v; if (!v) server.closeAllConnections(); }, close: () => { server.closeAllConnections(); server.close(); } };
 }

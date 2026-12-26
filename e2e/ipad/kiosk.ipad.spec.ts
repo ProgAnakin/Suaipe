@@ -112,11 +112,11 @@ const errors = () => device.run<string[]>("return window.__errors;");
 const leads = () => backend.rows("quiz_sessions");
 
 test.beforeAll(async () => {
-  test.setTimeout(900_000);
+  test.setTimeout(1_200_000);
   mkdirSync(OUT, { recursive: true });
   backend = new MockBackend();
   kiosk = await serve("dist", 4317, backend) /* not any port: browsers refuse some, Safari 4190 among them */;
-  device = await openDevice(kiosk.url, () => backend.requests.length > 0);
+  device = await openDevice(`${kiosk.url}/__blank`, () => kiosk.hits() > 0);
 });
 test.afterAll(async () => { await device?.close(); kiosk?.close(); });
 test.beforeEach(() => { kiosk.online(true); backend.rows("quiz_sessions").length = 0; backend.rows("quiz_funnel_events").length = 0; });
