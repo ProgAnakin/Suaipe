@@ -322,7 +322,7 @@ export function EmailTemplateTab() {
             <p className="text-[10px] text-muted-foreground mt-1">From: {form.sender_name}</p>
           </div>
           <p className="text-[10px] text-muted-foreground text-center">
-            Preview with sample data — {SAMPLE.nome}, {SAMPLE.pct}%, {SAMPLE.product}
+            Preview with sample data — {SAMPLE.nome}, {SAMPLE.pct}%, {SAMPLE.product}. The fixed parts are shown in English here; the customer reads them in {LANG_META[activeLang].label}.
           </p>
           <EmailPreview form={form} />
         </div>

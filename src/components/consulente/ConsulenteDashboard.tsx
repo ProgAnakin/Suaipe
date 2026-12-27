@@ -22,6 +22,7 @@ export const ConsulenteDashboard = ({ onLogout, role }: ConsulenteDashboardProps
   // product photo on the match result). Pulled live from the product catalog.
   const [customerDescriptions, setCustomerDescriptions] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [lang, setLang] = useState<GuideLang>("it");
 
@@ -31,6 +32,9 @@ export const ConsulenteDashboard = ({ onLogout, role }: ConsulenteDashboardProps
       supabase.from("product_guides").select("*").order("product_name", { ascending: true }),
       supabase.from("custom_products").select("id, name, description"),
     ]);
+
+    setLoadError(!!guidesRes.error);
+    if (guidesRes.error) { setLoading(false); return; }
 
     const descMap: Record<string, string> = {};
     const nameMap: Record<string, string> = {};
@@ -113,6 +117,11 @@ export const ConsulenteDashboard = ({ onLogout, role }: ConsulenteDashboardProps
       <main className="mx-auto max-w-2xl px-4 py-5">
         {loading ? (
           <div className="py-20 text-center text-sm text-muted-foreground">Loading guides…</div>
+        ) : loadError ? (
+          <div role="alert" className="rounded-2xl border border-border bg-muted/20 py-16 text-center">
+            <p className="text-sm font-medium text-foreground">The guides could not be loaded</p>
+            <button onClick={fetchGuides} className="mt-3 min-h-[44px] rounded-xl bg-sky-500 px-5 text-sm font-semibold text-white active:scale-95">Try again</button>
+          </div>
         ) : selected ? (
           <ProductGuideDetail
             guide={selected}

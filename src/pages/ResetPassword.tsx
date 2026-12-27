@@ -1,7 +1,10 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, lazy, Suspense } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
+
+const MfaVerifyForm = lazy(() => import("@/components/stats/MfaVerifyForm").then((m) => ({ default: m.MfaVerifyForm })));
+const LINK_CHECK_MS = 10_000;
 
 const ResetPassword = () => {
   const [password, setPassword] = useState("");
@@ -19,6 +22,14 @@ const ResetPassword = () => {
     return () => subscription.unsubscribe();
   }, []);
 
+  const [needsCode, setNeedsCode] = useState(false);
+  const [expired, setExpired] = useState(() => window.location.hash.includes("error"));
+  useEffect(() => {
+    if (ready) return;
+    const timer = setTimeout(() => setExpired(true), LINK_CHECK_MS);
+    return () => clearTimeout(timer);
+  }, [ready]);
+
   const handleReset = async () => {
     setError("");
     if (password.length < 6) {
@@ -30,6 +41,9 @@ const ResetPassword = () => {
       return;
     }
     setLoading(true);
+    // an account with a second factor may change its password only after giving the code
+    const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (aal?.nextLevel === "aal2" && aal.currentLevel !== "aal2") { setLoading(false); setNeedsCode(true); return; }
     const { error: updateError } = await supabase.auth.updateUser({ password });
     setLoading(false);
     if (updateError) {
@@ -38,6 +52,8 @@ const ResetPassword = () => {
       navigate("/stats");
     }
   };
+
+  if (needsCode) return <Suspense fallback={null}><MfaVerifyForm onVerified={() => { setNeedsCode(false); void handleReset(); }} onCancel={() => setNeedsCode(false)} /></Suspense>;
 
   return (
     <div className="flex min-h-screen flex-col items-center justify-center bg-background px-8">
@@ -49,7 +65,7 @@ const ResetPassword = () => {
         <div className="text-5xl">🔑</div>
         <h1 className="text-2xl font-bold text-foreground">New password</h1>
         <p className="text-sm text-muted-foreground">
-          {ready ? "Choose a new password for your account." : "Checking your link…"}
+          {ready ? "Choose a new password for your account." : expired ? "This link is no longer valid. Ask for a new one from the login page." : "Checking your link…"}
         </p>
 
         {ready && (

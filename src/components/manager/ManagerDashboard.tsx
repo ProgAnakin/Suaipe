@@ -5,8 +5,10 @@ import { useNavigate } from "react-router-dom";
 import { RotateCcw, Search, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { STORES, getStoredStoreId, setStoredStoreId, getStoreById } from "@/data/stores";
+import { endStaffSession } from "@/lib/staffSession";
+import { STORES, getStoredStoreId, getStoreById } from "@/data/stores";
 import { useIdleLogout } from "@/hooks/useIdleLogout";
+import type { StaffRole } from "./RoleGate";
 import { StoreSelectorModal } from "./StoreSelectorModal";
 import { FaqModal, FaqData, EMPTY_FAQ } from "./FaqModal";
 import { SessionsTab } from "./SessionsTab";
@@ -37,8 +39,10 @@ const faqOfProduct = (faq: Array<{ q: string; a: string }> = []): FaqData => {
   return { ...EMPTY_FAQ, q1: at(0).q, a1: at(0).a, q2: at(1).q, a2: at(1).a, q3: at(2).q, a3: at(2).a };
 };
 
-/** the two roles that work here (src/pages/Manager.tsx lets nobody else in) */
-export type StaffRole = { role: "manager"; store_id: string | null } | { role: "consulente_responsabile"; store_id: string };
+/** The store this page shows. NOT the one the device's kiosk belongs to (wb_store_id, chosen behind the staff PIN): looking at another
+ *  store from a shop's iPad used to file that shop's next leads under it. */
+const VIEWED_STORE_KEY = "wb_manager_store";
+const viewedStore = () => { try { return localStorage.getItem(VIEWED_STORE_KEY); } catch { return null; } };
 
 interface ManagerDashboardProps {
   userRole: StaffRole;
@@ -58,7 +62,7 @@ export const ManagerDashboard = ({ userRole, onLogout }: ManagerDashboardProps) 
   const [search, setSearch] = useState("");
   const [filterTag, setFilterTag] = useState<string | null>(null);
   const [storeId, setStoreIdState] = useState<string>(
-    () => (storeLocked ? userRole.store_id : getStoredStoreId()) ?? STORES[0].id
+    () => (storeLocked ? userRole.store_id : [viewedStore(), getStoredStoreId()].find((id) => id && getStoreById(id))) ?? STORES[0].id
   );
   const [showStoreModal, setShowStoreModal] = useState(false);
   const [bulkSelection, setBulkSelection] = useState<Set<string>>(new Set());
@@ -182,7 +186,7 @@ export const ManagerDashboard = ({ userRole, onLogout }: ManagerDashboardProps) 
 
 
   const handleLogout = async () => {
-    await supabase.auth.signOut();
+    await endStaffSession();
     onLogout();
   };
 
@@ -257,7 +261,7 @@ export const ManagerDashboard = ({ userRole, onLogout }: ManagerDashboardProps) 
           onOpenAnalytics={() => navigate("/stats")}
           onOpenConsulente={() => navigate("/consulente")}
           onLogout={handleLogout}
-          onBackToQuiz={() => { supabase.auth.signOut(); navigate("/"); }}
+          onBackToQuiz={() => navigate("/") /* the kiosk page ends the staff session itself */}
         />
 
         {/* Error banner */}
@@ -532,7 +536,7 @@ export const ManagerDashboard = ({ userRole, onLogout }: ManagerDashboardProps) 
           <StoreSelectorModal
             currentId={storeId}
             onSelect={(id) => {
-              setStoredStoreId(id);
+              try { localStorage.setItem(VIEWED_STORE_KEY, id); } catch { /* storage blocked: chosen for this visit only */ }
               setStoreIdState(id);
               undo.disarm(); // these belong to the store that was on screen
               setBulkSelection(new Set());

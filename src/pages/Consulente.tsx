@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { ChevronLeft } from "lucide-react";
+import { endStaffSession } from "@/lib/staffSession";
 import { supabase } from "@/integrations/supabase/client";
 import { LoginForm } from "@/components/stats/LoginForm";
 import { MfaVerifyForm } from "@/components/stats/MfaVerifyForm";
@@ -126,7 +127,7 @@ const Consulente = () => {
             <MfaVerifyForm
               onVerified={() => { setStep("checking"); resolveRole(); }}
               onCancel={async () => {
-                await supabase.auth.signOut();
+                await endStaffSession();
                 setStep("login");
               }}
             />
@@ -141,7 +142,7 @@ const Consulente = () => {
               onClose={async () => {
                 // The modal fires onClose on success too — don't sign out then.
                 if (enrolledRef.current) { enrolledRef.current = false; return; }
-                await supabase.auth.signOut();
+                await endStaffSession();
                 setStep("login");
               }}
             />
@@ -161,7 +162,7 @@ const Consulente = () => {
               role from the Roles tab.
             </p>
             <button
-              onClick={async () => { await supabase.auth.signOut(); setStep("login"); }}
+              onClick={async () => { await endStaffSession(); setStep("login"); }}
               className="rounded-xl border border-border bg-card px-5 py-2.5 text-sm font-semibold text-foreground active:scale-95"
             >
               Sign out
@@ -193,7 +194,7 @@ const Consulente = () => {
           <motion.div key="dashboard" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
             <ConsulenteDashboard
               role={role}
-              onLogout={async () => { await supabase.auth.signOut(); setStep("login"); }}
+              onLogout={async () => { await endStaffSession(); setStep("login"); }}
             />
           </motion.div>
         )}

@@ -64,6 +64,10 @@ export function RolesTab() {
     e.preventDefault();
     const trimmedEmail = emailInput.trim().toLowerCase();
     if (!trimmedEmail) return;
+    // whoever is on this page is a manager: any other role for their own account locks them out of it at once
+    const { data: { session } } = await supabase.auth.getSession();
+    if (roleInput !== "manager" && session?.user.email?.toLowerCase() === trimmedEmail
+      && !window.confirm("This is your own account. You will lose access to this page immediately, and another manager will have to restore it. Continue?")) return;
     setSubmitting(true);
     const { error: rpcErr } = await supabase.rpc("upsert_store_role_admin", {
       p_user_email: trimmedEmail,

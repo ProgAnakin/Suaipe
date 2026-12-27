@@ -1,6 +1,6 @@
 import { downloadTextFile, toCsv } from "@/lib/csv";
-import { useCallback, useMemo, useState } from "react";
-import { Ban, Check, Download, RotateCcw, Search, User, X } from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Ban, Pencil, Check, Download, RotateCcw, Search, User, X } from "lucide-react";
 import type { Product } from "@/data/products";
 import { auditStoreName, type AuditLogEntry } from "./managerDashboardUtils";
 
@@ -11,6 +11,9 @@ interface AuditLogTabProps {
   catalogProducts: Product[];
   onRefresh: () => void;
 }
+
+/** Rows drawn at once; the filter, the totals and the CSV always cover the whole history. */
+const SHOWN_AT_ONCE = 200;
 
 type ActionFilter = "all" | "activated" | "deactivated";
 
@@ -31,6 +34,13 @@ function timeOnly(iso: string): string {
   return new Date(iso).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
 }
 
+/** a deleted card is logged with new_active = false too, but nobody paused it */
+const isPause = (e: AuditLogEntry) => e.new_active === false && e.action !== "quiz_card_delete";
+/** only a toggle switches something on or off; the other quiz-card entries say what they were */
+const actionLabel = (e: AuditLogEntry) =>
+  ({ quiz_card_edit: "Card edited", quiz_card_reorder: "Cards reordered", quiz_card_delete: "Card deleted" } as Record<string, string>)[e.action ?? ""]
+    ?? (e.new_active === true ? "Activated" : e.new_active === false ? "Paused" : "Changed");
+
 export const AuditLogTab = ({
   loading,
   error,
@@ -40,6 +50,8 @@ export const AuditLogTab = ({
 }: AuditLogTabProps) => {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<ActionFilter>("all");
+  const [shown, setShown] = useState(SHOWN_AT_ONCE);
+  useEffect(() => { setShown(SHOWN_AT_ONCE); }, [search, filter]);
 
   const nameById = useMemo(
     () => new Map(catalogProducts.map((p) => [p.id, p.name])),
@@ -64,7 +76,7 @@ export const AuditLogTab = ({
     const actors = new Set<string>();
     for (const e of entries) {
       if (e.new_active === true) activated++;
-      else if (e.new_active === false) deactivated++;
+      else if (isPause(e)) deactivated++;
       if (e.user_email) actors.add(e.user_email);
     }
     return { total: entries.length, activated, deactivated, editors: actors.size };
@@ -76,7 +88,7 @@ export const AuditLogTab = ({
     return entries.filter((e) => {
       const isAct = e.new_active === true;
       if (filter === "activated" && !isAct) return false;
-      if (filter === "deactivated" && isAct) return false;
+      if (filter === "deactivated" && !isPause(e)) return false;
       if (!q) return true;
       const hay = `${entityLabel(e.product_id)} ${e.user_email ?? ""} ${auditStoreName(e.store_id)}`.toLowerCase();
       return hay.includes(q);
@@ -86,14 +98,14 @@ export const AuditLogTab = ({
   // Group the filtered list into ordered [dayLabel, entries] buckets.
   const groups = useMemo(() => {
     const map = new Map<string, AuditLogEntry[]>();
-    for (const e of filtered) {
+    for (const e of filtered.slice(0, shown)) {
       const key = dayLabel(e.created_at);
       const bucket = map.get(key);
       if (bucket) bucket.push(e);
       else map.set(key, [e]);
     }
     return Array.from(map.entries());
-  }, [filtered]);
+  }, [filtered, shown]);
 
   const exportCsv = () => {
     const headers = ["Date", "Time", "Product", "Action", "By", "Store"];
@@ -101,7 +113,7 @@ export const AuditLogTab = ({
       dayLabel(e.created_at),
       timeOnly(e.created_at),
       entityLabel(e.product_id),
-      e.new_active === true ? "Activated" : "Deactivated",
+      actionLabel(e),
       e.user_email ?? "—",
       auditStoreName(e.store_id),
     ]);
@@ -206,8 +218,8 @@ export const AuditLogTab = ({
       ) : error || entries.length === 0 ? (
         <div className="rounded-2xl border border-border bg-muted/20 py-12 text-center">
           <p className="mb-2 text-2xl">📋</p>
-          <p className="text-sm font-medium text-foreground">No history available</p>
-          <p className="mt-1 text-xs text-muted-foreground">Future changes will appear here.</p>
+          <p className="text-sm font-medium text-foreground">{error ? "The history could not be loaded" : "No history available"}</p>
+          <p className="mt-1 text-xs text-muted-foreground">{error ? "Press Refresh to try again." : "Future changes will appear here."}</p>
         </div>
       ) : filtered.length === 0 ? (
         <div className="rounded-2xl border border-border bg-muted/20 py-12 text-center">
@@ -235,15 +247,15 @@ export const AuditLogTab = ({
                   >
                     <span
                       className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${
-                        isActivated ? "bg-green-500/10 text-green-400" : "bg-destructive/10 text-destructive"
+                        isActivated ? "bg-green-500/10 text-green-400" : isPause(entry) ? "bg-destructive/10 text-destructive" : "bg-muted/40 text-muted-foreground"
                       }`}
                     >
-                      {isActivated ? <Check className="h-4 w-4" /> : <Ban className="h-4 w-4" />}
+                      {isActivated ? <Check className="h-4 w-4" /> : isPause(entry) ? <Ban className="h-4 w-4" /> : <Pencil className="h-4 w-4" />}
                     </span>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-semibold text-foreground">{entityLabel(entry.product_id)}</p>
                       <p className="text-xs text-muted-foreground">
-                        {isActivated ? "Activated" : "Paused"}
+                        {actionLabel(entry)}
                         {entry.store_id && <span className="ml-1.5">· {auditStoreName(entry.store_id)}</span>}
                       </p>
                       <p className="mt-0.5 flex items-center gap-1 text-[11px] text-muted-foreground/70">
@@ -257,6 +269,12 @@ export const AuditLogTab = ({
               })}
             </div>
           ))}
+          {filtered.length > shown && (
+            <button onClick={() => setShown((n) => n + SHOWN_AT_ONCE)}
+              className="min-h-[44px] w-full rounded-xl border border-border bg-card text-xs font-semibold text-foreground/70 active:scale-[0.99]">
+              Show older changes ({filtered.length - shown} more)
+            </button>
+          )}
         </div>
       )}
     </div>

@@ -15,16 +15,19 @@ export const MfaVerifyForm = ({ onVerified, onCancel }: MfaVerifyFormProps) => {
   const handleVerify = async () => {
     if (code.length !== 6) return;
     setLoading(true); setError("");
-    const { data: factors } = await supabase.auth.mfa.listFactors();
+    const offline = "No connection to the server. Check the network and try again.";
+    const { data: factors, error: listErr } = await supabase.auth.mfa.listFactors();
+    if (listErr) { setError(offline); setLoading(false); return; }
     const totp = factors?.totp?.[0];
     if (!totp) { setError("No 2FA factor found."); setLoading(false); return; }
     const { data: challenge, error: chalErr } = await supabase.auth.mfa.challenge({ factorId: totp.id });
-    if (chalErr || !challenge) { setError("Error. Try again."); setLoading(false); return; }
+    if (chalErr || !challenge) { setError(chalErr?.status ? "Error. Try again." : offline); setLoading(false); return; }
     const { error: verErr } = await supabase.auth.mfa.verify({
       factorId: totp.id, challengeId: challenge.id, code,
     });
     setLoading(false);
-    if (verErr) { setError("Invalid code. Try again."); setCode(""); }
+    if (verErr && !verErr.status) setError(offline);
+    else if (verErr) { setError("Invalid code. Try again."); setCode(""); }
     else onVerified();
   };
 

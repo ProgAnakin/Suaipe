@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
+import { endStaffSession } from "@/lib/staffSession";
 import { supabase } from "@/integrations/supabase/client";
 import { getStoreById } from "@/data/stores";
 import { useIdleLogout } from "@/hooks/useIdleLogout";
@@ -80,7 +81,7 @@ export const Dashboard = ({ onLogout }: DashboardProps) => {
     : "red";
 
   const handleLogout = async () => {
-    await supabase.auth.signOut();
+    await endStaffSession();
     onLogout();
   };
   const handleExportConfirm = () => {
@@ -103,7 +104,7 @@ export const Dashboard = ({ onLogout }: DashboardProps) => {
           onOpenCatalog={() => navigate("/manager")}
           onOpenMfa={() => setShowMfaModal(true)}
           onLogout={handleLogout}
-          onBackToQuiz={() => { supabase.auth.signOut(); navigate("/"); }}
+          onBackToQuiz={() => navigate("/")}
         />
 
         <DashboardFilterPanel

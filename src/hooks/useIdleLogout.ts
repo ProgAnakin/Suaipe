@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { endStaffSession } from "@/lib/staffSession";
 import { ADMIN_IDLE_TIMEOUT_MS } from "@/config/timings";
 
 const IDLE_EVENTS = ["mousedown", "touchstart", "keydown", "scroll"] as const;
@@ -15,7 +15,7 @@ export function useIdleLogout(onLogout: () => void) {
     const reset = () => {
       if (timerRef.current) clearTimeout(timerRef.current);
       timerRef.current = setTimeout(async () => {
-        await supabase.auth.signOut();
+        await endStaffSession();
         onLogout();
       }, ADMIN_IDLE_TIMEOUT_MS);
     };

@@ -52,7 +52,7 @@ export const StoreSelectorModal = ({ currentId, onSelect, onClose }: StoreSelect
         <div className="mb-6 text-center">
           <div className="mb-2 text-4xl">📍</div>
           <h2 id="store-modal-title" className="text-lg font-bold text-foreground">Change Store</h2>
-          <p className="mt-1 text-xs text-foreground/70">Select the store for this device</p>
+          <p className="mt-1 text-xs text-foreground/70">The store you see and edit here. This device&apos;s kiosk stays where it is.</p>
         </div>
         <div className="space-y-2.5">
           {STORES.map((store) => {

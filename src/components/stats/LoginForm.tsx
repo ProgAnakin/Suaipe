@@ -50,14 +50,15 @@ export const LoginForm = ({
     });
 
     // Awaited: a Supabase call that nobody waits for is never sent, and without this row the lock never counts anything.
-    await supabase.rpc("record_login_attempt", {
+    if (!authError || (authError.status && authError.status < 500)) await supabase.rpc("record_login_attempt", {
       p_email: email.trim().toLowerCase(),
       p_success: !authError,
     }).then(undefined, () => {}); // (an attempt that cannot be recorded does not keep staff out: Supabase has a limit of its own)
 
     setLoading(false);
     if (authError) {
-      setError("Invalid credentials.");
+      // no status = nobody answered: the password was not even looked at
+      setError(!authError.status || authError.status >= 500 ? "No connection to the server. Check the network and try again." : authError.status === 429 ? "Too many attempts. Try again in a few minutes." : "Invalid credentials.");
     } else {
       const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
       if (aal?.currentLevel === "aal2") {

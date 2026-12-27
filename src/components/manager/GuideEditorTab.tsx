@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from "react";
+import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { Search, Save, Check, ChevronLeft, BookOpen, Paperclip, Trash2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { products as coreProducts } from "@/data/products";
@@ -103,15 +103,27 @@ export function GuideEditorTab() {
     return q ? allProducts.filter((p) => p.name.toLowerCase().includes(q)) : allProducts;
   }, [allProducts, query]);
 
+  const openedRef = useRef("");
+  /** the form as the database has it */
+  const storedRef = useRef("");
   const openEditor = async (p: ProductRef) => {
+    openedRef.current = p.id;
     setSelected(p);
     setSaved(false);
     setLoadingGuide(true);
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("product_guides")
       .select(GUIDE_COLUMNS)
       .eq("product_id", p.id)
       .maybeSingle();
+    if (openedRef.current !== p.id) return; // another guide was opened meanwhile
+    if (error) { // an empty form would be saved over the guide
+      openedRef.current = "";
+      setSelected(null);
+      setLoadingGuide(false);
+      toast.error("The guide could not be loaded. Try again.");
+      return;
+    }
     // Coalesce — keep only string values so a NULL column can never turn a
     // textarea into an uncontrolled input.
     const merged: GuideForm = { ...EMPTY_FORM };
@@ -122,11 +134,19 @@ export function GuideEditorTab() {
       }
     }
     setForm(merged);
+    storedRef.current = JSON.stringify(merged);
     setLoadingGuide(false);
+  };
+
+  const backToList = () => {
+    if (!loadingGuide && JSON.stringify(form) !== storedRef.current && !window.confirm("Leave without saving? What you typed will be lost.")) return;
+    openedRef.current = "";
+    setSelected(null);
   };
 
   const saveGuide = async () => {
     if (!selected) return;
+    if (form.video_url.trim() && !/^https?:\/\//i.test(form.video_url.trim())) { toast.error("The video must be a web address (https://…)."); return; }
     setSaving(true);
     const { data: userData } = await supabase.auth.getUser();
     const { error } = await supabase.from("product_guides").upsert({
@@ -142,6 +162,7 @@ export function GuideEditorTab() {
       return;
     }
     setGuideNames((prev) => ({ ...prev, [selected.id]: selected.name }));
+    storedRef.current = JSON.stringify(form);
     setSaved(true);
     toast.success("Guide saved.");
     setTimeout(() => setSaved(false), 2500);
@@ -151,8 +172,8 @@ export function GuideEditorTab() {
   // Managers are allowed to DELETE product_guides under RLS (FOR ALL policy),
   // so this removes the row for everyone and refreshes the local list.
   const performDelete = async (id: string): Promise<boolean> => {
-    const { error } = await supabase.from("product_guides").delete().eq("product_id", id);
-    if (error) {
+    const { data: gone, error } = await supabase.from("product_guides").delete().eq("product_id", id).select("product_id");
+    if (error || !gone?.length) {
       toast.error("Error deleting guide.");
       return false;
     }
@@ -188,7 +209,7 @@ export function GuideEditorTab() {
     return (
       <div className="space-y-5">
         <button
-          onClick={() => setSelected(null)}
+          onClick={backToList}
           className="flex items-center gap-1 text-sm font-medium text-muted-foreground hover:text-foreground"
         >
           <ChevronLeft className="h-4 w-4" /> Back to products

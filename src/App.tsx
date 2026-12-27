@@ -7,6 +7,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import Index from "./pages/Index.tsx";
 import NotFound from "./pages/NotFound.tsx";
+import ResetPassword from "./pages/ResetPassword.tsx"; // not lazy: it must be listening before the recovery link is checked
 import { LanguageProvider } from "@/i18n/LanguageContext";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 
@@ -16,7 +17,6 @@ import { ErrorBoundary } from "@/components/ErrorBoundary";
 const Stats         = lazy(() => import("./pages/Stats.tsx"));
 const Manager       = lazy(() => import("./pages/Manager.tsx"));
 const Consulente    = lazy(() => import("./pages/Consulente.tsx"));
-const ResetPassword = lazy(() => import("./pages/ResetPassword.tsx"));
 const Privacy       = lazy(() => import("./pages/Privacy.tsx"));
 
 const AdminFallback = () => (

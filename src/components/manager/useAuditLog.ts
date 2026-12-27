@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { fetchAllPages, type PageResult } from "@/lib/fetchAllPages";
 import type { AuditLogEntry } from "./managerDashboardUtils";
 
 /**
@@ -16,16 +17,15 @@ export const useAuditLog = (enabled: boolean) => {
     setLoading(true);
     setError(false);
     try {
-      const { data, error: queryError } = await supabase
+      // all of it: the search, the totals and the CSV speak of the whole history
+      const { rows, error: queryError } = await fetchAllPages<AuditLogEntry>((from, to) => supabase
         .from("manager_audit_log")
         .select("id, created_at, action, product_id, old_active, new_active, store_id, user_id, user_email")
         .order("created_at", { ascending: false })
-        .limit(200);
-      if (queryError) {
-        setError(true);
-      } else {
-        setEntries((data ?? []) as AuditLogEntry[]);
-      }
+        .order("id")
+        .range(from, to) as PromiseLike<PageResult<AuditLogEntry>>, { key: (e) => String(e.id) });
+      if (queryError) setError(true);
+      else setEntries(rows);
     } catch {
       setError(true);
     }

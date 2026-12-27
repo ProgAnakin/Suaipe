@@ -389,3 +389,130 @@ test.describe("the e-mail", () => {
     await expect(page.locator("textarea").nth(0)).toHaveValue("Ciao {{nome}}");
   });
 });
+
+test.describe("quiz cards", () => {
+  const CARDS = "/rest/v1/quiz_cards";
+  const open = async (page: Page, b: MockBackend) => {
+    await openCatalog(page, b);
+    await page.getByRole("button", { name: /Management/ }).click();
+    await page.getByRole("button", { name: /Quiz Cards/ }).click();
+    await expect(page.getByText("8 / 8 active")).toBeVisible();
+  };
+  const hide = (page: Page) => page.getByTitle("Hide card").first();
+
+  test("hiding a card that was not hidden is not shown as done, one by one or together, and leaves no history", async ({ page }) => {
+    const b = backendWith();
+    await open(page, b);
+    b.fail(CARDS, REFUSED, { method: "PATCH" });
+    await hide(page).click();
+    await expect(page.getByText(/^Not saved/).first()).toBeVisible();
+    await expect(page.getByText("8 / 8 active")).toBeVisible();
+    for (const box of await page.locator('input[type="checkbox"]').all()) await box.check();
+    await page.getByRole("button", { name: /Deactivate/ }).click();
+    await page.waitForTimeout(800);
+    await expect(page.getByText(/cards deactivated/)).toHaveCount(0);
+    await expect(page.getByText("8 / 8 active")).toBeVisible();
+    expect(b.calls("manager_audit_log", "POST")).toHaveLength(0);
+  });
+
+  test("an edit of a card that a colleague deleted keeps the text and says so", async ({ page }) => {
+    const b = backendWith();
+    await open(page, b);
+    await page.getByTitle("Edit", { exact: true }).first().click();
+    b.tables.quiz_cards = b.rows("quiz_cards").slice(1);
+    await page.getByRole("button", { name: /^(Update|Save)/ }).last().click();
+    await expect(page.getByText(/no longer exists/)).toBeVisible();
+  });
+});
+
+test.describe("the consultants' guides", () => {
+  const GUIDES = "/rest/v1/product_guides";
+  const guide = (product_id: string, description_it: string): Row => ({ product_id, product_name: product_id, description_it, description_en: "", insight_1_it: "", insight_1_en: "", insight_2_it: "", insight_2_en: "", manager_advice_it: "", manager_advice_en: "", video_url: "" });
+  const open = async (page: Page, b: MockBackend) => {
+    await openCatalog(page, b);
+    await page.getByRole("button", { name: /Management/ }).click();
+    await page.getByRole("button", { name: /Guide/ }).click();
+  };
+  const pick = (page: Page, name: string) => page.getByRole("button", { name: new RegExp(name) }).first();
+
+  test("a guide that could not be read is not opened empty: saving would wipe it", async ({ page }) => {
+    const b = backendWith({ product_guides: [guide(aurae, "WRITTEN BY HAND")] });
+    await open(page, b);
+    await expect(pick(page, AURAE)).toBeVisible();
+    b.fail(GUIDES, { kind: "status", status: 500 }, { times: 1 });
+    await pick(page, AURAE).click();
+    await expect(page.getByText(/could not be loaded/)).toBeVisible();
+    await expect(page.locator("textarea")).toHaveCount(0);
+    await pick(page, AURAE).click();
+    await expect(page.locator("textarea").first()).toHaveValue("WRITTEN BY HAND");
+  });
+
+  test("a slow answer never puts one product's text in another's guide; leaving asks about unsaved text", async ({ page }) => {
+    const b = backendWith({ product_guides: [guide(aurae, "AURAE TEXT"), guide("lunaring-halo", "LUNARING TEXT")] });
+    await open(page, b);
+    await expect(pick(page, AURAE)).toBeVisible();
+    b.fail(GUIDES, { kind: "delay", ms: 1_500 }, { times: 1 });
+    await pick(page, AURAE).click();
+    await page.getByRole("button", { name: /Back to products/ }).click();
+    await pick(page, "Lunaring").click();
+    await expect(page.locator("textarea").first()).toHaveValue("LUNARING TEXT");
+    await page.waitForTimeout(1_700);
+    await expect(page.locator("textarea").first()).toHaveValue("LUNARING TEXT");
+    await page.locator("textarea").first().fill("half a sentence");
+    page.once("dialog", (d) => d.dismiss());
+    await page.getByRole("button", { name: /Back to products/ }).click();
+    await expect(page.locator("textarea").first()).toHaveValue("half a sentence");
+  });
+});
+
+test.describe("the history", () => {
+  test("names what happened, covers more than 200 changes, and a failed read is not an empty history", async ({ page }) => {
+    const entry = (i: number, action: string, new_active: boolean | null): Row => ({ id: `e${i}`, created_at: new Date(Date.now() - i * 60_000).toISOString(), action, product_id: action.startsWith("quiz") ? "quiz_card:3" : aurae, old_active: null, new_active, store_id: "milano", user_id: "u", user_email: "manager@example.com" });
+    const b = backendWith({ manager_audit_log: [entry(0, "quiz_card_edit", null), entry(1, "quiz_card_delete", false), ...Array.from({ length: 1_200 }, (_, i) => entry(i + 2, "product_toggle", i % 2 === 0))] });
+    await openCatalog(page, b);
+    b.fail("/rest/v1/manager_audit_log", { kind: "status", status: 500 }, { times: 1 });
+    await page.getByRole("button", { name: "History" }).click();
+    await expect(page.getByText("The history could not be loaded")).toBeVisible();
+    await page.getByRole("button", { name: /Refresh/ }).first().click();
+    await expect(page.getByText("Card edited")).toBeVisible();
+    await expect(page.getByText("Card deleted")).toBeVisible();
+    await expect(page.getByText("1202", { exact: true }).first()).toBeVisible();
+    await expect(page.getByRole("button", { name: /Show older changes \(1002 more\)/ })).toBeVisible();
+  });
+});
+
+test.describe("coming and going", () => {
+  const hasSession = (page: Page) => page.evaluate(() => sessionStorage.getItem("sb-placeholder-auth-token") !== null);
+
+  test("Log out works without a connection too", async ({ page }) => {
+    const b = backendWith();
+    await openCatalog(page, b);
+    b.fail("/auth/v1/logout", { kind: "abort" });
+    await page.getByRole("button", { name: "Log out" }).click();
+    await expect(page.getByPlaceholder("Password")).toBeVisible();
+    expect(await hasSession(page)).toBe(false);
+  });
+
+  test("looking at another store does not move this device's kiosk there; Quiz opens the kiosk", async ({ page }) => {
+    const b = backendWith();
+    await openCatalog(page, b);
+    await go(page, "Milano", /Lisboa/);
+    await expect(page.getByRole("button", { name: /Lisboa/ }).first()).toBeVisible();
+    expect(await page.evaluate(() => localStorage.getItem("wb_store_id"))).toBe("milano");
+    await page.getByRole("button", { name: "Quiz", exact: true }).click();
+    await expect(page).toHaveURL(/\/$/);
+  });
+
+  test("/stats tells an account without a role so, instead of zeros", async ({ page }) => {
+    const b = backendWith();
+    await signInAs(page, b, "consulente");
+    await boot(page, { backend: b, storeId: "milano", path: "/stats" });
+    await expect(page.getByRole("heading", { name: "No access" })).toBeVisible({ timeout: T(20_000) });
+  });
+
+  test("an expired recovery link says so", async ({ page }) => {
+    const b = backendWith();
+    await boot(page, { backend: b, storeId: "milano", path: "/reset-password#error=access_denied&error_code=otp_expired" });
+    await expect(page.getByText(/no longer valid/)).toBeVisible();
+  });
+});

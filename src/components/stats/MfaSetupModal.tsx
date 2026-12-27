@@ -25,7 +25,8 @@ export const MfaSetupModal = ({ onClose, onEnabled }: MfaSetupModalProps) => {
       const { data: factors } = await supabase.auth.mfa.listFactors();
       const verified = factors?.totp?.filter((f) => f.status === "verified") ?? [];
       if (verified.length > 0) { setStep("already"); return; }
-      const unverified = factors?.totp?.filter((f) => f.status !== "verified") ?? [];
+      const unverified = factors?.all?.filter((f) => f.factor_type === "totp" && f.status !== "verified") // `totp` holds verified ones only
+        ?? [];
       for (const f of unverified) await supabase.auth.mfa.unenroll({ factorId: f.id });
       const { data, error: enrollErr } = await supabase.auth.mfa.enroll({
         factorType: "totp", friendlyName: "Suaipe Manager",

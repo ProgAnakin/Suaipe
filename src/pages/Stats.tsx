@@ -2,11 +2,13 @@ import { useState, useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { ChevronLeft } from "lucide-react";
+import { endStaffSession } from "@/lib/staffSession";
 import { supabase } from "@/integrations/supabase/client";
 import { LoginForm } from "@/components/stats/LoginForm";
 import { MfaVerifyForm } from "@/components/stats/MfaVerifyForm";
 import { MfaSetupModal } from "@/components/stats/MfaSetupModal";
 import { Dashboard } from "@/components/stats/Dashboard";
+import { RoleGate } from "@/components/manager/RoleGate";
 import type { AuthStep } from "@/components/stats/types";
 
 // ─── Stats — auth state machine ───────────────────────────────────────────────
@@ -92,7 +94,7 @@ const Stats = () => {
           <MfaVerifyForm
             onVerified={() => setAuthStep("dashboard")}
             onCancel={async () => {
-              await supabase.auth.signOut();
+              await endStaffSession();
               setAuthStep("login");
             }}
           />
@@ -106,7 +108,7 @@ const Stats = () => {
             onClose={async () => {
               // The modal fires onClose on success too — don't sign out then.
               if (enrolledRef.current) { enrolledRef.current = false; return; }
-              await supabase.auth.signOut();
+              await endStaffSession();
               setAuthStep("login");
             }}
           />
@@ -114,7 +116,9 @@ const Stats = () => {
       )}
       {authStep === "dashboard" && (
         <motion.div key="dashboard" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-          <Dashboard onLogout={() => setAuthStep("login")} />
+          <RoleGate onSignOut={async () => { await endStaffSession(); setAuthStep("login"); }}>
+            {() => <Dashboard onLogout={() => setAuthStep("login")} />}
+          </RoleGate>
         </motion.div>
       )}
     </AnimatePresence>

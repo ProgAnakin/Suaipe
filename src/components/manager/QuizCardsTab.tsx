@@ -247,6 +247,12 @@ function SortableCard({
   );
 }
 
+/** An UPDATE or DELETE the database did not apply (no permission, session over, card gone) comes back WITHOUT an error: only the rows tell. */
+const applied = async (q: PromiseLike<{ data: unknown[] | null; error: unknown }>) => {
+  const { data, error } = await q;
+  return !error && !!data?.length;
+};
+
 export function QuizCardsTab() {
   const [cards, setCards] = useState<QuizCard[]>([]);
   const [loading, setLoading] = useState(true);
@@ -369,8 +375,8 @@ export function QuizCardsTab() {
     };
 
     if (editingId !== null) {
-      const { error } = await supabase.from("quiz_cards").update(payload).eq("id", editingId);
-      if (error) { setFormError(error.message); setSaving(false); return; }
+      const { data, error } = await supabase.from("quiz_cards").update(payload).eq("id", editingId).select("id");
+      if (error || !data?.length) { setFormError(error?.message ?? "Not saved: this card no longer exists, or your session has ended."); setSaving(false); return; }
       logAudit("quiz_card_edit", editingId, slug);
       toast.success("Card updated.");
     } else {
@@ -395,6 +401,11 @@ export function QuizCardsTab() {
     setSaving(false);
   };
 
+  const notSaved = () => {
+    toast.error("Not saved. Check the connection and try again.");
+    fetchCards(); // show what the kiosks really have
+  };
+
   const toggleActive = async (card: QuizCard) => {
     // Enforce the active cap: activating a 9th card is blocked; hiding is always allowed.
     if (!card.active && cards.filter((c) => c.active).length >= MAX_ACTIVE_QUIZ_CARDS) {
@@ -402,7 +413,8 @@ export function QuizCardsTab() {
       return;
     }
     setTogglingId(card.id);
-    await supabase.from("quiz_cards").update({ active: !card.active, updated_at: new Date().toISOString() }).eq("id", card.id);
+    const ok = await applied(supabase.from("quiz_cards").update({ active: !card.active, updated_at: new Date().toISOString() }).eq("id", card.id).select("id"));
+    if (!ok) { setTogglingId(null); notSaved(); return; }
     logAudit("quiz_card_toggle", card.id, card.tag, !card.active);
     setCards((prev) => prev.map((c) => c.id === card.id ? { ...c, active: !c.active } : c));
     setTogglingId(null);
@@ -422,11 +434,12 @@ export function QuizCardsTab() {
     setCards(reordered);
 
     // Persist new sort_order for affected cards
-    await Promise.all(
+    const saved = await Promise.all(
       reordered.map((c) =>
-        supabase.from("quiz_cards").update({ sort_order: c.sort_order, updated_at: new Date().toISOString() }).eq("id", c.id)
+        applied(supabase.from("quiz_cards").update({ sort_order: c.sort_order, updated_at: new Date().toISOString() }).eq("id", c.id).select("id"))
       )
     );
+    if (saved.includes(false)) { notSaved(); return; }
     logAudit("quiz_card_reorder", null, "batch");
   };
 
@@ -454,11 +467,12 @@ export function QuizCardsTab() {
       }
     }
     setBulkWorking(true);
-    await Promise.all(
+    const saved = await Promise.all(
       [...selected].map((id) =>
-        supabase.from("quiz_cards").update({ active: targetActive, updated_at: new Date().toISOString() }).eq("id", id)
+        applied(supabase.from("quiz_cards").update({ active: targetActive, updated_at: new Date().toISOString() }).eq("id", id).select("id"))
       )
     );
+    if (saved.includes(false)) { setBulkWorking(false); notSaved(); return; }
     setCards((prev) => prev.map((c) => selected.has(c.id) ? { ...c, active: targetActive } : c));
     toast.success(`${selected.size} cards ${targetActive ? "activated" : "deactivated"}.`);
     setSelected(new Set());
@@ -467,8 +481,8 @@ export function QuizCardsTab() {
 
   const deleteCard = async (card: QuizCard) => {
     setDeletingId(card.id);
-    const { error } = await supabase.from("quiz_cards").delete().eq("id", card.id);
-    if (error) { toast.error("Delete failed: " + error.message); setDeletingId(null); return; }
+    const { data: gone, error } = await supabase.from("quiz_cards").delete().eq("id", card.id).select("id");
+    if (error || !gone?.length) { toast.error("Delete failed: " + (error?.message ?? "the card is already gone, or your session has ended.")); setDeletingId(null); setConfirmDelete(null); fetchCards(); return; }
     logAudit("quiz_card_delete", card.id, card.tag, false);
     setCards((prev) => prev.filter((c) => c.id !== card.id));
     setSelected((prev) => { const next = new Set(prev); next.delete(card.id); return next; });
@@ -502,6 +516,7 @@ export function QuizCardsTab() {
 
       {/* Info banner */}
       <div className="rounded-2xl border border-primary/20 bg-primary/5 px-4 py-3 text-xs text-muted-foreground leading-relaxed">
+        {!loading && !loadError && activeCount === 0 && <strong className="mb-1 block text-amber-300">No card is active: the kiosks ask the eight built-in questions instead.</strong>}
         💡 The quiz is a fixed {MAX_ACTIVE_QUIZ_CARDS}-swipe experience — up to {MAX_ACTIVE_QUIZ_CARDS} cards can be active at once. Create extra cards and swap them in by activating/deactivating. Drag to reorder; active cards appear in the quiz in the order shown.
       </div>
 
