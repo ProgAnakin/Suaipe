@@ -28,7 +28,9 @@
     "cap:android": "npm run build && npx cap sync android && npx cap open android",
     "cap:ios": "npm run build && npx cap sync ios && npx cap open ios",
     "test:sql": "supabase/tests/run.sh",
-    "docs:screenshots": "DOCS_SCREENSHOTS=1 playwright test"
+    "docs:screenshots": "DOCS_SCREENSHOTS=1 playwright test --project=docs-screenshots",
+    "docs:films": "DOCS_SCREENSHOTS=1 playwright test --project=docs-films --trace off && scripts/docs-films.sh",
+    "docs:marketing": "DOCS_SCREENSHOTS=1 playwright test --project=docs-marketing --trace off"
   },
   "dependencies": {
     "@capacitor/android": "^8.4.1",

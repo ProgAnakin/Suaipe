@@ -37,6 +37,8 @@ const DOCS_STORES = JSON.stringify([
   { id: "store-b", name: "Suaipe Store B", shortName: "Store B" },
 ]);
 
+const docsIpad = { ...devices["iPad Pro 11"], ...browser, baseURL: `http://127.0.0.1:${DOCS_PORT}`, viewport: { width: 1024, height: 1366 }, deviceScaleFactor: 1 };
+
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: true,
@@ -73,14 +75,26 @@ export default defineConfig({
         {
           name: "docs-screenshots",
           testMatch: /docs-screenshots/,
-          use: { ...devices["iPad Pro 11"], ...browser, baseURL: `http://127.0.0.1:${DOCS_PORT}`, viewport: { width: 1024, height: 1366 }, deviceScaleFactor: 1 },
+          use: docsIpad,
+        },
+        {
+          // the README's films (`npm run docs:films`): thousands of frames, one test at a time per worker
+          name: "docs-films",
+          testMatch: /docs-films/,
+          use: docsIpad,
+        },
+        {
+          // the social-media pictures (`npm run docs:marketing`)
+          name: "docs-marketing",
+          testMatch: /docs-marketing/,
+          use: docsIpad,
         },
       ]
     : [
         {
           // Smoke, framing and pixel-diff specs: fast, run on every push.
           name: "ipad-landscape",
-          testIgnore: [/e2e\/ipad\// /* its own config: playwright.ipad.config.ts */, /(kiosk-(resilience|layout|chaos|vitrine|legible)|admin-areas|docs-screenshots)/, ...(useChromium ? [/visual-regression/] : [])],
+          testIgnore: [/e2e\/ipad\// /* its own config: playwright.ipad.config.ts */, /(kiosk-(resilience|layout|chaos|vitrine|legible)|admin-areas|docs-(screenshots|films|marketing))/, ...(useChromium ? [/visual-regression/] : [])],
           use: ipadLandscape,
         },
         {

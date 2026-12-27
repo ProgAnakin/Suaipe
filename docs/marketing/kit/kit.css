@@ -1,0 +1,42 @@
+/* The social-media pieces, built from the kiosk's own look ("Vitrine", docs/design/vitrine): the same room, glass, podium, cards, type. */
+@font-face{font-family:Outfit;src:url("../../../src/assets/fonts/outfit-latin-ext.woff2") format("woff2");font-weight:100 900;unicode-range:U+0100-02BA,U+1E00-1E9F,U+20A0-20AB,U+20AD-20C0}
+@font-face{font-family:Outfit;src:url("../../../src/assets/fonts/outfit-latin.woff2") format("woff2");font-weight:100 900}
+*{box-sizing:border-box;margin:0}
+body{--night:#071A55;--blue:#0A48D8;--sub:#33477F;font:500 40px/1.32 Outfit,sans-serif;color:var(--night)}
+.piece{position:relative;overflow:hidden;width:var(--w);height:var(--h);background:radial-gradient(95% 75% at 12% 4%,#E3EDFF 0,rgba(227,237,255,0) 100%),linear-gradient(155deg,#D3E1FA 10%,#B4C7EC 78%)}
+.piece::before{content:"";position:absolute;inset:auto 0 0;height:var(--floor,24%);background:linear-gradient(180deg,rgba(222,233,251,0),#D6E3F9 22%,#DFEAFC 60%,#CBDAF4)}
+.piece>*{position:absolute}
+.logo{left:var(--m,72px);top:var(--m,72px);display:flex;align-items:center;gap:18px;font-size:44px;font-weight:600;letter-spacing:.01em;z-index:5}
+.logo img{height:64px}
+.text{left:var(--m,72px);z-index:4}
+h1{font-weight:600;letter-spacing:-.028em;line-height:1.02;text-wrap:balance}
+.text p{color:var(--sub);margin-top:.75em;text-wrap:pretty}
+.big{font-size:3.4em;line-height:.86;letter-spacing:-.05em;font-weight:600;display:block}
+/* glass S, in its two halves */
+.s{aspect-ratio:1332/1423}
+.s img{position:absolute;inset:0;width:100%;height:100%}
+.s img:first-child{transform:translateX(calc(var(--open,0)*-1%))}
+.s img:last-child{transform:translateX(calc(var(--open,0)*1%))}
+/* what stands on the podium */
+.stage{display:flex;flex-direction:column-reverse;align-items:center;z-index:2}
+.stage .pod{width:100%;transform:translateX(2.9%)}
+.stage .on{position:relative;z-index:1;margin-bottom:-9%;display:block}
+.stage .on img{display:block;width:100%}
+.stage .on::before{content:"";position:absolute;z-index:-1;left:-4%;right:-6%;bottom:-3%;height:9%;border-radius:50%;background:radial-gradient(closest-side,rgba(20,45,120,.45),rgba(20,45,120,0))}
+/* the tablet: a plain one of our own, with a real screen of the app in it */
+.tablet{--r:calc(var(--tw)*.055);width:var(--tw);padding:calc(var(--tw)*.034);border-radius:var(--r);background:linear-gradient(140deg,#2b3350,#0b1026 40%,#141a36);box-shadow:0 0 0 calc(var(--tw)*.004) #93a6cf,calc(var(--tw)*.02) calc(var(--tw)*.05) calc(var(--tw)*.12) rgba(10,32,110,.38),calc(var(--tw)*.005) calc(var(--tw)*.012) calc(var(--tw)*.03) rgba(10,32,110,.3);z-index:3}
+.tablet img{display:block;width:100%;border-radius:calc(var(--r)*.45)}
+.tablet::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(118deg,rgba(255,255,255,.16),rgba(255,255,255,0) 32%);pointer-events:none}
+/* a question card with the glass sheet behind it */
+.card{width:var(--cw);height:calc(var(--cw)*1.06);z-index:3}
+.card::before{content:"";position:absolute;inset:-1.5%;transform:rotate(4deg) translate(1.5%,0);background:url("../../../src/assets/kiosk/card-back.webp") center/100% 100%}
+.card::after{content:"";position:absolute;inset:0;border-radius:calc(var(--cw)*.09);background:linear-gradient(160deg,#fff 60%,#EEF4FF);box-shadow:0 calc(var(--cw)*.05) calc(var(--cw)*.1) rgba(20,50,140,.26),inset 0 -4px 8px rgba(160,185,235,.5)}
+.card img{position:absolute;z-index:2;width:62%;left:6%;top:-11%;filter:drop-shadow(0 calc(var(--cw)*.03) calc(var(--cw)*.03) rgba(20,50,140,.28))}
+.card b{position:absolute;z-index:2;left:8%;right:7%;bottom:8%;font-weight:600;letter-spacing:-.025em;line-height:1.05;font-size:calc(var(--cw)*.105);text-wrap:balance}
+/* glass bars, as the kiosk's buttons */
+.btn{--bh:140px;height:var(--bh);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:600;letter-spacing:-.02em;font-size:calc(var(--bh)*.36);z-index:4;padding:0 calc(var(--bh)*.7) 0 calc(var(--bh)*.5);white-space:nowrap}
+.btn::before{content:"";position:absolute;inset:0;z-index:-1;border-style:solid;border-width:0 calc(var(--bh)*.77);border-image:var(--plate,url("../../../src/assets/kiosk/btn-main.webp")) 0 231 fill stretch;filter:drop-shadow(0 14px 22px rgba(3,20,90,.28))}
+.btn.no{--plate:url("../../../src/assets/kiosk/btn-no.webp")}
+.btn.yes{--plate:url("../../../src/assets/kiosk/btn-yes.webp");padding:0 calc(var(--bh)*.5) 0 calc(var(--bh)*.7)}
+.photo{inset:0;width:100%;height:100%;object-fit:cover}
+.fine{right:var(--m,72px);bottom:34px;font-size:22px;color:var(--sub);z-index:5}
