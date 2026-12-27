@@ -51,19 +51,9 @@
     /* Custom tokens — Suaipe brand gradient + glow */
     --gradient-primary: linear-gradient(135deg, hsl(217, 91%, 60%), hsl(188, 86%, 53%));
     --gradient-card: linear-gradient(145deg, hsl(220, 45%, 16%), hsl(220, 55%, 10%));
-    --gradient-success: linear-gradient(135deg, hsl(168, 76%, 52%), hsl(188, 86%, 53%));
     --shadow-glow: 0 0 40px hsl(217 91% 60% / 0.35);
     --shadow-card: 0 20px 60px hsl(0 0% 0% / 0.4);
     --font-display: 'Space Grotesk', sans-serif;
-
-    --sidebar-background: 0 0% 98%;
-    --sidebar-foreground: 240 5.3% 26.1%;
-    --sidebar-primary: 240 5.9% 10%;
-    --sidebar-primary-foreground: 0 0% 98%;
-    --sidebar-accent: 240 4.8% 95.9%;
-    --sidebar-accent-foreground: 240 5.9% 10%;
-    --sidebar-border: 220 13% 91%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
   }
 }
 
@@ -245,12 +235,6 @@
   70%     { transform: translate(-55px,-35px) scale(0.85); }
 }
 
-/* Sonar rings expanding from CTA button */
-@keyframes at-sonar {
-  0%   { transform: scale(1);   opacity: 0.65; }
-  100% { transform: scale(2.4); opacity: 0;    }
-}
-
 @layer utilities {
   .gradient-primary {
     background: var(--gradient-primary);
@@ -263,10 +247,6 @@
 
   .gradient-card {
     background: var(--gradient-card);
-  }
-
-  .gradient-success {
-    background: var(--gradient-success);
   }
 
   .shadow-glow {

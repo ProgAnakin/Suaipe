@@ -6,7 +6,7 @@
 
 /* ── tokens ─────────────────────────────────────────── */
 .kiosk{
-  --night:#071A55;--blue:#0A48D8;--blue-press:#0838A8;--cyan:#4CCAFF;--light:#DCE7F7;--white:#fff;
+  --night:#071A55;--blue:#0A48D8;
   --sub:#33477F;--line:#7388B8;--error:#B3261E;
   --shade:0 18px 40px rgba(38,78,170,.22);
   --safe-top:env(safe-area-inset-top,0px);--safe-bottom:env(safe-area-inset-bottom,0px);
