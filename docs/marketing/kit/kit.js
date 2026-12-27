@@ -44,6 +44,10 @@ const tablet = (name, tw, o) => `<div class="tablet" style="--tw:${tw}px;${css(o
 const card = (topic, label, cw, o) => `<div class="card" style="--cw:${cw}px;${css(o)}"><img src="${K}t-${topic}.webp" alt=""><b>${label}</b></div>`;
 const btn = (label, kind, bh, o) => `<div class="btn ${kind}" style="--bh:${bh}px;${css(o)}">${label}</div>`;
 
+const note = (h, p, o) => `<div class="note" style="${css(o)}"><b>${h}</b><span>${p}</span></div>`;
+const TOPICS = [["audio", "Audio"], ["travel", "Travel"], ["sport", "Sport"], ["tech", "Tech"], ["wellness", "Wellness"], ["style", "Style"], ["productivity", "Productivity"], ["recovery", "Recovery"]];
+const COLOURS = [["#DCE7F7", "Light", "the room"], ["#FFFFFF", "White", "podium, cards"], ["#4CCAFF", "Cyan", "the glass's edge"], ["#0A48D8", "Logo blue", "what can be tapped"], ["#33477F", "Slate", "second text"], ["#071A55", "Night", "text"]];
+
 /** The corners of the tablet's glass in video/public/people/handoff.webp (measured in video/src/people.ts): TL, TR, BR, BL. */
 const HANDOFF_QUAD = [[228, 232], [649, 215], [702, 819], [268, 850]];
 /** The CSS matrix that lays a w×h picture onto four corners. */
@@ -71,6 +75,13 @@ const PIECES = {
   // wide
   "link": [1200, 627, () => S({ width: 560, right: 60, top: 10 }) + tablet("quiz", 316, { right: 44, top: 82, transform: "rotate(5deg)" }) + tablet("result", 316, { right: 270, top: 120, transform: "rotate(-4deg)" }) + logo({ "--m": "56px" }) + text(c.wide, c.wideSub, { left: 56, top: 190, width: 500 }, 58, 28)],
   "wide": [1600, 900, () => S({ width: 830, right: 60, top: 20 }) + tablet("quiz", 460, { right: 60, top: 120, transform: "rotate(5deg)" }) + tablet("result", 460, { right: 390, top: 180, transform: "rotate(-4deg)" }) + logo({ "--m": "80px" }) + text(c.wide, c.wideSub, { left: 80, top: 270, width: 640 }, 78, 38)],
+  // the README (English only): the repository's card and the look, piece by piece → docs/socialpreview.png, docs/media/look-*.jpg
+  "social": [1280, 640, () => S({ width: 600, right: 40, top: 10 }) + tablet("quiz", 322, { right: 44, top: 84, transform: "rotate(5deg)" }) + tablet("result", 322, { right: 280, top: 118, transform: "rotate(-4deg)" }) + logo({ "--m": "64px" }) + text(c.wide, c.wideSub, { left: 64, top: 196, width: 520 }, 62, 29)],
+  "look-logo": [1600, 690, () => S({ width: 380, left: 100, top: 44 }) + S({ width: 380, left: 610, top: 44 }, 26) + btn("No", "no", 92, { left: 556, width: 230, top: 416 }) + btn("Yes", "yes", 92, { left: 814, width: 230, top: 416 }) + S({ width: 380, right: 100, top: 44 }) + stage(P + "echobox-riff.webp", 330, 84, { right: 92, bottom: 180 })
+    + note("One logo, two halves", "An S of blue glass whose pieces fit.", { left: 90, top: 540, width: 400 }) + note("It opens for a question", "One half for No, one for Yes.", { left: 600, top: 540, width: 400 }) + note("It closes on the answer", "That is the match.", { right: 90, top: 540, width: 400 })],
+  "look-topics": [1600, 860, () => TOPICS.map(([t, name], i) => `<div class="topic" style="left:${90 + (i % 4) * 365}px;top:${60 + (i >> 2) * 390}px"><img src="${K}t-${t}.webp" alt=""><b>${name}</b></div>`).join("")],
+  "look-system": [1600, 900, () => COLOURS.map(([hex, name, use], i) => `<div class="colour" style="left:${80 + (i % 3) * 236}px;top:${80 + (i >> 1 >> 0 && i > 2 ? 1 : 0) * 380}px"><i style="background:${hex}"></i><b>${name}</b><span>${hex}</span><span>${use}</span></div>`).join("")
+    + `<div class="type" style="left:850px;top:52px;width:690px"><span class="aa">Aa</span><span class="fam">Outfit<br><small>500 · 600 · 700</small></span></div>` + btn("Send me the discount code", "main", 132, { left: 842, top: 372, width: 678 }) + card("audio", "Does music follow you everywhere you go?", 292, { left: 880, top: 566 }) + stage(P + "lunaring-halo.webp", 320, 66, { left: 1220, bottom: 24 })],
   "cover": [1584, 396, () => S({ width: 470, right: 40, top: -60 }) + stage(P + "aurae-pulse-pro.webp", 300, 74, { right: 330, bottom: 14 }) + logo({ left: 420, top: 70 }) + text(c.wide, "", { left: 420, top: 160, width: 560 }, 58)],
 };
 const [w, h, draw] = PIECES[q.get("piece")];

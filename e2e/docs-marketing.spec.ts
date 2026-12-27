@@ -11,6 +11,8 @@ import { signInAs } from "./support/staff";
 
 const LANGS = ["en", "pt", "it"] as const;
 const PIECES = ["1-hook", "2-quiz", "3-match", "4-mail", "5-shop", "6-cta", "square", "in-store", "story-question", "story-match", "link", "wide", "cover"];
+/** the README's own: the repository's card and the three boards of the look */
+const README_PIECES = ["social", "look-logo", "look-topics", "look-system"];
 const here = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 const SCREENS = here("../node_modules/.cache/marketing"), OUT = here("../docs/marketing"), KIT = here("../docs/marketing/kit/kit.html");
 
@@ -59,12 +61,13 @@ for (const lang of LANGS) test(`marketing ${lang}`, async ({ browser }) => {
 
   fs.mkdirSync(`${OUT}/${lang}`, { recursive: true });
   const page = await browser.newPage({ viewport: { width: 1600, height: 1920 }, deviceScaleFactor: 1 });
-  for (const piece of PIECES) {
+  for (const piece of lang === "en" ? [...PIECES, ...README_PIECES] : PIECES) {
     await page.goto(`file://${KIT}?piece=${piece}&lang=${lang}&screens=file://${SCREENS}`);
     await page.evaluate(() => Promise.all([document.fonts.ready, ...[...document.images].map((i) => i.decode())]));
     // no word may leave the picture
     expect(await page.evaluate(() => { const r = document.querySelector(".piece")!.getBoundingClientRect(); return [...document.querySelectorAll("h1,p,b,.btn,.fine")].filter((e) => { const b = e.getBoundingClientRect(); return b.left < r.left || b.right > r.right || b.bottom > r.bottom; }).map((e) => e.textContent); }), piece).toEqual([]);
-    await page.locator(".piece").screenshot({ path: `${OUT}/${lang}/${piece}.jpg`, type: "jpeg", quality: 93 });
+    const path = piece === "social" ? here("../docs/socialpreview.png") : piece.startsWith("look-") ? here(`../docs/media/${piece}.jpg`) : `${OUT}/${lang}/${piece}.jpg`;
+    await page.locator(".piece").screenshot(path.endsWith(".png") ? { path } : { path, type: "jpeg", quality: 93 });
   }
   await page.context().close();
 });

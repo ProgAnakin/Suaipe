@@ -40,3 +40,17 @@ h1{font-weight:600;letter-spacing:-.028em;line-height:1.02;text-wrap:balance}
 .btn.yes{--plate:url("../../../src/assets/kiosk/btn-yes.webp");padding:0 calc(var(--bh)*.5) 0 calc(var(--bh)*.7)}
 .photo{inset:0;width:100%;height:100%;object-fit:cover}
 .fine{right:var(--m,72px);bottom:34px;font-size:22px;color:var(--sub);z-index:5}
+/* the README's boards */
+.note{text-align:center;font-size:27px;line-height:1.3;color:var(--sub);z-index:4;text-wrap:balance}
+.note b{display:block;font-weight:600;font-size:36px;letter-spacing:-.02em;color:var(--night);margin-bottom:6px}
+.topic{width:325px;text-align:center}
+.topic img{height:270px;width:100%;object-fit:contain;filter:drop-shadow(0 16px 16px rgba(20,50,140,.26))}
+.topic b{display:block;margin-top:22px;font-weight:600;font-size:34px;letter-spacing:-.02em}
+.colour{width:206px;font-size:22px;line-height:1.35;color:var(--sub)}
+.colour i{display:block;height:206px;border-radius:26px;margin-bottom:16px;box-shadow:0 14px 26px rgba(20,50,140,.2),inset 0 0 0 1px rgba(255,255,255,.55)}
+.colour b{display:block;font-weight:600;font-size:30px;letter-spacing:-.02em;color:var(--night)}
+.colour span{display:block}
+.type{display:flex;align-items:flex-end;gap:34px}
+.type .aa{font-size:300px;line-height:.95;font-weight:600;letter-spacing:-.05em}
+.type .fam{font-size:62px;line-height:1.05;font-weight:600;letter-spacing:-.02em;padding-bottom:42px}
+.type small{font-size:28px;font-weight:500;letter-spacing:0;color:var(--sub)}
