@@ -1,86 +1,145 @@
 <div align="center">
 
-<img src="docs/socialpreview.png" alt="Suaipe — iPad-first product discovery kiosk for physical retail" width="100%"/>
+<a href="https://suaipe.vercel.app"><img src="docs/socialpreview.png" alt="Suaipe. Eight questions, one right product: an iPad kiosk that helps shoppers choose" width="100%"/></a>
 
-# Suaipe
-
-**An iPad-first product-discovery kiosk for physical retail.**
+<br/>
 
 [![CI](https://github.com/ProgAnakin/Suaipe/actions/workflows/ci.yml/badge.svg)](https://github.com/ProgAnakin/Suaipe/actions/workflows/ci.yml)
-[![Version](https://img.shields.io/badge/version-2.0.1-3b82f6)](./CHANGELOG.md)
-[![Tests](https://img.shields.io/badge/tests-401%20unit%20%C2%B7%2094%20e2e%20%C2%B7%20213%20SQL-22d3ee)](#-quality)
-[![Languages](https://img.shields.io/badge/i18n-5%20languages-22d3ee)](./src/i18n/translations.ts)
+[![Version](https://img.shields.io/badge/version-2.0.1-0A48D8)](./CHANGELOG.md)
+[![Tests](https://img.shields.io/badge/tests-442%20unit%20%C2%B7%20132%20browser%20%C2%B7%20233%20SQL-0A48D8)](#-quality)
+[![Languages](https://img.shields.io/badge/languages-IT%20EN%20PT%20ES%20FR-4CCAFF)](./src/i18n/translations.ts)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black)](https://react.dev/)
 [![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL%20%2B%20Edge%20Functions-3ECF8E?logo=supabase&logoColor=white)](https://supabase.com/)
-[![License](https://img.shields.io/badge/license-Proprietary-red)](./LICENSE)
+[![License](https://img.shields.io/badge/license-Proprietary-071A55)](./LICENSE)
 
-*A customer swipes through eight questions, gets one product recommendation with a personal discount code, and receives a follow-up e-mail in their own language. The store gets consented, first-party leads, a CRM feed and per-store numbers.*
+**An idle iPad in a shop becomes a short conversation.**<br/>
+The customer swipes through eight questions, gets **one** product and a personal discount code by e-mail, in their own language.<br/>
+The shop gets a contact, with consent, and numbers it can use.
 
-### 🌐 [**Live demo → suaipe.vercel.app**](https://suaipe.vercel.app)
+### [Try it → suaipe.vercel.app](https://suaipe.vercel.app)
 
-*Made for an iPad on a stand · works in any modern browser*
+[See it move](#see-it-move) · [The look](#the-look) · [The screens](#the-screens) · [How it works](#how-it-works) · [Security](#️-security--privacy) · [Get started](#-getting-started)
 
 </div>
 
 ---
 
-## Overview
+## See it move
 
-**Suaipe** turns an idle in-store iPad into a conversion touchpoint. A customer answers eight swipe questions; a matching algorithm recommends **one** product from the store's own catalogue and issues a unique discount code; a personalised e-mail follows, in the customer's language. The whole experience takes about two minutes and runs unattended.
+<table align="center">
+  <tr>
+    <td width="33%"><img src="docs/media/attract.webp" width="100%" alt="The attract screen: the glass S opens and the shop's next product comes out of it"/></td>
+    <td width="33%"><img src="docs/media/quiz.webp" width="100%" alt="The quiz: thick white cards swiped to yes or no, each with a glass object of its topic"/></td>
+    <td width="33%"><img src="docs/media/match.webp" width="100%" alt="The match: the two halves of the S close behind the chosen product on its podium"/></td>
+  </tr>
+  <tr>
+    <td align="center"><b>It calls.</b><br/>The logo opens and the shop's own products come out of it.</td>
+    <td align="center"><b>It asks.</b><br/>Eight cards, a swipe or a tap. The card follows the finger.</td>
+    <td align="center"><b>It answers.</b><br/>The two halves close behind one product. That is the match.</td>
+  </tr>
+</table>
 
-**Built for** physical retail with a curated catalogue — tech, beauty, gifts, sports, fragrance — where customers roughly know what they want but are overwhelmed by choice.
-
-**Status:** in production on iPad across four stores.
-
-### What it delivers
-
-- 📥 **First-party lead capture** with explicit GDPR consent, recorded with a timestamp for every lead
-- 🎯 **One recommendation, not a catalogue** — eight questions in, one product out
-- 🎟️ **Personal discount codes** issued server-side and e-mailed in IT / EN / PT / ES / FR
-- 🏪 **Multi-store** — each store has its own active catalogue, prices, photos and discounts, managed from one dashboard
-- 📊 **Numbers that add up** — conversion funnel, per-store breakdowns, code redemption (exact beyond 1,000 leads, exportable)
-- 🎓 **Consultant training** — manager-written sales guides per product
+> [!NOTE]
+> These films show **Vitrine**, the kiosk's new look. It is finished, tested and in this repository, but **switched off by default**: the shops still run the
+> look [further down](#the-look-that-is-live-today). One setting turns it on, shop by shop or on a single iPad ([how](./docs/design/vitrine/README.md#switching-it-on)).
+> Films and screenshots are recorded from the real app with fictional data (`npm run docs:films`, `npm run docs:screenshots`).
 
 ---
 
-## 📸 Screens
+## The look
 
-> Generated from the real app with fictional sample data (`npm run docs:screenshots` — see [`docs/screenshots`](./docs/screenshots/README.md)).
+*Vitrine* is Portuguese and French for a shop window. The kiosk is a bright showroom, and the logo is its architecture: everything you can touch is made of the
+logo's blue glass, and everything that carries something is white.
 
-**The kiosk**
+<img src="docs/media/look-logo.jpg" width="100%" alt="The logo is two halves of blue glass. It opens for a question, one half for No and one for Yes, and closes on the answer behind the product"/>
 
-<table align="center">
-  <tr>
-    <td align="center"><b>Attract</b></td>
-    <td align="center"><b>Welcome</b></td>
-    <td align="center"><b>Quiz</b></td>
-    <td align="center"><b>Match</b></td>
-    <td align="center"><b>Done</b></td>
-  </tr>
-  <tr>
-    <td><img src="docs/screenshots/attract.jpg" width="190" alt="Attract screen"/></td>
-    <td><img src="docs/screenshots/welcome.jpg" width="190" alt="Welcome screen with consent"/></td>
-    <td><img src="docs/screenshots/quiz.jpg" width="190" alt="Swipe quiz"/></td>
-    <td><img src="docs/screenshots/result.jpg" width="190" alt="Match result"/></td>
-    <td><img src="docs/screenshots/success.jpg" width="190" alt="Confirmation"/></td>
-  </tr>
-</table>
+The buttons are bars of the same glass, cut at the logo's angle. Colours, type, card and podium come from one small set of rules:
 
-**The staff areas**
+<img src="docs/media/look-system.jpg" width="100%" alt="Six colours from light to night, the Outfit typeface, the glass button, the question card and a product on the white podium"/>
+
+Each of the eight topics has an object of its own, modelled in 3D, with a movement of its own when its card is on top:
+
+<img src="docs/media/cards.webp" width="100%" alt="The eight topics as glass objects, moving: headphones, suitcase, dumbbell, chip, leaf, glasses, bolt and moon"/>
+
+Motion always says something, nothing makes a touch wait, and *Reduce Motion* is honoured. The rules, the approved pictures and the 3D sources are in
+[`docs/design/vitrine`](./docs/design/vitrine/README.md).
+
+---
+
+## The screens
 
 <table align="center">
   <tr>
-    <td align="center"><b>Manager · Sessions &amp; Codes</b></td>
-    <td align="center"><b>Stats</b></td>
-    <td align="center"><b>Consultants</b></td>
+    <td width="20%"><img src="docs/screenshots/vitrine/attract.jpg" width="100%" alt="Attract"/></td>
+    <td width="20%"><img src="docs/screenshots/vitrine/welcome.jpg" width="100%" alt="Welcome, with the consent"/></td>
+    <td width="20%"><img src="docs/screenshots/vitrine/quiz.jpg" width="100%" alt="Quiz"/></td>
+    <td width="20%"><img src="docs/screenshots/vitrine/result.jpg" width="100%" alt="Match"/></td>
+    <td width="20%"><img src="docs/screenshots/vitrine/success.jpg" width="100%" alt="Done"/></td>
   </tr>
   <tr>
-    <td><img src="docs/screenshots/manager.png" width="300" alt="Manager dashboard"/></td>
-    <td><img src="docs/screenshots/stats.png" width="300" alt="Stats dashboard"/></td>
-    <td><img src="docs/screenshots/consulente.png" width="300" alt="Consultant product guide"/></td>
+    <td align="center"><b>1 · Attract</b></td>
+    <td align="center"><b>2 · Welcome</b><br/>language, name, consent</td>
+    <td align="center"><b>3 · Quiz</b><br/>eight cards</td>
+    <td align="center"><b>4 · Match</b><br/>one product</td>
+    <td align="center"><b>5 · Done</b><br/>the code is on its way</td>
   </tr>
 </table>
+
+Turned on its side, the iPad gets layouts drawn for it, not the same ones squeezed:
+
+<table align="center">
+  <tr>
+    <td width="33%"><img src="docs/screenshots/vitrine/attract-landscape.jpg" width="100%" alt="Attract, landscape"/></td>
+    <td width="33%"><img src="docs/screenshots/vitrine/quiz-landscape.jpg" width="100%" alt="Quiz, landscape"/></td>
+    <td width="33%"><img src="docs/screenshots/vitrine/result-landscape.jpg" width="100%" alt="Match, landscape"/></td>
+  </tr>
+</table>
+
+### For the people who run the shop
+
+<table align="center">
+  <tr>
+    <td width="33%"><img src="docs/screenshots/manager.png" width="100%" alt="Manager: sessions and codes"/></td>
+    <td width="33%"><img src="docs/screenshots/stats.png" width="100%" alt="Stats"/></td>
+    <td width="33%"><img src="docs/screenshots/consulente.png" width="100%" alt="Consultant product guide"/></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Manager</b><br/>leads, codes, catalogue, e-mail texts</td>
+    <td align="center"><b>Stats</b><br/>funnel, products, hours, export</td>
+    <td align="center"><b>Consultants</b><br/>a sales guide per product</td>
+  </tr>
+</table>
+
+### The look that is live today
+
+<details>
+<summary>The kiosk the shops run now: same questions, same data, same guarantees</summary>
+<br/>
+<table align="center">
+  <tr>
+    <td width="20%"><img src="docs/screenshots/attract.jpg" width="100%" alt="Attract, current look"/></td>
+    <td width="20%"><img src="docs/screenshots/welcome.jpg" width="100%" alt="Welcome, current look"/></td>
+    <td width="20%"><img src="docs/screenshots/quiz.jpg" width="100%" alt="Quiz, current look"/></td>
+    <td width="20%"><img src="docs/screenshots/result.jpg" width="100%" alt="Match, current look"/></td>
+    <td width="20%"><img src="docs/screenshots/success.jpg" width="100%" alt="Done, current look"/></td>
+  </tr>
+</table>
+</details>
+
+---
+
+## What a shop gets
+
+- **Contacts it may use.** Name and e-mail with an explicit, unticked consent, stored with its time.
+- **One recommendation, not a catalogue.** From the products that shop really has active, at its prices.
+- **A personal discount code**, issued by the server and e-mailed in Italian, English, Portuguese, Spanish or French.
+- **Several shops, one dashboard.** Each has its own active products, prices, photos and discounts.
+- **Numbers that add up.** Started, reached a match, claimed, code used: per shop and per period, exact beyond 1,000 leads, exportable.
+- **A kiosk that looks after itself.** It resets when a customer walks away, stays awake, and keeps working when the wifi does not.
+
+**Built for** shops with a chosen range (tech, beauty, gifts, sport, fragrance) whose customers roughly know what they want and are put off by the choice.
+**Status:** in production on iPad across four stores.
 
 ---
 
@@ -88,7 +147,7 @@
 
 1. **Attract** → a customer taps. **Welcome**: language (IT / EN / PT / ES / FR), first name, last name, e-mail and the privacy consent.
 2. **Quiz**: eight yes/no cards, swiped or tapped. Each card belongs to one of eight tags — `audio`, `productivity`, `recovery`, `sport`, `style`, `tech`, `travel`, `wellness`; a "yes" activates its tag.
-3. **Match**: every product in the store's catalogue carries about three tags. The product whose tags overlap most with the customer's wins (ties are broken at random); the match percentage is the share of its tags the customer activated, shown between 45 % and 98 %.
+3. **Match**: every product in the store's catalogue carries about three tags. The product whose tags overlap most with the customer's wins (ties are broken at random); the match percentage kept with the lead is the share of its tags the customer activated, between 45 and 98.
 4. **Claim**: the lead is stored (with the product snapshot and the consent timestamp) and a database webhook calls the `on-session-created` Edge Function, which issues the code (`SUP-XXXXXXXX##`, the last two digits being the discount), builds the e-mail in the customer's language and sends it through Brevo. It also relays the lead to a Google Sheet (CRM), if configured.
 5. After 45 s without a touch (90 s on the welcome form and the result screen) the kiosk warns, then returns to the attract screen for the next customer.
 
@@ -130,33 +189,33 @@ flowchart LR
 
 ---
 
-## ✨ Features
+## What is inside
 
 ### The kiosk (`/`)
-- 🃏 **Swipe quiz** — eight cards, gestures or buttons, haptic feedback where the device has it
-- 🌍 **Five languages** — Italian (the reference), English, Portuguese, Spanish, French; `<html lang>` follows the choice
-- 🎁 **Personal discount codes** — unique per visit
-- 📧 **E-mail in the customer's language** — product, video, discount code, FAQ; the wording is edited in the Manager, per language, and applies to the next e-mail without a redeploy
-- 🔄 **Stays current** — the catalogue, prices, store settings and quiz cards are re-read when the iPad is idle on the attract screen (every five minutes), wakes up, reconnects or restarts; a half-answered refresh never replaces a good catalogue
-- 🔁 **Safe claims** — a lead is stored once even if the network drops the answer (idempotent retry); nothing waits forever (12 s per attempt)
-- 📥 **Survives an outage** — when the shop's wifi or the backend is down, the kiosk keeps working on its last catalogue and keeps the leads on the iPad until they can be delivered (7 days at most)
-- 💤 **Unattended** — inactivity reset, wake lock, an offline banner, a catalogue cache that survives a bad connection
-- 🎵 **Synthesised soundtrack** — generative Web Audio, no audio files
+- **Swipe quiz** — eight cards, gestures or buttons, haptic feedback where the device has it
+- **Five languages** — Italian (the reference), English, Portuguese, Spanish, French; `<html lang>` follows the choice
+- **Personal discount codes** — unique per visit
+- **E-mail in the customer's language** — product, video, discount code, FAQ; the wording is edited in the Manager, per language, and applies to the next e-mail without a redeploy
+- **Stays current** — the catalogue, prices, store settings and quiz cards are re-read when the iPad is idle on the attract screen (every five minutes), wakes up, reconnects or restarts; a half-answered refresh never replaces a good catalogue
+- **Safe claims** — a lead is stored once even if the network drops the answer (idempotent retry); nothing waits forever (12 s per attempt)
+- **Survives an outage** — when the shop's wifi or the backend is down, the kiosk keeps working on its last catalogue and keeps the leads on the iPad until they can be delivered (7 days at most)
+- **Unattended** — inactivity reset, wake lock, an offline banner, a catalogue cache that survives a bad connection
+- **Synthesised soundtrack** — generative Web Audio, no audio files
 
 ### Manager (`/manager`)
-- 📬 **Sessions & Codes** — every lead with its code and e-mail status; filter by status, date, product, match; search; mark a code as used; export **all** leads to CSV; purge old leads (a store responsible can only purge their own store)
-- 🛍️ **Catalogue** — products, per-store overrides (active, price, photo, video, discount, FAQ), bulk actions, price import/export by CSV, send a product set to another store
-- 🗂️ **Management** — global catalogue, quiz cards (at most eight active), e-mail template, roles, consultant guides
-- 🕘 **History** — audit trail of catalogue changes
-- 🏪 **Roles** — `manager` (every store) · `consulente_responsabile` (their own store, no Management) · `consulente` (training only)
+- **Sessions & Codes** — every lead with its code and e-mail status; filter by status, date, product, match; search; mark a code as used; export **all** leads to CSV; purge old leads (a store responsible can only purge their own store)
+- **Catalogue** — products, per-store overrides (active, price, photo, video, discount, FAQ), bulk actions, price import/export by CSV, send a product set to another store
+- **Management** — global catalogue, quiz cards (at most eight active), e-mail template, roles, consultant guides
+- **History** — audit trail of catalogue changes
+- **Roles** — `manager` (every store) · `consulente_responsabile` (their own store, no Management) · `consulente` (training only)
 
 ### Stats (`/stats`)
-- 📈 Funnel `started → result shown → claimed` and claim rate, **for the selected store and dates**
-- 🏆 Product ranking, match distribution, hourly and weekly activity, e-mail delivery, code usage
-- 📤 GDPR-aware CSV export
+- Funnel `started → result shown → claimed` and claim rate, **for the selected store and dates**
+- Product ranking, match distribution, hourly and weekly activity, e-mail delivery, code usage
+- GDPR-aware CSV export
 
 ### Consultants (`/consulente`)
-- 🎓 Read-only guides per product: what the customer sees, a description, two selling insights and the manager's advice, in Italian or English
+- Read-only guides per product: what the customer sees, a description, two selling insights and the manager's advice, in Italian or English
 - *Files & manuals* is a placeholder in the interface; the table exists (`product_guide_files`) but the upload UI is not built.
 
 ---
@@ -166,7 +225,7 @@ flowchart LR
 | Area | How it is handled |
 |---|---|
 | **Staff sign-in** | Supabase Auth + **TOTP (aal2) on every staff area** — an account without a TOTP factor must enrol before it gets in. `/manager` sends anyone below aal2 to the sign-in on `/stats`; `/consulente` has its own sign-in with the same step. The kiosk's staff entry (store selection, shortcuts to the dashboards) is a PIN checked by an Edge Function: constant-time comparison, per-address and global lockouts. |
-| **Authorisation** | Row-Level Security on all 15 tables, role-scoped policies, and `SECURITY DEFINER` functions that check the caller's role themselves. Verified by an **attack suite that runs against the real schema** (`supabase/tests`, 125 checks) — see [QA report](./docs/qa/QA-REPORT.md). |
+| **Authorisation** | Row-Level Security on all 15 tables, role-scoped policies, and `SECURITY DEFINER` functions that check the caller's role themselves. Verified by an **attack suite that runs against the real schema** (`supabase/tests`, 233 checks) — see [QA report](./docs/qa/QA-REPORT.md). |
 | **Customer data** | Name and e-mail are plaintext columns protected by RLS (managers: all stores; store responsibles: their own) plus the platform's at-rest encryption — a deliberate choice that keeps search possible ([ADR 003](./docs/adr/003-pii-encryption-at-rest.md)). Retention is a button in the Manager. The service worker never caches customer data. |
 | **What the e-mail says** | The discount, product name, price, image and video in an e-mail come from **your database**, not from the browser that created the lead; an unknown product gets no e-mail. |
 | **Abuse limits** | One e-mail per address per hour (case-insensitive, enforced server-side); at most five leads per address per hour and 120 leads per minute in the database; the e-mail webhook fails closed without its secret. |
@@ -213,7 +272,7 @@ npm run dev               # http://localhost:8080
 | `npm test` | unit tests (Vitest) |
 | `npm run test:e2e` | every browser test (see below) · `test:e2e:smoke` the fast ones · `test:e2e:resilience` the brute-force ones |
 | `npm run test:sql` | build the database from zero and attack it as every role (needs `psql` and a disposable PostgreSQL) |
-| `npm run docs:screenshots` | retake every screenshot in this README |
+| `npm run docs:screenshots` · `docs:films` · `docs:marketing` | retake every screenshot, film and social picture from the running app |
 | `npm run cap:ios` · `cap:android` | native shells through Capacitor |
 
 ---
@@ -223,9 +282,9 @@ npm run dev               # http://localhost:8080
 | Layer | What runs | Where |
 |---|---|---|
 | **Types, lint, build** | `tsc`, ESLint, Vite production build, `npm audit` on production dependencies | every push (GitHub Actions) |
-| **Unit — 401 tests** | matching algorithm, validators, CSV / pagination / search-filter helpers, i18n completeness, hooks, the Edge-Function helpers | every push |
-| **Browser — 94 tests** | the **real kiosk** driven end to end against an in-memory backend that can misbehave: dropped and lost responses, hangs, offline, corrupt device storage, hostile input, 5 languages × the whole visit, 8 screen sizes × every screen, seeded random-tap chaos, a 12-visit soak; and the staff areas with 2,500 leads | smoke on every push; the brute-force suite as its own (advisory) job |
-| **SQL — 213 checks** | all 65 migrations applied to an empty PostgreSQL, then every role attacks the schema (forged discounts, mass deletion, PIN guessing, cross-store reads…) — the whole suite three times: as shipped, with the second factor enforced, and on a database that had drifted — plus 63 checks of the aal1/aal2 gate | every push |
+| **Unit: 442 tests** | matching algorithm, validators, CSV / pagination / search-filter helpers, i18n completeness, hooks, the Edge-Function helpers | every push |
+| **Browser: 132 tests** | the **real kiosk** driven end to end against an in-memory backend that can misbehave: dropped and lost responses, hangs, offline, corrupt device storage, hostile input, 5 languages × the whole visit, up to 20 screen sizes × every screen, in both looks, seeded random-tap chaos, a 12-visit soak; and the staff areas with 2,500 leads | smoke on every push; the brute-force suite as its own (advisory) job |
+| **SQL: 233 checks** | all 66 migrations applied to an empty PostgreSQL, then every role attacks the schema (forged discounts, mass deletion, PIN guessing, cross-store reads…) — the whole suite three times: as shipped, with the second factor enforced, and on a database that had drifted — plus 65 checks of the aal1/aal2 gate | every push |
 
 The browser suite runs on **WebKit** (the engine of a real iPad) in CI. Where WebKit cannot be installed, `E2E_BROWSER=chromium npm run test:e2e` runs the same specs on Chromium with iPad emulation.
 
@@ -234,8 +293,8 @@ The browser suite runs on **WebKit** (the engine of a real iPad) in CI. Where We
 ### Known limitations
 
 - **Product copy is single-language.** Names, descriptions and FAQs live once in `custom_products`; the interface, the quiz cards and the e-mail template are per-language.
-- **A claim needs the network.** If the connection is down the kiosk says so and lets the customer retry; there is no offline queue.
-- **The code validity window is a per-browser setting.** The 6 / 12 / 24 / 48 / 72 h choice in the Manager changes what *that browser* marks as "expired"; it is not stored in the database, and the e-mail text says 24 hours.
+- **Offline, the e-mail waits.** A lead claimed without a connection is kept on the iPad for up to seven days and delivered when the network is back; the code goes out then, not before.
+- **A code is valid for 24 hours, by convention.** The e-mail says so and the Manager marks older codes as expired, but the till is not connected: the shop checks the code by hand.
 - **Bundled demo catalogue.** `src/data/products.ts` is a fallback used only when the catalogue can be read neither from the database nor from the cache at start-up (and as the matcher's test fixture). The live catalogue is `custom_products`.
 - Dev-tooling dependencies still carry advisories (`npm audit`); none ships to users.
 
@@ -261,7 +320,7 @@ The browser suite runs on **WebKit** (the engine of a real iPad) in CI. Where We
 ```
 src/
 ├── pages/            Index (the kiosk orchestrator), Manager, Stats, Consulente, ResetPassword, Privacy
-├── components/       kiosk screens · manager/ · stats/ · consulente/ · ui/ (shadcn)
+├── components/       kiosk screens · kiosk/ (the new look) · manager/ · stats/ · consulente/ · ui/ (shadcn)
 ├── data/             products.ts (matching algorithm + fallback), questions.ts, quiz-cards.ts, stores.ts
 ├── hooks/            wake lock, inactivity reset, kiosk mode, background music, sounds, online status …
 ├── i18n/             translations (5 languages) + language context
@@ -274,7 +333,7 @@ supabase/
 └── tests/            the SQL attack suite (run.sh)
 
 e2e/                  Playwright specs + support/ (mock backend, kiosk driver, staff sessions)
-docs/                 deployment · runbook · edge functions · hardening · ADRs · QA report · screenshots
+docs/                 deployment · runbook · edge functions · hardening · ADRs · QA reports · design · screenshots, films and social pictures
 video/                the product film (Remotion) — an isolated project, never imported by src/
 ```
 
@@ -321,6 +380,8 @@ Staff can also reach these from the kiosk: tap the **logo six times** (or the **
 | [`docs/edge-functions.md`](./docs/edge-functions.md) | the three functions: secrets, payloads, limits |
 | [`docs/server-hardening.md`](./docs/server-hardening.md) | the hardening log |
 | [`docs/qa/QA-REPORT.md`](./docs/qa/QA-REPORT.md) | what was attacked, what broke, what was fixed |
+| [`docs/design/vitrine`](./docs/design/vitrine/README.md) | the look: rules, pictures, 3D sources, how to switch it on |
+| [`docs/marketing`](./docs/marketing/README.md) | pictures for social media, in three languages |
 | [`docs/adr/`](./docs/adr/) | architecture decision records |
 | [`CHANGELOG.md`](./CHANGELOG.md) · [`CONTRIBUTING.md`](./CONTRIBUTING.md) | history · how to contribute |
 
