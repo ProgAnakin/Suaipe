@@ -20,8 +20,8 @@ commands below are run. The account of how these holes were found is in
 | 6 | `verify-pin`: address from the platform, not the client; global throttle | ✅ in the code — redeploy `verify-pin` |
 | 6b | One lasting counter for PIN guesses, proof against simultaneous ones | ✅ migration `20261226000001_pin_counter_shared.sql` + redeploy `verify-pin` |
 | 7 | MFA (TOTP) required to open any staff area | ✅ in the **UI** (`/stats` and `/consulente` walk an account without a factor through enrolment; `/manager` sends anyone below `aal2` back to `/stats`) — ⚠ **not** in the database, see [A](#a-mfa-in-the-database) |
-| 8 | Atomic claim in `on-session-created` | ⏳ optional, see [B](#b-race-proof-idempotency) |
-| 9 | `WHITELIST_EMAILS` bypass | ⏳ keep the secret empty in production, see [C](#c-the-cooldown-bypass) |
+| 8 | One lead, one e-mail, one code, even when the webhook is delivered twice at once | ✅ migration `20261224000001_one_email_per_lead.sql` (`begin_session_email`) + redeploy `on-session-created` |
+| 9 | `WHITELIST_EMAILS` bypass | ⏳ keep the secret empty in production, see [B](#b-the-cooldown-bypass) |
 
 ### Deploy order
 
@@ -79,29 +79,7 @@ adds a staff-only `SECURITY DEFINER` function that does not call `private.requir
 hour) and walk through: sign in on `/stats` → enter the code → `/manager` → Sessions & Codes (check that live updates
 still arrive — the realtime channel must carry the `aal2` token) → mark a code as used → Management → Roles.
 
-### B. Race-proof idempotency
-
-The shipped guard (re-read `email_sent`) covers sequential webhook retries. Two deliveries racing each
-other could both pass it. The obvious "claim by setting `email_sent = true` first" **violates the
-`quiz_sessions_discount_code_required_when_sent` CHECK** (`email_sent` requires a `discount_code`), so use
-the code as the claim instead:
-
-```ts
-const { data: claimed } = await supabase
-  .from("quiz_sessions")
-  .update({ discount_code: code, discount_percent: discountPct })
-  .eq("id", record.id)
-  .is("discount_code", null)          // only the first delivery wins
-  .select("id");
-if (!claimed?.length) return new Response(JSON.stringify({ ok: true, deduped: true }), { status: 200 });
-// … send via Brevo; if Brevo refuses, release the claim so a genuine retry can resend:
-//   await supabase.from("quiz_sessions").update({ discount_code: null }).eq("id", record.id);
-```
-
-This changes the retry semantics (a failed send must release the claim), so test it against a real
-Supabase before shipping.
-
-### C. The cooldown bypass
+### B. The cooldown bypass
 
 `on-session-created` still reads `WHITELIST_EMAILS` (for staff testing). Confirm the production secret is
 empty, or delete the branch in the code.

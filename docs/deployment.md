@@ -80,6 +80,8 @@ Without it the built-in list applies. Remember to replace the demo products that
 ```bash
 supabase functions deploy on-session-created verify-pin relay-to-sheets
 
+# FIRST installation only. On a project that already works, set just the one value you mean to change: a new
+# WEBHOOK_SECRET here without the same value in the webhook's header stops every e-mail.
 supabase secrets set \
   BREVO_API_KEY=… \
   EMAIL_SENDER=noreply@your-domain.com \
@@ -87,7 +89,7 @@ supabase secrets set \
   STAFF_PIN=<six or more digits> \
   ALLOWED_ORIGIN=https://your-kiosk-domain.com \
   SITE_URL=https://your-kiosk-domain.com
-# optional: GOOGLE_SHEETS_WEBHOOK_URL=…   WHITELIST_EMAILS=…
+# optional: GOOGLE_SHEETS_WEBHOOK_URL=…   SHEETS_TIMEZONE=Europe/Rome   WHITELIST_EMAILS=…
 ```
 
 - `EMAIL_SENDER` must be a sender (domain) verified in Brevo with SPF/DKIM, or the e-mails land in spam.
@@ -95,7 +97,8 @@ supabase secrets set \
   an e-mail.
 - `STAFF_PIN`: the kiosk's staff PIN. Use six digits or more: wrong guesses are limited per device and per
   address, and to 20 for everyone within five minutes, which makes brute force impractical — a longer PIN makes
-  it hopeless.
+  it hopeless. The database may hold a second copy (`app_config.staff_pin_hash`), which answers when the function
+  cannot: **a new PIN means changing both** (`runbook.md` §3).
 - **Edge Functions do not deploy by themselves** — redeploy after every change under `supabase/functions/`.
 
 **Database webhook** (Database → Webhooks → *Create*): table `quiz_sessions`, event **Insert**, type

@@ -24,8 +24,8 @@ delivered, or after **7 days**. The staff PIN cannot be checked without a connec
 2. Not paused? <https://status.supabase.com>, then the wifi of the shop.
 3. **Do not** clear the site data of an iPad, reinstall the app or remove it from the Home Screen while leads are waiting:
    that deletes them. Leave the kiosk open and online; the count in the overlay goes down on its own.
-4. Delivered leads are dated by the moment of delivery (`created_at`); `consent_given_at` holds the moment of the visit. A
-   queued claim is not counted as `claimed` in the funnel.
+4. Delivered leads are dated by the moment of delivery (`created_at`); `consent_given_at` holds the moment of the visit. The
+   funnel (`quiz_started`, `result_shown`, `claimed`) of such a visit is recorded on delivery too, not before.
 
 ---
 
@@ -37,7 +37,9 @@ arrived (including spam folder).
 **Triage order:**
 
 0. **Try the button first.** `/manager` → Sessions & Codes → filter *Failed* or *No email* → **Resend e-mail** (sessions up to 24 hours old).
-   It repeats the webhook's call with the same code, waits for the answer and names the reason if it cannot send. It can never send twice.
+   It repeats the webhook's call with the same code, waits for the answer and names the reason if it cannot send. An e-mail known
+   to be sent is never repeated; only if the provider took it and its answer was lost can a resend, five minutes later, bring a second
+   copy — with the same code.
    "The e-mail webhook is missing or disabled" → step 3; "the provider has not accepted it" → steps 1 and 2.
 
 1. **Brevo log first.** Dashboard → Statistics → Emails. Search by recipient
@@ -62,7 +64,9 @@ arrived (including spam folder).
    - `could not reserve the e-mail — nothing sent`: the database call `begin_session_email` failed. Usually transient: resend from
      `/manager`. If it repeats, migration `20261224000001` is missing.
    - `not sent: already_sent | in_progress | rate_limited | expired`: the database said no, and why.
-   - `Brevo error: …`: the provider refused it; fix the cause, then resend from `/manager`.
+   - `unknown product — no e-mail sent`: the lead's product is no longer in the global catalogue.
+   - `catalogue not readable — nothing sent`: a database hiccup, three times in a row. Resend from `/manager`.
+   - `Brevo refused: <status> <code>`: the provider refused it; fix the cause, then resend from `/manager`.
    - No log at all for the session: the webhook isn't firing. Continue to
      step 3.
 
@@ -147,6 +151,15 @@ lockout message.
    ```
    Prefer the `STAFF_PIN` secret and use six digits or more: four digits fall to
    a patient attacker even at 20 guesses per five minutes.
+
+4. **Changing the PIN** means changing it in **both** places: the kiosk asks the database itself when the function does not answer, so an
+   old hash keeps an old PIN alive. The secret first (Dashboard → Edge Functions → Secrets), then, in the SQL editor:
+   ```sql
+   insert into public.app_config (key, value)
+   values ('staff_pin_hash', extensions.crypt('<the new PIN>', extensions.gen_salt('bf')))
+   on conflict (key) do update set value = excluded.value;
+   ```
+   Or `delete from public.app_config where key = 'staff_pin_hash';` to keep the secret as the only door.
 
 ---
 
@@ -255,7 +268,7 @@ select created_at, email, store_id, discount_code, match_percent
  order by created_at desc
  limit 50;
 
--- Wrong staff PINs in the last day, by address (database path only)
+-- Wrong staff PINs in the last day, by address
 select ip_address, count(*) as failures, max(created_at) as last_try
   from admin_access_log
  where not success and created_at > now() - interval '1 day'

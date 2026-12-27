@@ -159,7 +159,7 @@ the Apps Script URL never has to be in a browser bundle.
 | Secret | Required | Description |
 |--------|----------|-------------|
 | `GOOGLE_SHEETS_WEBHOOK_URL` | ✅ | Apps Script `doPost` endpoint |
-| `ALLOWED_ORIGIN` | optional | Restricts CORS (default `*`) |
+| `ALLOWED_ORIGIN` | optional | The one browser origin that may call it. Unset = no browser |
 
 ### Request
 
@@ -172,8 +172,8 @@ Content-Type: application/json
   "email": "customer@example.com", "prodotto": "…", "match": "92%", "store_id": "my-store" }
 ```
 
-Without a valid session token (the public anon key is not one) the call is answered `{ "ok": true }` and
-nothing is relayed. Only the seven fields above are forwarded; each value is cut to 500 characters, line
+Without the session token of a manager or a store responsible (the public anon key is not one) the call is
+answered `{ "ok": true }` and nothing is relayed. Only the seven fields above are forwarded; each value is cut to 500 characters, line
 breaks become spaces, and a value that begins with `= + - @` gets a leading apostrophe. Bodies over 16 KB
 are refused. A failure to reach the Sheet is logged and swallowed — never a 5xx. If the auth environment is
 missing the function refuses instead of relaying unauthenticated.
@@ -186,8 +186,8 @@ missing the function refuses instead of relaying unauthenticated.
 # Start all functions locally (requires Supabase CLI)
 supabase functions serve
 
-# Local secrets
-supabase secrets set STAFF_PIN=000000
+# Local secrets go in supabase/functions/.env (never committed): STAFF_PIN=000000
+# `supabase secrets set` is NOT local: it writes to the linked project, i.e. the shop's PIN.
 
 # Invoke a function locally
 curl -X POST http://localhost:54321/functions/v1/verify-pin \
@@ -199,13 +199,7 @@ curl -X POST http://localhost:54321/functions/v1/verify-pin \
 
 ```bash
 supabase functions deploy on-session-created verify-pin relay-to-sheets
-
-supabase secrets set \
-  BREVO_API_KEY=… EMAIL_SENDER=noreply@your-domain.com \
-  WEBHOOK_SECRET=$(openssl rand -hex 24) \
-  STAFF_PIN=<six or more digits> \
-  ALLOWED_ORIGIN=https://your-kiosk-domain.com SITE_URL=https://your-kiosk-domain.com
 ```
 
-The full go-live order (database first, then functions, then the front end) is in
-[`deployment.md`](./deployment.md).
+The secrets are set once, at the first installation; that and the go-live order (database first, then functions,
+then the front end) are in [`deployment.md`](./deployment.md).
