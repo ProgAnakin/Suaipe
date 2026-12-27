@@ -11,8 +11,8 @@ import { signInAs } from "./support/staff";
 
 const LANGS = ["en", "pt", "it"] as const;
 const PIECES = ["1-hook", "2-quiz", "3-match", "4-mail", "5-shop", "6-cta", "square", "in-store", "story-question", "story-match", "link", "wide", "cover"];
-/** the README's own: the repository's card and the three boards of the look */
-const README_PIECES = ["social", "look-logo", "look-topics", "look-system"];
+/** the README's own: the repository's card and the two boards of the look */
+const README_PIECES = ["social", "look-logo", "look-system"];
 const here = (p: string) => fileURLToPath(new URL(p, import.meta.url));
 const SCREENS = here("../node_modules/.cache/marketing"), OUT = here("../docs/marketing"), KIT = here("../docs/marketing/kit/kit.html");
 
