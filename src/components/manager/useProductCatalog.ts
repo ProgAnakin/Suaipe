@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import type { Database } from "@/integrations/supabase/types";
 import { supabase } from "@/integrations/supabase/client";
 import { type Product } from "@/data/products";
 import { getStoreById } from "@/data/stores";
-import { freshUrl, prepareProductImage } from "@/lib/imageProcessing";
-import { isValidPrice, isValidVideoUrl } from "./managerDashboardUtils";
+import { prepareProductImage } from "@/lib/imageProcessing";
+import { isValidPrice, isValidVideoUrl, videoAddress, withCurrency } from "./managerDashboardUtils";
 import type {
   SettingsMap, PriceMap, ImageMap, VideoMap, DiscountMap, FaqMap, UpdatedAtMap,
   DiscountOption,
@@ -13,6 +14,8 @@ import type { FaqData } from "./FaqModal";
 
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+
+type SettingsPatch = Omit<Database["public"]["Tables"]["product_settings"]["Insert"], "product_id" | "store_id">;
 
 /**
  * Owns the per-store catalog state for the manager dashboard: which
@@ -33,20 +36,38 @@ export const useProductCatalog = (storeId: string) => {
   const [faqOverrides, setFaqOverrides] = useState<FaqMap>({});
   const [updatedAtMap, setUpdatedAtMap] = useState<UpdatedAtMap>({});
   const [customProducts, setCustomProducts] = useState<Product[]>([]);
+  /** products a manager has hidden in every store: the kiosk does not show them, whatever the store's own setting says */
+  const [hiddenEverywhere, setHiddenEverywhere] = useState<ReadonlySet<string>>(new Set());
 
   const [loading, setLoading] = useState(true);
+  const [settingsError, setSettingsError] = useState(false);
+  const [productsError, setProductsError] = useState(false);
   const [savingId, setSavingId] = useState<string | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [uploadingImageId, setUploadingImageId] = useState<string | null>(null);
   const [priceError, setPriceError] = useState<string | null>(null);
   const [videoError, setVideoError] = useState<string | null>(null);
 
+  /** the store on screen: an answer for another one arrives too late to be shown */
+  const storeRef = useRef(storeId);
+  storeRef.current = storeId;
+
+  const saveSettings = useCallback(async (productId: string, values: SettingsPatch) => {
+    const { error } = await supabase.from("product_settings")
+      .upsert({ product_id: productId, store_id: storeId, ...values, updated_at: new Date().toISOString() });
+    if (error) toast.error("Not saved. Check the connection and try again.", { id: "not-saved" });
+    return !error && storeRef.current === storeId;
+  }, [storeId]);
+
   const fetchSettings = useCallback(async () => {
     setLoading(true);
-    const { data } = await supabase
+    setSettingsError(false);
+    const { data, error } = await supabase
       .from("product_settings")
       .select("product_id, active, price_override, image_url, video_url, discount_percent, faq_q1, faq_a1, faq_q2, faq_a2, faq_q3, faq_a3, updated_at")
       .eq("store_id", storeId);
+    if (storeRef.current !== storeId) return true;
+    if (error) setSettingsError(true);
     if (data) {
       const map: SettingsMap = {};
       const prices: PriceMap = {};
@@ -80,16 +101,22 @@ export const useProductCatalog = (storeId: string) => {
       setUpdatedAtMap(updatedAt);
     }
     setLoading(false);
+    return !error;
   }, [storeId]);
 
   useEffect(() => { fetchSettings(); }, [fetchSettings]);
 
   const fetchCustomProducts = useCallback(async () => {
-    const { data } = await supabase
-      .from("custom_products")
-      .select("id, name, description, price, rating, image_url, video_url, tags, faq")
-      .eq("status", "active");
-    if (!data) return;
+    const [{ data, error }, status] = await Promise.all([
+      supabase
+        .from("custom_products")
+        .select("id, name, description, price, rating, image_url, video_url, tags, faq")
+        .eq("status", "active"),
+      supabase.from("product_global_status").select("product_id").eq("hidden", true),
+    ]);
+    setProductsError(!!error || !!status.error);
+    if (!data) return false;
+    setHiddenEverywhere(new Set((status.data ?? []).map((r) => r.product_id)));
     setCustomProducts(
       data.map((r) => ({
         id: r.id,
@@ -103,6 +130,7 @@ export const useProductCatalog = (storeId: string) => {
         faq: (r.faq as { q: string; a: string }[]) ?? [],
       })),
     );
+    return !error && !status.error;
   }, []);
 
   useEffect(() => { fetchCustomProducts(); }, [fetchCustomProducts]);
@@ -121,17 +149,19 @@ export const useProductCatalog = (storeId: string) => {
       .from("product_settings")
       .upsert({ product_id: productId, store_id: storeId, active: targetActive, updated_at: new Date().toISOString() });
 
+    const stillHere = storeRef.current === storeId; // (the manager may have opened another store meanwhile)
     if (error) {
       setSavingId(null);
-      setSettings((prev) => ({ ...prev, [productId]: current }));
+      if (stillHere) setSettings((prev) => ({ ...prev, [productId]: current }));
       setSaveError("Error saving. Check the connection and try again.");
       toast.error("Error saving. Check the connection.");
       return false;
     }
 
-    supabase.auth.getUser().then(({ data }) => {
+    void supabase.auth.getUser().then(async ({ data }) => {
       if (!data.user) return; // session expired — skip audit log rather than write a null-author entry
-      supabase.from("manager_audit_log").insert({
+      // a query is only sent when it is awaited
+      const { error: auditError } = await supabase.from("manager_audit_log").insert({
         user_id: data.user.id,
         user_email: data.user.email,
         product_id: productId,
@@ -140,77 +170,63 @@ export const useProductCatalog = (storeId: string) => {
         new_active: targetActive,
         store_id: storeId,
       });
+      if (auditError) console.error("[suaipe] audit entry not written:", auditError.message);
     });
 
     setSavingId(null);
-    return true;
+    return stillHere;
   }, [settings, storeId]);
 
   const savePriceOverride = useCallback(async (productId: string, price: string) => {
-    const trimmed = price.trim();
-    if (trimmed !== "" && !isValidPrice(trimmed)) {
+    const trimmed = withCurrency(price);
+    if (!isValidPrice(trimmed)) {
       setPriceError("Invalid format (e.g. €49.00)");
       return false;
     }
     setPriceError(null);
-    const { error } = await supabase
-      .from("product_settings")
-      .upsert({
-        product_id: productId,
-        store_id: storeId,
-        price_override: trimmed || null,
-        updated_at: new Date().toISOString(),
-      });
-    if (!error) {
+    const saved = await saveSettings(productId, { price_override: trimmed || null });
+    if (saved) {
       setPriceOverrides((prev) => {
         if (!trimmed) { const n = { ...prev }; delete n[productId]; return n; }
         return { ...prev, [productId]: trimmed };
       });
     }
-    return !error;
-  }, [storeId]);
+    return saved;
+  }, [saveSettings]);
 
   const saveVideoUrl = useCallback(async (productId: string, url: string) => {
-    const trimmed = url.trim();
-    if (trimmed !== "" && !isValidVideoUrl(trimmed)) {
+    const trimmed = videoAddress(url) ?? "";
+    if (!isValidVideoUrl(url)) {
       setVideoError("Invalid URL — use YouTube or Vimeo");
       return false;
     }
     setVideoError(null);
-    await supabase.from("product_settings").upsert({
-      product_id: productId,
-      store_id: storeId,
+    if (!await saveSettings(productId, {
       video_url: trimmed || null,
-      updated_at: new Date().toISOString(),
-    });
+    })) return false;
     setVideoOverrides((prev) => {
       if (!trimmed) { const n = { ...prev }; delete n[productId]; return n; }
       return { ...prev, [productId]: trimmed };
     });
     return true;
-  }, [storeId]);
+  }, [saveSettings]);
 
   const saveDiscount = useCallback(async (productId: string, pct: DiscountOption) => {
-    await supabase.from("product_settings").upsert({
-      product_id: productId,
-      store_id: storeId,
+    if (!await saveSettings(productId, {
       discount_percent: pct,
-      updated_at: new Date().toISOString(),
-    });
+    })) return false;
     setDiscountOverrides((prev) => ({ ...prev, [productId]: pct }));
-  }, [storeId]);
+  }, [saveSettings]);
 
   const saveFaq = useCallback(async (productId: string, faq: FaqData) => {
-    await supabase.from("product_settings").upsert({
-      product_id: productId,
-      store_id: storeId,
+    if (!await saveSettings(productId, {
       faq_q1: faq.q1 || null, faq_a1: faq.a1 || null,
       faq_q2: faq.q2 || null, faq_a2: faq.a2 || null,
       faq_q3: faq.q3 || null, faq_a3: faq.a3 || null,
-      updated_at: new Date().toISOString(),
-    });
+    })) return false;
     setFaqOverrides((prev) => ({ ...prev, [productId]: faq }));
-  }, [storeId]);
+    return true;
+  }, [saveSettings]);
 
   const uploadProductImage = useCallback(async (productId: string, rawFile: File) => {
     if (rawFile.size > MAX_IMAGE_BYTES) {
@@ -230,11 +246,13 @@ export const useProductCatalog = (storeId: string) => {
       setUploadingImageId(null);
       return;
     }
-    const path = `${storeId}/${productId}.${file.type === "image/png" ? "png" : "jpg"}`;
+    // A name of its own for every upload: the file another store received with "Send to store", or that an open form may still give
+    // up, is never replaced under it.
+    const path = `${storeId}/${productId}-${Date.now()}.${file.type === "image/png" ? "png" : "jpg"}`;
 
     const { error: uploadError } = await supabase.storage
       .from("product-images")
-      .upload(path, file, { upsert: true, contentType: file.type });
+      .upload(path, file, { contentType: file.type });
 
     if (uploadError) {
       toast.error("Image upload error: " + uploadError.message);
@@ -245,33 +263,27 @@ export const useProductCatalog = (storeId: string) => {
     const { data: urlData } = supabase.storage
       .from("product-images")
       .getPublicUrl(path);
-    const imageUrl = freshUrl(urlData.publicUrl);
+    const imageUrl = urlData.publicUrl;
 
-    await supabase.from("product_settings").upsert({
-      product_id: productId,
-      store_id: storeId,
+    if (!await saveSettings(productId, {
       image_url: imageUrl,
-      updated_at: new Date().toISOString(),
-    });
+    })) { setUploadingImageId(null); return false; }
 
     setImageOverrides((prev) => ({ ...prev, [productId]: imageUrl }));
     toast.success("Image uploaded.");
     setUploadingImageId(null);
-  }, [storeId]);
+  }, [saveSettings, storeId]);
 
   const removeProductImage = useCallback(async (productId: string) => {
-    await supabase.from("product_settings").upsert({
-      product_id: productId,
-      store_id: storeId,
+    if (!await saveSettings(productId, {
       image_url: null,
-      updated_at: new Date().toISOString(),
-    });
+    })) return false;
     setImageOverrides((prev) => {
       const next = { ...prev };
       delete next[productId];
       return next;
     });
-  }, [storeId]);
+  }, [saveSettings]);
 
   /**
    * Copies a list of products into another store's catalog, carrying this
@@ -279,25 +291,30 @@ export const useProductCatalog = (storeId: string) => {
    */
   const sendToStore = useCallback(async (productIds: string[], targetStoreId: string) => {
     if (productIds.length === 0) return false;
-    const { data: srcRows } = await supabase
+    const read = (store: string) => supabase
       .from("product_settings")
       .select("product_id, price_override, image_url, video_url, discount_percent, faq_q1, faq_a1, faq_q2, faq_a2, faq_q3, faq_a3")
-      .eq("store_id", storeId)
+      .eq("store_id", store)
       .in("product_id", productIds);
-    const byId = new Map((srcRows ?? []).map((r) => [r.product_id, r]));
+    const [source, target] = await Promise.all([read(storeId), read(targetStoreId)]);
+    if (source.error || target.error) { toast.error("The two stores' settings could not be read — nothing was sent."); return false; }
+    const byId = new Map((source.data ?? []).map((r) => [r.product_id, r]));
+    const there = new Map((target.data ?? []).map((r) => [r.product_id, r]));
     const payload = productIds.map((pid) => {
       const src = byId.get(pid);
+      const own = there.get(pid); // what this store never customised stays as the other store has it
+      const faq = src?.faq_q1 || src?.faq_q2 || src?.faq_q3 ? src : own; // (questions travel together, never mixed)
       return {
         product_id: pid,
         store_id: targetStoreId,
         active: true,
-        price_override:   src?.price_override   ?? null,
-        image_url:        src?.image_url        ?? null,
-        video_url:        src?.video_url        ?? null,
-        discount_percent: src?.discount_percent ?? 5,
-        faq_q1: src?.faq_q1 ?? null, faq_a1: src?.faq_a1 ?? null,
-        faq_q2: src?.faq_q2 ?? null, faq_a2: src?.faq_a2 ?? null,
-        faq_q3: src?.faq_q3 ?? null, faq_a3: src?.faq_a3 ?? null,
+        price_override:   src?.price_override   ?? own?.price_override   ?? null,
+        image_url:        src?.image_url        ?? own?.image_url        ?? null,
+        video_url:        src?.video_url        ?? own?.video_url        ?? null,
+        discount_percent: src?.discount_percent ?? own?.discount_percent ?? 5,
+        faq_q1: faq?.faq_q1 ?? null, faq_a1: faq?.faq_a1 ?? null,
+        faq_q2: faq?.faq_q2 ?? null, faq_a2: faq?.faq_a2 ?? null,
+        faq_q3: faq?.faq_q3 ?? null, faq_a3: faq?.faq_a3 ?? null,
         updated_at: new Date().toISOString(),
       };
     });
@@ -308,10 +325,16 @@ export const useProductCatalog = (storeId: string) => {
       toast.error("Error sending products to the store.");
       return false;
     }
-    const target = getStoreById(targetStoreId);
-    toast.success(`${productIds.length} product${productIds.length > 1 ? "s" : ""} sent to ${target?.shortName ?? targetStoreId}.`);
+    const store = getStoreById(targetStoreId);
+    toast.success(`${productIds.length} product${productIds.length > 1 ? "s" : ""} sent to ${store?.shortName ?? targetStoreId}.`);
     return true;
   }, [storeId]);
+
+  /** Refresh, and coming back from Management: the products themselves may have changed, not only this store's settings */
+  const refetch = useCallback(async () => {
+    const ok = await Promise.all([fetchSettings(), fetchCustomProducts()]);
+    return ok.every(Boolean);
+  }, [fetchSettings, fetchCustomProducts]);
 
   return {
     // Data
@@ -323,8 +346,10 @@ export const useProductCatalog = (storeId: string) => {
     faqOverrides,
     updatedAtMap,
     customProducts,
+    hiddenEverywhere,
     // Status
     loading,
+    loadError: settingsError || productsError,
     savingId,
     saveError,
     uploadingImageId,
@@ -333,7 +358,7 @@ export const useProductCatalog = (storeId: string) => {
     setPriceError,
     setVideoError,
     // Actions
-    refetch: fetchSettings,
+    refetch,
     saveProductActive,
     savePriceOverride,
     saveVideoUrl,

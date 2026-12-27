@@ -121,6 +121,8 @@ export function seedTables(): Record<string, Row[]> {
 }
 
 // ── PostgREST filter emulation (eq/neq/gt/gte/lt/lte/in/is/like/ilike, order, limit, offset) ─────
+/** what an upsert without on_conflict merges on, where it is not `id` */
+const PRIMARY_KEY: Record<string, string[]> = { product_settings: ["product_id", "store_id"], product_global_status: ["product_id"], email_template: ["language"], product_guides: ["product_id"] };
 const RESERVED = new Set(["select", "order", "limit", "offset", "or", "and", "columns", "on_conflict"]);
 
 /** Numbers compare as numbers, ISO timestamps as instants, everything else as text. */
@@ -311,7 +313,10 @@ export class MockBackend {
       if (method === "POST") {
         const incoming = (Array.isArray(body) ? body : [body]) as Row[];
         const stored: Row[] = [];
+        const upsertKey = /merge-duplicates/.test(prefer) ? url.searchParams.get("on_conflict")?.split(",") ?? PRIMARY_KEY[table] ?? ["id"] : null;
         for (const r of incoming) {
+          const existing = upsertKey && rows.find((x) => upsertKey.every((k) => x[k] !== undefined && x[k] === r[k]));
+          if (existing) { stored.push(Object.assign(existing, r)); continue; }
           const row = { id: r.id ?? randomUUID(), created_at: new Date().toISOString(), ...r };
           if (rows.some((x) => x.id === row.id)) {
             if (/ignore-duplicates/.test(prefer)) continue;
@@ -334,6 +339,7 @@ export class MockBackend {
       if (method === "DELETE") {
         const hit = new Set(applyFilters(rows, url.searchParams));
         this.tables[table] = rows.filter((r) => !hit.has(r));
+        if (/return=representation/.test(prefer)) return void this.json(route, [...hit], 200, {}, drop);
         return void (drop ? route.abort("failed") : route.fulfill({ status: 204, headers: CORS, body: "" }));
       }
     }

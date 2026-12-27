@@ -49,10 +49,11 @@ export const LoginForm = ({
       email: email.trim().toLowerCase(), password,
     });
 
-    supabase.rpc("record_login_attempt", {
+    // Awaited: a Supabase call that nobody waits for is never sent, and without this row the lock never counts anything.
+    await supabase.rpc("record_login_attempt", {
       p_email: email.trim().toLowerCase(),
       p_success: !authError,
-    });
+    }).then(undefined, () => {}); // (an attempt that cannot be recorded does not keep staff out: Supabase has a limit of its own)
 
     setLoading(false);
     if (authError) {

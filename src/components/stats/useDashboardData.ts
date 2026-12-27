@@ -31,12 +31,19 @@ export const useDashboardData = ({ dateFrom, dateTo, filterStore, dateRangeInval
   /** more sessions exist than were read (MAX_SESSIONS): the charts cover the newest ones only */
   const [truncated, setTruncated] = useState(false);
   const lastFetchRef = useRef<number>(0);
+  const latest = useRef(0);
 
   const fetchData = useCallback(async (isManual = false) => {
     if (isManual && Date.now() - lastFetchRef.current < REFRESH_DEBOUNCE_MS) return;
     lastFetchRef.current = Date.now();
     setLoading(true);
     setHasError(false);
+
+    // A slower, older answer must not replace the one for the store and dates now chosen — and what the last choice showed
+    // must not stay behind (nor be exported under the new store's name) when the new one cannot be read.
+    const mine = ++latest.current;
+    const stale = () => mine !== latest.current;
+    setSessions([]); setWeekTimes([]); setFunnel(null); setTruncated(false);
 
     if (dateRangeInvalid) { setLoading(false); return; }
 
@@ -60,9 +67,11 @@ export const useDashboardData = ({ dateFrom, dateTo, filterStore, dateRangeInval
       if (filterStore) q = q.eq("store_id", filterStore);
       return q;
     }, { maxRows: MAX_SESSIONS, key: (r) => r.id });
+    if (stale()) return;
     if (error) setHasError(true);
     else { setSessions(rows); setTruncated(cut); }
     const { rows: weekRows, error: weekError } = await week;
+    if (stale()) return;
     if (weekError) setHasError(true);
     else setWeekTimes(weekRows.map((r) => r.created_at));
 
@@ -78,6 +87,9 @@ export const useDashboardData = ({ dateFrom, dateTo, filterStore, dateRangeInval
         return q;
       };
       const [startedRes, resultRes, claimedRes] = await Promise.all([count("quiz_started"), count("result_shown"), count("claimed")]);
+      if (stale()) return;
+      const failed = startedRes.error ?? resultRes.error ?? claimedRes.error;
+      if (failed) throw failed; // "could not read" must not be drawn as zero visitors
       setFunnel({
         started:     startedRes.count ?? 0,
         resultShown: resultRes.count  ?? 0,
@@ -85,7 +97,9 @@ export const useDashboardData = ({ dateFrom, dateTo, filterStore, dateRangeInval
       });
     } catch (err) {
       console.error("[suaipe] funnel counts fetch failed:", err);
+      if (!stale()) setHasError(true);
     }
+    if (stale()) return;
 
     setLoading(false);
   }, [dateFrom, dateTo, filterStore, dateRangeInvalid]);

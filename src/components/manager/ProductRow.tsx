@@ -28,6 +28,7 @@ interface ImageState {
   shown: string;
   uploading: boolean;
   anyUploading: boolean;
+  canUpload: boolean;
   onUpload: (file: File) => void;
   onRemove: () => void;
 }
@@ -42,6 +43,8 @@ export interface ProductRowProps {
   product: Product;
   index: number;
   isActive: boolean;
+  /** a manager has hidden it in all stores: "Active" here would not be true at the kiosk */
+  hiddenEverywhere: boolean;
   isSaving: boolean;
   isCustom: boolean;
   updatedAt?: string;
@@ -61,6 +64,7 @@ export const ProductRow = ({
   product,
   index,
   isActive,
+  hiddenEverywhere,
   isSaving,
   isCustom,
   updatedAt,
@@ -103,6 +107,11 @@ export const ProductRow = ({
             <span className={`h-1.5 w-1.5 rounded-full ${isActive ? "bg-green-400" : "bg-muted-foreground"}`} />
             {isActive ? "Active" : "Paused"}
           </span>
+          {hiddenEverywhere && (
+            <span className="mb-1 ml-2 inline-flex rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-amber-400">
+              Hidden in all stores
+            </span>
+          )}
           <div className="flex items-center gap-1.5">
             <h3 className="text-sm font-bold leading-snug text-foreground">{product.name}</h3>
             {isCustom && (
@@ -223,11 +232,11 @@ export const ProductRow = ({
               >
                 <Trash2 className="h-3 w-3" />
               </button>
-            ) : (
+            ) : image.canUpload && (
               <ImageUploadLabel image={image} compact />
             )}
           </div>
-        ) : (
+        ) : image.canUpload && (
           <ImageUploadLabel image={image} compact={false} />
         )}
 

@@ -12,35 +12,29 @@ export const useDashboardFilters = () => {
   const dateTo = searchParams.get("to") ?? "";
   const filterStore = searchParams.get("store") ?? null;
 
-  const update = (key: string, value: string | null) => {
+  // One call per click, with everything that changes in it: react-router does not queue two updates made in the same
+  // event (the second starts from the same URL and erases the first), which is how "7 days" used to set only its end.
+  const update = (changes: Partial<Record<"from" | "to" | "store", string | null>>) => {
     setSearchParams((prev) => {
       const next = new URLSearchParams(prev);
-      if (value) next.set(key, value);
-      else next.delete(key);
+      for (const [key, value] of Object.entries(changes)) {
+        if (value) next.set(key, value);
+        else next.delete(key);
+      }
       return next;
     }, { replace: true });
   };
 
-  const setDateFrom   = (v: string)        => update("from", v);
-  const setDateTo     = (v: string)        => update("to", v);
-  const setFilterStore = (v: string | null) => update("store", v);
-
-  const clearAll = () => {
-    setSearchParams((prev) => {
-      const next = new URLSearchParams(prev);
-      next.delete("from");
-      next.delete("to");
-      next.delete("store");
-      return next;
-    }, { replace: true });
-  };
+  const setDates      = (from: string, to: string) => update({ from, to });
+  const setFilterStore = (v: string | null) => update({ store: v });
+  const clearAll       = () => update({ from: null, to: null, store: null });
 
   const isFiltered = dateFrom !== "" || dateTo !== "" || filterStore !== null;
   const dateRangeInvalid = !!(dateFrom && dateTo && dateTo < dateFrom);
 
   return {
     dateFrom, dateTo, filterStore,
-    setDateFrom, setDateTo, setFilterStore,
+    setDates, setFilterStore,
     clearAll,
     isFiltered, dateRangeInvalid,
   };

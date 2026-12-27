@@ -41,8 +41,9 @@ export const SendToStoreModal = ({
           </div>
           <p className="mb-4 text-xs text-muted-foreground leading-relaxed">
             Copies {selectionCount} product{selectionCount > 1 ? "s" : ""} into the chosen
-            store's catalog (set as active), carrying this store's price, image, video
-            and discount. Pick the destination:
+            store's catalog and activates {selectionCount > 1 ? "them" : "it"}. The price, photo, video, discount and
+            FAQ customised here <strong className="text-foreground">replace</strong> that store's own; what is not
+            customised here stays as it is there. Pick the destination:
           </p>
           <div className="space-y-2">
             {STORES.filter((s) => s.id !== sourceStoreId).map((s) => (

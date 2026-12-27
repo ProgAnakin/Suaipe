@@ -10,9 +10,7 @@ interface DashboardFilterPanelProps {
   dateRangeInvalid: boolean;
   isFiltered: boolean;
   filteredCount: number;
-  globalTotal: number;
-  setDateFrom: (v: string) => void;
-  setDateTo: (v: string) => void;
+  setDates: (from: string, to: string) => void;
   setFilterStore: (v: string | null) => void;
   clearAll: () => void;
 }
@@ -26,8 +24,8 @@ const DATE_SHORTCUTS = [
 
 export const DashboardFilterPanel = ({
   open, dateFrom, dateTo, filterStore, dateRangeInvalid, isFiltered,
-  filteredCount, globalTotal,
-  setDateFrom, setDateTo, setFilterStore, clearAll,
+  filteredCount,
+  setDates, setFilterStore, clearAll,
 }: DashboardFilterPanelProps) => (
   <AnimatePresence>
     {open && (
@@ -49,7 +47,7 @@ export const DashboardFilterPanel = ({
               return (
                 <button
                   key={s.label}
-                  onClick={() => { setDateFrom(fromV); setDateTo(toV); }}
+                  onClick={() => setDates(fromV, toV)}
                   className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
                     active
                       ? "bg-primary text-primary-foreground"
@@ -68,7 +66,7 @@ export const DashboardFilterPanel = ({
               <input
                 type="date"
                 value={dateFrom}
-                onChange={(e) => setDateFrom(e.target.value)}
+                onChange={(e) => setDates(e.target.value, dateTo)}
                 className="w-full rounded-xl border border-border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
               />
             </div>
@@ -77,7 +75,7 @@ export const DashboardFilterPanel = ({
               <input
                 type="date"
                 value={dateTo}
-                onChange={(e) => setDateTo(e.target.value)}
+                onChange={(e) => setDates(dateFrom, e.target.value)}
                 className={`w-full rounded-xl border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 ${
                   dateRangeInvalid
                     ? "border-destructive focus:ring-destructive"
@@ -128,9 +126,6 @@ export const DashboardFilterPanel = ({
             <p className="text-xs text-muted-foreground">
               <span className="font-semibold text-foreground">{filteredCount}</span>
               {filterStore ? ` sessions · ${getStoreById(filterStore)?.shortName ?? filterStore}` : " sessions in this period"}
-              {filterStore && (
-                <span className="ml-1 text-muted-foreground/60">({globalTotal} total)</span>
-              )}
             </p>
           )}
         </div>

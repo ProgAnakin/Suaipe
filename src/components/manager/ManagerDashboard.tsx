@@ -19,7 +19,7 @@ import { BulkConfirmBanner, type BulkConfirmIntent } from "./BulkConfirmBanner";
 import { SendToStoreModal } from "./SendToStoreModal";
 import { CsvPreviewModal, type CsvPriceUpdate } from "./CsvPreviewModal";
 import { UndoSnackbar } from "./UndoSnackbar";
-import { type DiscountOption } from "./managerDashboardUtils";
+import { isValidPrice, withCurrency, type DiscountOption } from "./managerDashboardUtils";
 import { AuditLogTab } from "./AuditLogTab";
 import { PrimaryTabs, ManagementSubTabs, type ActiveTab, type GestioneTab } from "./TabSwitcher";
 import { ProductRow } from "./ProductRow";
@@ -30,6 +30,12 @@ import { useProductCatalog } from "./useProductCatalog";
 import { useManagerKeybindings } from "./useManagerKeybindings";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { TabErrorFallback } from "./TabErrorFallback";
+
+/** The questions the e-mail uses today when the store has none of its own: writing one replaces them all, so they are shown to be edited. */
+const faqOfProduct = (faq: Array<{ q: string; a: string }> = []): FaqData => {
+  const at = (i: number) => faq[i] ?? { q: "", a: "" };
+  return { ...EMPTY_FAQ, q1: at(0).q, a1: at(0).a, q2: at(1).q, a2: at(1).a, q3: at(2).q, a3: at(2).a };
+};
 
 interface ManagerDashboardProps {
   onLogout: () => void;
@@ -63,7 +69,7 @@ export const ManagerDashboard = ({ onLogout }: ManagerDashboardProps) => {
   const catalog = useProductCatalog(storeId);
   const {
     settings, priceOverrides, imageOverrides, videoOverrides,
-    discountOverrides, faqOverrides, updatedAtMap, customProducts,
+    discountOverrides, faqOverrides, updatedAtMap, customProducts, hiddenEverywhere,
     loading, savingId, saveError, uploadingImageId, priceError, videoError,
     setPriceError, setVideoError,
   } = catalog;
@@ -84,6 +90,9 @@ export const ManagerDashboard = ({ onLogout }: ManagerDashboardProps) => {
       }
     });
   }, []);
+
+  /** a store responsible: one store, no photos (the storage takes them from managers only), nothing sent to other stores */
+  const storeLocked = userRole?.role === "consulente_responsabile";
 
   const catalogProducts = customProducts;
   const customProductIds = new Set(customProducts.map((p) => p.id));
@@ -115,17 +124,18 @@ export const ManagerDashboard = ({ onLogout }: ManagerDashboardProps) => {
   };
 
   const saveFaq = async (productId: string, faq: FaqData) => {
-    await catalog.saveFaq(productId, faq);
-    setEditingFaqId(null);
+    const own = faqOfProduct(catalogProducts.find((p) => p.id === productId)?.faq);
+    const untouched = !faqOverrides[productId] && JSON.stringify(faq) === JSON.stringify(own); // nothing of the store's to keep
+    if (untouched || await catalog.saveFaq(productId, faq)) setEditingFaqId(null);
   };
 
   const requestBulkToggle = (enable: boolean) => {
-    setBulkConfirm({ enable, count: bulkSelection.size });
+    setBulkConfirm({ enable, count: selection.length });
   };
 
   const handleBulkToggle = async (enable: boolean) => {
-    for (const productId of bulkSelection) {
-      await catalog.saveProductActive(productId, enable);
+    for (const productId of selection) {
+      if (!await catalog.saveProductActive(productId, enable)) break; // it has said why; do not hammer a server that is not answering
     }
     setBulkSelection(new Set());
     setBulkConfirm(null);
@@ -133,7 +143,7 @@ export const ManagerDashboard = ({ onLogout }: ManagerDashboardProps) => {
 
   const sendToStore = async (targetStoreId: string) => {
     setSending(true);
-    const ok = await catalog.sendToStore([...bulkSelection], targetStoreId);
+    const ok = await catalog.sendToStore(selection, targetStoreId);
     setSending(false);
     setShowSendModal(false);
     if (ok) setBulkSelection(new Set());
@@ -144,23 +154,32 @@ export const ManagerDashboard = ({ onLogout }: ManagerDashboardProps) => {
     const known = new Set(catalogProducts.map((p) => p.id));
     const parsed: CsvPriceUpdate[] = [];
     let ignored = 0;
-    for (const [productId, price] of parseCsv(text)) {
+    const rows = parseCsv(text, /^[^\n,]*;/.test(text) ? ";" : ","); // (";" is what an Italian or Portuguese spreadsheet saves)
+    const shown = new Map(catalogProducts.map((p) => [p.id, priceOverrides[p.id] ?? p.price]));
+    for (const [productId, cell, ...rest] of rows) {
+      // `id,12,50` — a decimal comma without quotes is a price cut in two, not €12
+      const price = cell && !rest.some(Boolean) ? withCurrency(cell) : cell && rest.some(Boolean) ? "?" : "";
       // the header row, blank cells and ids that are not in the catalogue are skipped — saving a
       // price override for "product_id" would only leave a junk row behind
       if (!productId || !price || !known.has(productId)) { if (productId && productId !== "product_id") ignored++; continue; }
+      if (!isValidPrice(price)) { ignored++; continue; }
+      if (price === shown.get(productId)) continue; // unchanged: do not freeze the catalogue price as an override
+      if (parsed.some((p) => p.productId === productId)) { ignored++; continue; }
       parsed.push({ productId, newPrice: price });
     }
-    if (ignored > 0) toast.warning(`${ignored} line${ignored === 1 ? "" : "s"} ignored: unknown product id or no price.`);
-    if (parsed.length === 0) { toast.error("No valid prices found in the file."); return; }
+    if (ignored > 0) toast.warning(`${ignored} line${ignored === 1 ? "" : "s"} ignored: unknown or repeated product id, or no valid price.`);
+    if (parsed.length === 0) { toast.error(rows.length > 0 && ignored === 0 ? "No price in the file differs from the current ones." : "No valid prices found in the file."); return; }
     setCsvPreview(parsed);
     setShowCsvModal(true);
   };
 
   const applyPriceUpload = async () => {
+    let saved = 0;
     for (const { productId, newPrice } of csvPreview) {
-      await catalog.savePriceOverride(productId, newPrice);
+      if (await catalog.savePriceOverride(productId, newPrice)) saved++;
     }
-    toast.success(`${csvPreview.length} prices updated from CSV.`);
+    if (saved < csvPreview.length) toast.error(`${csvPreview.length - saved} of ${csvPreview.length} prices were NOT saved.`);
+    else toast.success(`${saved} prices updated from CSV.`);
     setCsvPreview([]);
     setShowCsvModal(false);
   };
@@ -168,7 +187,7 @@ export const ManagerDashboard = ({ onLogout }: ManagerDashboardProps) => {
   const downloadCsvTemplate = () => {
     // a price such as "€64,00" contains a comma: every cell is quoted (and defused) by toCsv, and
     // parseCsv reads them back — the old template split "€64,00" in two and re-imported "€64"
-    const rows = [["product_id", "price"], ...catalogProducts.map((p) => [p.id, p.price])];
+    const rows = [["product_id", "price"], ...catalogProducts.map((p) => [p.id, priceOverrides[p.id] ?? p.price])];
     downloadTextFile("product-prices.csv", toCsv(rows));
   };
 
@@ -179,7 +198,7 @@ export const ManagerDashboard = ({ onLogout }: ManagerDashboardProps) => {
   };
 
   useManagerKeybindings({
-    onRefresh: () => { catalog.refetch(); toast.info("Catalog refreshed."); },
+    onRefresh: async () => { if (await catalog.refetch()) toast.info("Catalog refreshed."); },
     onEscape: () => {
       if (bulkSelection.size > 0) setBulkSelection(new Set());
       if (bulkConfirm) setBulkConfirm(null);
@@ -202,7 +221,10 @@ export const ManagerDashboard = ({ onLogout }: ManagerDashboardProps) => {
     return matchSearch && matchTag;
   });
 
-  const activeCount = catalogProducts.filter((p) => settings[p.id] !== false).length;
+  const activeCount = catalogProducts.filter((p) => settings[p.id] !== false && !hiddenEverywhere.has(p.id)).length;
+
+  // A bulk action touches what is ticked AND on screen: a product that a search has hidden is not changed behind the manager's back.
+  const selection = filteredProducts.filter((p) => bulkSelection.has(p.id)).map((p) => p.id);
 
   // Select-all: true if all filtered products are in bulkSelection
   const allFilteredSelected =
@@ -228,11 +250,11 @@ export const ManagerDashboard = ({ onLogout }: ManagerDashboardProps) => {
         <ManagerHeader
           currentStore={currentStore}
           storeId={storeId}
-          storeLocked={userRole?.role === "consulente_responsabile"}
+          storeLocked={storeLocked}
           loading={loading}
           catalogSize={catalogProducts.length}
           activeCount={activeCount}
-          bulkSelectionSize={bulkSelection.size}
+          bulkSelectionSize={selection.length}
           showCatalogActions={activeTab === "catalogo"}
           title={{ catalogo: "📦 Catalog", sessioni: "📬 Sessions & Codes", storico: "🕘 History", gestione: "🗂️ Management" }[activeTab]}
           onOpenStoreModal={() => setShowStoreModal(true)}
@@ -270,7 +292,10 @@ export const ManagerDashboard = ({ onLogout }: ManagerDashboardProps) => {
         <PrimaryTabs
           active={activeTab}
           showManagement={userRole?.role !== "consulente_responsabile"}
-          onChange={setActiveTab}
+          onChange={(tab) => {
+            if (activeTab === "gestione" && tab === "catalogo") void catalog.refetch(); // the products may just have been edited there
+            setActiveTab(tab);
+          }}
         />
 
         {activeTab === "gestione" && (
@@ -329,6 +354,13 @@ export const ManagerDashboard = ({ onLogout }: ManagerDashboardProps) => {
           immediately: the next quiz session will use the updated list.
         </motion.div>
 
+        {!loading && !catalog.loadError && catalogProducts.length > 0 && activeCount === 0 && (
+          <div role="alert" className="rounded-2xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs leading-relaxed text-amber-300">
+            <strong>No product is active in this store.</strong> The kiosk cannot recommend nothing: until you reactivate at least one,
+            it recommends among the paused ones.
+          </div>
+        )}
+
         {/* Search + tag filter */}
         {!loading && (
           <div className="space-y-2">
@@ -382,9 +414,13 @@ export const ManagerDashboard = ({ onLogout }: ManagerDashboardProps) => {
               </div>
             ))}
           </div>
+        ) : catalog.loadError ? (
+          <div className="py-12 text-center text-sm text-destructive">
+            This store's catalog could not be loaded. Press Refresh to try again.
+          </div>
         ) : filteredProducts.length === 0 ? (
           <div className="py-12 text-center text-muted-foreground text-sm">
-            No products found for "{search || filterTag}".
+            {catalogProducts.length === 0 ? "The catalog is empty. Products are added in Management → Catalog." : <>No products found for "{search || filterTag}".</>}
           </div>
         ) : (
           <div className="space-y-3">
@@ -415,6 +451,7 @@ export const ManagerDashboard = ({ onLogout }: ManagerDashboardProps) => {
                   product={product}
                   index={i}
                   isActive={settings[product.id] !== false}
+                  hiddenEverywhere={hiddenEverywhere.has(product.id)}
                   isSaving={savingId === product.id}
                   isCustom={customProductIds.has(product.id)}
                   updatedAt={updatedAtMap[product.id]}
@@ -447,6 +484,7 @@ export const ManagerDashboard = ({ onLogout }: ManagerDashboardProps) => {
                     shown: imageOverrides[product.id] || ownImage,
                     uploading: uploadingImageId === product.id,
                     anyUploading: uploadingImageId !== null,
+                    canUpload: !storeLocked,
                     onUpload: (file) => catalog.uploadProductImage(product.id, file),
                     onRemove: () => catalog.removeProductImage(product.id),
                   }}
@@ -491,7 +529,7 @@ export const ManagerDashboard = ({ onLogout }: ManagerDashboardProps) => {
             <FaqModal
               key={editingFaqId}
               productName={prod.name}
-              initial={faqOverrides[editingFaqId] ?? EMPTY_FAQ}
+              initial={faqOverrides[editingFaqId] ?? faqOfProduct(prod.faq)}
               onSave={(data) => saveFaq(editingFaqId, data)}
               onClose={() => setEditingFaqId(null)}
             />
@@ -507,6 +545,9 @@ export const ManagerDashboard = ({ onLogout }: ManagerDashboardProps) => {
             onSelect={(id) => {
               setStoredStoreId(id);
               setStoreIdState(id);
+              undo.disarm(); // these belong to the store that was on screen
+              setBulkSelection(new Set());
+              setBulkConfirm(null);
               setShowStoreModal(false);
             }}
             onClose={() => setShowStoreModal(false)}
@@ -517,7 +558,7 @@ export const ManagerDashboard = ({ onLogout }: ManagerDashboardProps) => {
       <SendToStoreModal
         open={showSendModal}
         sourceStoreId={storeId}
-        selectionCount={bulkSelection.size}
+        selectionCount={selection.length}
         sending={sending}
         onSend={sendToStore}
         onClose={() => setShowSendModal(false)}
@@ -526,7 +567,7 @@ export const ManagerDashboard = ({ onLogout }: ManagerDashboardProps) => {
       <CsvPreviewModal
         open={showCsvModal}
         preview={csvPreview}
-        catalogProducts={catalogProducts}
+        catalogProducts={catalogProducts.map((p) => ({ ...p, price: priceOverrides[p.id] ?? p.price }))}
         onApply={applyPriceUpload}
         onClose={() => setShowCsvModal(false)}
       />

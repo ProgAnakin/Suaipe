@@ -45,7 +45,9 @@ export const useUndoToggle = (revert: (entry: UndoEntry) => Promise<void> | void
     await revert(current);
   }, [entry, clearTimers, revert]);
 
+  const disarm = useCallback(() => { clearTimers(); setEntry(null); }, [clearTimers]);
+
   useEffect(() => clearTimers, [clearTimers]);
 
-  return { entry, countdown, arm, trigger };
+  return { entry, countdown, arm, disarm, trigger };
 };

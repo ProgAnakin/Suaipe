@@ -37,7 +37,6 @@ export const Dashboard = ({ onLogout }: DashboardProps) => {
   // text search across email / product / name on top of the fetched page.
   const filteredSessions = sessions;
   const metrics = useDashboardMetrics(filteredSessions, weekTimes);
-  const globalTotal = sessions.length;
 
   const [showFilters, setShowFilters] = useState(false);
   const [page, setPage] = useState(0);
@@ -115,9 +114,7 @@ export const Dashboard = ({ onLogout }: DashboardProps) => {
           dateRangeInvalid={dateRangeInvalid}
           isFiltered={isFiltered}
           filteredCount={filteredSessions.length}
-          globalTotal={globalTotal}
-          setDateFrom={filters.setDateFrom}
-          setDateTo={filters.setDateTo}
+          setDates={filters.setDates}
           setFilterStore={filters.setFilterStore}
           clearAll={filters.clearAll}
         />
@@ -167,7 +164,7 @@ export const Dashboard = ({ onLogout }: DashboardProps) => {
                 value={metrics.total}
                 trend={null}
                 sub={filterStore
-                  ? `${getStoreById(filterStore)?.shortName} · ${globalTotal} global`
+                  ? getStoreById(filterStore)?.shortName ?? filterStore
                   : (isFiltered ? "in this period" : undefined)}
               />
               <StatCard label="Emails collected" value={metrics.uniqueEmails} trend={null} sub={isFiltered ? "in this period" : undefined} />

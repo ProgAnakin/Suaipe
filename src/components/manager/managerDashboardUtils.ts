@@ -57,18 +57,36 @@ export function formatUpdatedAt(iso: string): string {
   return `${weeks} weeks ago`;
 }
 
-/** Validate price formats: "€49,00", "49.00", "49,00", "€49". Empty = allowed (clearing). */
+/** Validate price formats: "€49,00", "49.00", "49,00", "€49" — more than zero. Empty = allowed (clearing). */
 export function isValidPrice(value: string): boolean {
   const trimmed = value.trim();
   if (trimmed === "") return true;
-  return /^€?\d+([.,]\d{1,2})?$/.test(trimmed);
+  return /^€?\d+([.,]\d{1,2})?$/.test(trimmed) && /[1-9]/.test(trimmed);
+}
+
+/** As the kiosk and the e-mail show it: they print the text as it is, so "59" would be sold for "59". */
+export function withCurrency(price: string): string {
+  const trimmed = price.trim();
+  return /^\d/.test(trimmed) ? `€${trimmed}` : trimmed;
+}
+
+const VIDEO_HOSTS = /^(?:[\w-]+\.)*(?:youtube\.com|youtube-nocookie\.com|youtu\.be|vimeo\.com)$/i;
+
+/** The https address of a YouTube or Vimeo video ("youtu.be/…" and "http://…" are completed: kiosk and e-mail accept only https), or null. */
+export function videoAddress(url: string): string | null {
+  const trimmed = url.trim();
+  const full = /^[a-z][a-z0-9+.-]*:/i.test(trimmed) ? trimmed.replace(/^http:/i, "https:") : `https://${trimmed}`;
+  try {
+    const { protocol, hostname } = new URL(full);
+    return protocol === "https:" && VIDEO_HOSTS.test(hostname) ? full : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Validate a video URL — must be a YouTube or Vimeo link. Empty = allowed (clearing). */
 export function isValidVideoUrl(url: string): boolean {
-  const trimmed = url.trim();
-  if (trimmed === "") return true;
-  return trimmed.includes("youtube.com") || trimmed.includes("youtu.be") || trimmed.includes("vimeo.com");
+  return url.trim() === "" || videoAddress(url) !== null;
 }
 
 /** Format an audit-log timestamp for display (dd/mm/yy hh:mm). */

@@ -1,18 +1,5 @@
 import { describe, it, expect } from "vitest";
-
-// Pure validation functions mirrored from ManagerDashboard / ProductCatalogTab.
-
-function isValidPrice(value: string): boolean {
-  const trimmed = value.trim();
-  if (trimmed === "") return true;
-  return /^€?\d+([.,]\d{1,2})?$/.test(trimmed);
-}
-
-function isValidVideoUrl(url: string): boolean {
-  const trimmed = url.trim();
-  if (trimmed === "") return true;
-  return trimmed.includes("youtube.com") || trimmed.includes("youtu.be") || trimmed.includes("vimeo.com");
-}
+import { isValidPrice, isValidVideoUrl, videoAddress, withCurrency } from "@/components/manager/managerDashboardUtils";
 
 function isValidImageFile(file: { size: number; type: string }): string | null {
   if (file.size > 5 * 1024 * 1024) return "Immagine troppo grande — massimo 5 MB.";
@@ -30,6 +17,22 @@ describe("isValidPrice", () => {
   it("rejects €€€", () => expect(isValidPrice("€€€")).toBe(false));
   it("rejects abc", () => expect(isValidPrice("abc")).toBe(false));
   it("rejects 49.001 (3 decimal places)", () => expect(isValidPrice("49.001")).toBe(false));
+});
+
+describe("withCurrency", () => {
+  it("adds the euro sign that the kiosk and the e-mail do not add", () => {
+    expect(["59", " 59,90 ", "€59", ""].map(withCurrency)).toEqual(["€59", "€59,90", "€59", ""]);
+  });
+  it("a price of nothing is a mistake", () => expect(["0", "€0", "€0,00"].map(isValidPrice)).toEqual([false, false, false]));
+});
+
+describe("videoAddress", () => {
+  it("completes what the kiosk and the e-mail would otherwise leave out", () => {
+    expect(videoAddress("youtu.be/abcdefghijk")).toBe("https://youtu.be/abcdefghijk");
+    expect(videoAddress("http://www.youtube.com/watch?v=abcdefghijk")).toBe("https://www.youtube.com/watch?v=abcdefghijk");
+  });
+  it.each(["https://evil.example/?youtube.com", "javascript:alert('youtube.com')", "https://youtube.com.evil.example/x", "https://notyoutube.com/x", "data:text/html,vimeo.com", "#", ""])(
+    "is not fooled by %s", (url) => expect(videoAddress(url)).toBeNull());
 });
 
 describe("isValidVideoUrl", () => {

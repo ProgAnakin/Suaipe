@@ -1,0 +1,268 @@
+import { test, expect, type Page } from "@playwright/test";
+import fs from "node:fs";
+import { MockBackend, seedTables, type Row } from "./support/mock-backend";
+import { boot, T } from "./support/kiosk";
+import { sampleSessions, signInAs } from "./support/staff";
+
+// What the staff screens SAY against what the database HAS: a save that was refused is not shown as done, what belongs to one store never
+// reaches another, and the numbers are those of the filter on screen. Every case here was a real defect (docs/qa/REVISAO-14-AGENTES.md).
+
+test.use({ serviceWorkers: "block", viewport: { width: 1194, height: 834 } });
+test.describe.configure({ timeout: T(45_000) });
+
+const SETTINGS = "/rest/v1/product_settings", PRODUCTS = "/rest/v1/custom_products", HIDDEN = "/rest/v1/product_global_status";
+const AURAE = "Aurae Pulse Pro", aurae = "aurae-pulse-pro";
+const REFUSED = { kind: "status", status: 403, body: { code: "42501", message: "new row violates row-level security policy" } } as const;
+const PHOTO = { name: "p.jpg", mimeType: "image/jpeg", buffer: fs.readFileSync("docs/design/vitrine/approved.jpg") };
+
+const setting = (product_id: string, store_id: string, over: Row = {}): Row =>
+  ({ product_id, store_id, active: true, price_override: null, image_url: null, video_url: null, discount_percent: 5, updated_at: new Date().toISOString(), ...over });
+const backendWith = (over: Record<string, Row[]> = {}) => new MockBackend({ ...seedTables(), ...over });
+const row = (b: MockBackend, id = aurae, store = "milano") => b.rows("product_settings").find((r) => r.product_id === id && r.store_id === store);
+const card = (page: Page, name = AURAE) => page.locator("div.overflow-hidden.rounded-2xl").filter({ has: page.getByRole("heading", { name, exact: true }) });
+const line = (page: Page, name = AURAE) => page.locator("div.flex.items-center.gap-3.rounded-xl").filter({ hasText: name });
+
+async function openCatalog(page: Page, b: MockBackend, role: "manager" | "consulente_responsabile" = "manager") {
+  await signInAs(page, b, role, "milano");
+  await boot(page, { backend: b, storeId: "milano", path: "/manager" });
+  await expect(page.getByRole("heading", { name: AURAE })).toBeVisible({ timeout: T(20_000) });
+}
+async function openGlobal(page: Page, b: MockBackend) {
+  await openCatalog(page, b);
+  await page.getByRole("button", { name: /Management/ }).click();
+  await expect(line(page)).toBeVisible();
+}
+const go = async (page: Page, from: string, to: RegExp) => {
+  await page.getByRole("button", { name: from, exact: true }).first().click();
+  await page.getByRole("button", { name: to }).click();
+};
+const chosenDiscount = (page: Page) => card(page).locator("button.rounded-full.bg-primary");
+
+test.describe("a store's catalogue", () => {
+  test("a refused save is never shown as done: discount, price, video, FAQ, photo, its removal", async ({ page }) => {
+    const b = backendWith({ product_settings: [setting(aurae, "milano", { image_url: "https://placeholder.supabase.co/x.jpg" })] });
+    await openCatalog(page, b);
+    b.fail(SETTINGS, REFUSED, { method: "POST" });
+    const c = card(page), sent = () => b.calls(SETTINGS, "POST").length;
+
+    await c.getByRole("button", { name: "10%" }).click();
+    await expect.poll(sent).toBe(1);
+    await expect(chosenDiscount(page)).toHaveText("5%");
+    await expect(page.getByText(/Not saved/).first()).toBeVisible();
+
+    await c.getByRole("button", { name: /€89,00/ }).click();
+    const price = c.getByPlaceholder("€0,00");
+    await price.fill("€59,00"); await price.press("Enter");
+    await expect.poll(sent).toBe(2);
+    await expect(price).toBeVisible();
+    await price.press("Escape");
+
+    await c.getByRole("button", { name: /^Video/ }).click();
+    const video = c.getByPlaceholder(/youtube\.com\/watch/);
+    await video.fill("https://youtu.be/abc"); await video.press("Enter");
+    await expect.poll(sent).toBe(3);
+    await expect(video).toBeVisible();
+    await video.press("Escape");
+
+    await c.getByRole("button", { name: /FAQ/ }).click();
+    await page.getByPlaceholder("Enter question 1…").fill("Mine?");
+    await page.getByRole("button", { name: /Save FAQ/ }).click();
+    await expect.poll(sent).toBe(4);
+    await expect(page.getByPlaceholder("Enter question 1…")).toHaveValue("Mine?");
+    await page.getByLabel("Close", { exact: true }).click();
+
+    await c.getByTitle("Remove the per-store image override").click();
+    await expect.poll(sent).toBe(5);
+    await expect(c.getByTitle("Remove the per-store image override")).toBeVisible();
+
+    const other = page.locator("div.overflow-hidden.rounded-2xl").filter({ has: page.getByText("Store photo") }).first();
+    await other.locator("input[type=file]").setInputFiles(PHOTO);
+    await expect.poll(sent, { timeout: T(9_000) }).toBe(6);
+    await expect(page.getByText("Image uploaded.")).toHaveCount(0);
+    await expect(other.locator("input[type=file]")).toBeEnabled();
+  });
+
+  test("another store: no Undo, no selection, no late or failed answer of the one before", async ({ page }) => {
+    const b = backendWith({ product_settings: [setting(aurae, "milano", { active: false, price_override: "€11,00" })] });
+    await openCatalog(page, b);
+    await card(page).getByRole("button", { name: /Reactivate/ }).click();
+    await expect(page.getByRole("button", { name: /Undo/ })).toBeVisible();
+    await page.getByLabel(/Select all/).check();
+    await page.getByRole("button", { name: "Deactivate", exact: true }).first().click();
+    await expect(page.getByText(/You are about to/)).toBeVisible();
+
+    b.fail(SETTINGS, { kind: "status", status: 500 }, { method: "GET", times: 1 });
+    await go(page, "Milano", /Suaipe Lisboa/);
+    await expect(page.getByText(/could not be loaded/)).toBeVisible();
+    await expect(page.getByText("€11,00")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /Undo/ })).toHaveCount(0);
+    await expect(page.getByText(/\d+ selected|You are about to/)).toHaveCount(0);
+
+    b.fail(SETTINGS, { kind: "delay", ms: 1_200 }, { method: "GET", times: 1 });
+    await go(page, "Lisboa", /Suaipe Dublino/);
+    await go(page, "Dublino", /Suaipe Milano/);
+    await page.waitForTimeout(1_800);
+    await expect(card(page)).toContainText("€11,00");
+    expect(row(b, aurae, "lisboa")).toBeUndefined();
+  });
+
+  test("a bulk action does not reach the products that a search has hidden", async ({ page }) => {
+    const b = backendWith();
+    await openCatalog(page, b);
+    await page.getByLabel(/Select all/).check();
+    await page.getByPlaceholder("Search products…").fill("Aurae");
+    await expect(page.getByText("1 selected")).toBeVisible();
+    await page.getByRole("button", { name: "Deactivate", exact: true }).first().click();
+    await page.getByRole("button", { name: "Confirm" }).click();
+    await expect.poll(() => b.rows("product_settings").filter((r) => r.active === false).map((r) => r.product_id)).toEqual([aurae]);
+  });
+
+  test("the price file: exports this store's prices, changes only what differs, says what it refused", async ({ page }) => {
+    const b = backendWith({ product_settings: [setting(aurae, "milano", { price_override: "€59,00" })] });
+    await openCatalog(page, b);
+    const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: /CSV Template/ }).click()]);
+    const text = fs.readFileSync((await file.path())!, "utf8");
+    expect(text).toContain("€59,00");
+
+    const upload = (body: string) => page.locator('input[accept=".csv"]').setInputFiles({ name: "p.csv", mimeType: "text/csv", buffer: Buffer.from(body) });
+    await upload(text); // unchanged
+    await expect(page.getByText(/differs from the current/)).toBeVisible();
+
+    await upload("product_id;price\naurae-pulse-pro;abc\nbrevia-gopress;99\nbrevia-gopress;98\nghost;€1");
+    await expect(page.getByText("Confirm price update")).toBeVisible();
+    await expect(page.getByText(/3 lines ignored/)).toBeVisible();
+    await page.getByRole("button", { name: "Apply 1" }).click();
+    await expect.poll(() => row(b, "brevia-gopress")?.price_override).toBe("€99");
+    expect(row(b)!.price_override).toBe("€59,00");
+    expect(b.rows("product_settings")).toHaveLength(2);
+  });
+
+  test("Send to store replaces what is customised here and leaves the rest of the other store alone", async ({ page }) => {
+    const b = backendWith({ product_settings: [
+      setting(aurae, "milano", { price_override: "€70,00" }),
+      setting(aurae, "lisboa", { price_override: "€95,00", image_url: "https://placeholder.supabase.co/lis.jpg", faq_q1: "Q", faq_a1: "A", active: false }),
+    ] });
+    await openCatalog(page, b);
+    const send = async () => {
+      await card(page).getByRole("checkbox").check();
+      await page.getByRole("button", { name: /Send to store/ }).click();
+      await page.getByRole("dialog").getByRole("button", { name: /Lisboa/ }).click();
+    };
+    b.fail(SETTINGS, { kind: "status", status: 500 }, { method: "GET", times: 1 });
+    await send();
+    await expect(page.getByText(/nothing was sent/)).toBeVisible();
+    expect(row(b, aurae, "lisboa")!.price_override).toBe("€95,00");
+    await send();
+    await expect(page.getByText(/1 product sent to/)).toBeVisible();
+    expect(row(b, aurae, "lisboa")).toMatchObject({ price_override: "€70,00", image_url: "https://placeholder.supabase.co/lis.jpg", faq_q1: "Q", active: true });
+  });
+
+  test("the history gets its entry", async ({ page }) => {
+    const b = backendWith();
+    await openCatalog(page, b);
+    await page.context().route(/\/auth\/v1\/user/, (r) => r.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" }, contentType: "application/json",
+      body: JSON.stringify({ id: "11111111-1111-4111-8111-111111111111", email: "manager@example.com", aud: "authenticated" }) }));
+    await card(page).getByRole("button", { name: /Deactivate/ }).click();
+    await expect.poll(() => b.rows("manager_audit_log").length).toBe(1);
+    expect(b.rows("manager_audit_log")[0]).toMatchObject({ product_id: aurae, store_id: "milano", old_active: true, new_active: false });
+  });
+
+  test("a product hidden everywhere says so, and a store with nothing active is warned", async ({ page }) => {
+    const b = backendWith({ product_global_status: [{ product_id: aurae, hidden: true }] });
+    await openCatalog(page, b);
+    await expect(card(page).getByText("Hidden in all stores")).toBeVisible();
+    await expect(page.getByText(/9 of 10 products active/)).toBeVisible();
+    await page.getByLabel(/Select all/).check();
+    await page.getByRole("button", { name: "Deactivate", exact: true }).first().click();
+    await page.getByRole("button", { name: "Confirm" }).click();
+    await expect(page.getByText("No product is active in this store.")).toBeVisible({ timeout: T(10_000) });
+  });
+
+  test("a store responsible is not offered what the database refuses them", async ({ page }) => {
+    await openCatalog(page, backendWith(), "consulente_responsabile");
+    await expect(page.getByText(/Store photo|^Photo$/)).toHaveCount(0);
+    await page.getByLabel(/Select all/).check();
+    await expect(page.getByRole("button", { name: "Activate", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Send to store/ })).toHaveCount(0);
+  });
+});
+
+test.describe("the global catalogue", () => {
+  test("hide, archive and a failed read are never shown as done or as empty", async ({ page }) => {
+    const b = backendWith();
+    page.on("dialog", (d) => d.accept());
+    await openGlobal(page, b);
+    b.fail(HIDDEN, REFUSED, { method: "POST" }).fail(PRODUCTS, REFUSED, { method: "PATCH" });
+    await line(page).getByTitle("Hide in all stores").click();
+    await expect(page.getByText(/NOT hidden/)).toBeVisible();
+    await expect(line(page).getByTitle("Hide in all stores")).toBeVisible();
+    await line(page).getByTitle("Archive").click();
+    await expect(page.getByText(/NOT archived/)).toBeVisible();
+    await expect(page.getByText("Product archived.")).toHaveCount(0);
+    b.clearFaults();
+    b.fail(PRODUCTS, { kind: "status", status: 500 }, { method: "GET" });
+    await page.getByRole("button", { name: /Refresh catalog/ }).click();
+    await expect(page.getByText(/could not be loaded/)).toBeVisible({ timeout: T(15_000) });
+    await expect(page.getByText("No custom products")).toHaveCount(0);
+  });
+
+  test("an edit saves only what was changed: a colleague's price and archiving survive it", async ({ page }) => {
+    const b = backendWith();
+    await openGlobal(page, b);
+    await line(page).getByRole("button").nth(2).click(); // the pencil
+    await expect(page.getByText("Edit product")).toBeVisible();
+    Object.assign(b.rows("custom_products").find((r) => r.id === aurae)!, { price: "€120,00", status: "archived" });
+    await page.getByPlaceholder("Short product description…").fill("A new description.");
+    await page.getByRole("button", { name: "Update", exact: true }).click();
+    await expect(page.getByText("Product updated.")).toBeVisible();
+    expect(b.rows("custom_products").find((r) => r.id === aurae)).toMatchObject({ description: "A new description.", price: "€120,00", status: "archived" });
+  });
+});
+
+test.describe("/stats", () => {
+  const openStats = async (page: Page, b: MockBackend, query = "") => {
+    await signInAs(page, b, "manager");
+    await boot(page, { backend: b, storeId: "milano", path: `/stats${query}` });
+    await expect(page.getByText("Total sessions")).toBeVisible({ timeout: T(20_000) });
+  };
+  const total = (page: Page) => page.getByText("Total sessions").locator("..");
+
+  test("Today / 7 days / 30 days show that period, both ends of it", async ({ page }) => {
+    const rows = sampleSessions(200, { days: 100 });
+    const b = backendWith({ quiz_sessions: rows });
+    await openStats(page, b);
+    await expect(total(page)).toContainText("200");
+    await page.getByRole("button", { name: /Filter/ }).first().click();
+    for (const [label, days] of [["7 days", 6], ["30 days", 29]] as const) {
+      const start = new Date(); start.setHours(0, 0, 0, 0); start.setDate(start.getDate() - days);
+      await page.getByRole("button", { name: label, exact: true }).click();
+      await expect(total(page)).toContainText(String(rows.filter((r) => Date.parse(r.created_at) >= start.getTime()).length));
+      expect(new URL(page.url()).searchParams.get("from")).not.toBeNull();
+      expect(new URL(page.url()).searchParams.get("to")).not.toBeNull();
+    }
+  });
+
+  test("a store that cannot be read shows no other store's numbers, and exports none", async ({ page }) => {
+    const b = backendWith({ quiz_sessions: sampleSessions(60) });
+    await openStats(page, b, "?store=milano");
+    await page.getByRole("button", { name: /Filter/ }).first().click();
+    b.fail("/rest/v1/quiz_sessions", { kind: "status", status: 500 }, { method: "GET" });
+    await page.getByRole("button", { name: "Lisboa", exact: true }).click();
+    await expect(page.getByText(/Unable to load data/)).toBeVisible({ timeout: T(20_000) });
+    await expect(page.getByText("Total sessions")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /Export|CSV/ }).first()).toBeDisabled();
+  });
+
+  test("a failed sign-in is recorded: without it the lock never counts", async ({ page }) => {
+    const b = backendWith();
+    b.rpc.set("check_login_rate_limit", () => ({ locked: false, locked_seconds: 0 }));
+    b.rpc.set("record_login_attempt", () => null);
+    b.fail("/auth/v1/token", { kind: "status", status: 400, body: { error: "invalid_grant", error_description: "Invalid login credentials" } });
+    await boot(page, { backend: b, storeId: "milano", path: "/stats" });
+    await page.getByPlaceholder("Email").fill("manager@example.com");
+    await page.getByPlaceholder("Password").fill("wrong");
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await expect(page.getByText("Invalid credentials.")).toBeVisible({ timeout: T(15_000) });
+    expect(b.calls("record_login_attempt", "POST")).toHaveLength(1);
+  });
+});

@@ -1,10 +1,11 @@
 import { useState, useEffect, useCallback } from "react";
-import { Check, Eye, EyeOff, Pencil, Plus, RotateCcw, Trash2, Upload, X } from "lucide-react";
+import { Archive, Check, Eye, EyeOff, Pencil, Plus, RotateCcw, Trash2, Upload, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { AVAILABLE_TAGS } from "@/data/products";
 import { toast } from "sonner";
 
-import { freshUrl, prepareProductImage } from "@/lib/imageProcessing";
+import { prepareProductImage } from "@/lib/imageProcessing";
+import { isValidPrice, isValidVideoUrl, videoAddress, withCurrency } from "./managerDashboardUtils";
 
 /** Strip HTML tags from user-supplied text (XSS protection for custom product fields). */
 function stripHtml(text: string): string {
@@ -32,7 +33,7 @@ interface CustomProductRow {
   price: string;
   rating: number;
   image_url: string | null;
-  video_url: string;
+  video_url: string | null;
   tags: string[];
   faq: { q: string; a: string }[];
   status: "active" | "archived";
@@ -70,7 +71,9 @@ interface GlobalStatusRow {
   hidden: boolean;
 }
 
-const EMPTY_FORM: Omit<CustomProductRow, "status"> = {
+type ProductForm = Omit<CustomProductRow, "status" | "video_url"> & { video_url: string };
+
+const EMPTY_FORM: ProductForm = {
   id: "",
   name: "",
   description: "",
@@ -115,11 +118,12 @@ export function ProductCatalogTab() {
   const [customProducts, setCustomProducts] = useState<CustomProductRow[]>([]);
   const [globalStatus, setGlobalStatus] = useState<Record<string, boolean>>({});
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
   const [availableTags, setAvailableTags] = useState<string[]>([...AVAILABLE_TAGS]);
   const [showArchived, setShowArchived] = useState(false);
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [form, setForm] = useState<Omit<CustomProductRow, "status">>(EMPTY_FORM);
+  const [form, setForm] = useState<ProductForm>(EMPTY_FORM);
   const [formError, setFormError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
@@ -136,6 +140,7 @@ export function ProductCatalogTab() {
       supabase.from("custom_products").select("*").order("created_at", { ascending: false }),
       supabase.from("product_global_status").select("product_id, hidden"),
     ]);
+    setLoadError(!!customRes.error || !!globalRes.error);
     // `faq` arrives as Json from supabase; parse it into the strict shape.
     setCustomProducts(((customRes.data ?? []) as RawCustomProductRow[]).map(parseCustomProduct));
     const map: Record<string, boolean> = {};
@@ -166,7 +171,7 @@ export function ProductCatalogTab() {
       price: p.price,
       rating: p.rating,
       image_url: p.image_url,
-      video_url: p.video_url,
+      video_url: p.video_url ?? "#", // null in the database = no video
       tags: p.tags,
       faq: p.faq.length > 0
         ? [...p.faq, ...Array(3 - Math.min(p.faq.length, 3)).fill({ q: "", a: "" })].slice(0, 3)
@@ -226,18 +231,18 @@ export function ProductCatalogTab() {
       setUploadingImage(false);
       return;
     }
-    const targetId = form.id || `new-${Date.now()}`;
-    const path = `custom/${targetId}.${file.type === "image/png" ? "png" : "jpg"}`;
+    // A name of its own for every upload: Cancel, or an id that turns out to be taken, must not have replaced another product's photo.
+    const path = `custom/${form.id || "new"}-${Date.now()}.${file.type === "image/png" ? "png" : "jpg"}`;
     const { error } = await supabase.storage
       .from("product-images")
-      .upload(path, file, { upsert: true, contentType: file.type });
+      .upload(path, file, { contentType: file.type });
     if (error) {
       setFormError("Image upload error: " + error.message);
       setUploadingImage(false);
       return;
     }
     const { data: urlData } = supabase.storage.from("product-images").getPublicUrl(path);
-    setForm((f) => ({ ...f, image_url: freshUrl(urlData.publicUrl) }));
+    setForm((f) => ({ ...f, image_url: urlData.publicUrl }));
     setUploadingImage(false);
   };
 
@@ -253,7 +258,8 @@ export function ProductCatalogTab() {
     form.name = safeName;
     form.description = safeDesc;
     if (!form.price.trim() || form.price === "€") { setFormError("Price is required."); return; }
-    if (!/^€?\d+([.,]\d{1,2})?$/.test(form.price.trim())) { setFormError("Invalid price format (e.g. €79.00 or 79.00)."); return; }
+    if (!isValidPrice(form.price)) { setFormError("Invalid price format (e.g. €79.00 or 79.00)."); return; }
+    if (form.video_url.trim() !== "#" && !isValidVideoUrl(form.video_url)) { setFormError("Invalid video URL — use YouTube or Vimeo."); return; }
     if (form.tags.length === 0) { setFormError("Select at least one matching tag."); return; }
 
     setSaving(true);
@@ -273,23 +279,32 @@ export function ProductCatalogTab() {
     }
 
     const faqFiltered = form.faq.filter((f) => f.q.trim() || f.a.trim());
-    const payload = {
-      id: slugId,
+    const values = {
       name: form.name.trim(),
       description: form.description.trim(),
-      price: form.price.trim(),
+      price: withCurrency(form.price),
       rating: form.rating,
       image_url: form.image_url,
-      video_url: form.video_url.trim() || "#",
+      video_url: videoAddress(form.video_url) ?? "#",
       tags: form.tags,
       faq: faqFiltered,
-      status: "active" as const,
-      updated_at: new Date().toISOString(),
     };
+    const updated_at = new Date().toISOString();
 
-    const { error } = editingId
-      ? await supabase.from("custom_products").update(payload).eq("id", editingId)
-      : await supabase.from("custom_products").insert(payload);
+    let error: { message: string } | null;
+    if (editingId) {
+      // Only what was changed in this form: a colleague's new price — or their decision to archive the product — is not undone by an
+      // edit of the description that started from an older copy.
+      const before = customProducts.find((p) => p.id === editingId);
+      const changes = Object.fromEntries(Object.entries(values).filter(([key, value]) => {
+        const old = before?.[key as keyof typeof values];
+        return JSON.stringify(key === "video_url" ? old || "#" : old) !== JSON.stringify(value);
+      })) as Partial<typeof values>;
+      const { data, error: failed } = await supabase.from("custom_products").update({ ...changes, updated_at }).eq("id", editingId).select("id");
+      error = failed ?? (data?.length === 0 ? { message: "This product no longer exists, or you may not change it. Refresh the catalog." } : null);
+    } else {
+      ({ error } = await supabase.from("custom_products").insert({ id: slugId, ...values, status: "active", updated_at }));
+    }
 
     if (error) {
       setFormError(error.message);
@@ -306,11 +321,13 @@ export function ProductCatalogTab() {
     // Confirm on archive only — restore is a low-risk reversal.
     if (archive && !window.confirm(`Archive product "${id}"? It will disappear from the quiz in all stores.`)) return;
     setDeletingId(id);
-    await supabase
+    const { data, error } = await supabase
       .from("custom_products")
       .update({ status: archive ? "archived" : "active", updated_at: new Date().toISOString() })
-      .eq("id", id);
-    toast.success(archive ? "Product archived." : "Product restored.");
+      .eq("id", id)
+      .select("id");
+    if (error || !data?.length) toast.error(archive ? "NOT archived: customers still see it. Try again." : "Not restored. Try again.");
+    else toast.success(archive ? "Product archived." : "Product restored.");
     await fetchData();
     setDeletingId(null);
   };
@@ -318,8 +335,9 @@ export function ProductCatalogTab() {
   const deleteProduct = async (id: string) => {
     if (!window.confirm(`Permanently delete product "${id}"? This action cannot be undone.`)) return;
     setDeletingId(id);
-    await supabase.from("custom_products").delete().eq("id", id);
-    toast.success("Product permanently deleted.");
+    const { data, error } = await supabase.from("custom_products").delete().eq("id", id).select("id");
+    if (error || !data?.length) toast.error("Not deleted. Try again.");
+    else toast.success("Product permanently deleted.");
     await fetchData();
     setDeletingId(null);
   };
@@ -331,12 +349,13 @@ export function ProductCatalogTab() {
     // misclick is operationally expensive. Showing back is harmless.
     if (newHidden && !window.confirm(`Hide "${productId}" from ALL stores? Customers will no longer see it in the quiz.`)) return;
     setTogglingId(productId);
-    await supabase.from("product_global_status").upsert({
+    const { error } = await supabase.from("product_global_status").upsert({
       product_id: productId,
       hidden: newHidden,
       updated_at: new Date().toISOString(),
     });
-    setGlobalStatus((prev) => ({ ...prev, [productId]: newHidden }));
+    if (error) toast.error(newHidden ? "NOT hidden: customers still see it. Try again." : "Not saved. Try again.");
+    else setGlobalStatus((prev) => ({ ...prev, [productId]: newHidden }));
     setTogglingId(null);
   };
 
@@ -351,6 +370,9 @@ export function ProductCatalogTab() {
     });
   };
 
+  /** what is ticked AND on screen: "Delete" never reaches a product the manager cannot see */
+  const selected = visibleCustom.filter((p) => selectedIds.has(p.id));
+
   const allVisibleSelected =
     visibleCustom.length > 0 && visibleCustom.every((p) => selectedIds.has(p.id));
 
@@ -360,17 +382,17 @@ export function ProductCatalogTab() {
 
   // Bulk permanent delete — runs after the centered confirmation modal.
   const bulkDelete = async () => {
-    const ids = [...selectedIds];
+    const ids = selected.map((p) => p.id);
     if (ids.length === 0) return;
     setBulkDeleting(true);
-    const { error } = await supabase.from("custom_products").delete().in("id", ids);
+    const { data, error } = await supabase.from("custom_products").delete().in("id", ids).select("id");
     setBulkDeleting(false);
     setShowBulkDeleteModal(false);
-    if (error) {
+    if (error || !data?.length) {
       toast.error("Error deleting products.");
       return;
     }
-    toast.success(`${ids.length} product${ids.length > 1 ? "s" : ""} permanently deleted.`);
+    toast.success(`${data.length} product${data.length > 1 ? "s" : ""} permanently deleted.`);
     setSelectedIds(new Set());
     await fetchData();
   };
@@ -613,12 +635,12 @@ export function ProductCatalogTab() {
               </span>
               Select all ({visibleCustom.length})
             </button>
-            {selectedIds.size > 0 && (
+            {selected.length > 0 && (
               <button
                 onClick={() => setShowBulkDeleteModal(true)}
                 className="flex items-center gap-1.5 rounded-xl border border-destructive/40 bg-destructive/10 px-3 py-1.5 text-xs font-semibold text-destructive active:scale-95"
               >
-                <Trash2 className="h-3.5 w-3.5" /> Delete selected ({selectedIds.size})
+                <Trash2 className="h-3.5 w-3.5" /> Delete selected ({selected.length})
               </button>
             )}
           </div>
@@ -626,6 +648,10 @@ export function ProductCatalogTab() {
 
         {loading ? (
           <ProductSkeleton />
+        ) : loadError ? (
+          <div role="alert" className="rounded-2xl border border-destructive/40 bg-destructive/10 py-8 text-center text-sm text-destructive">
+            The catalog could not be loaded. Press "Refresh catalog" to try again.
+          </div>
         ) : visibleCustom.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-border bg-muted/10 py-10 text-center">
             <p className="text-2xl mb-2">📦</p>
@@ -684,7 +710,7 @@ export function ProductCatalogTab() {
                     <button
                       onClick={() => toggleGlobalHidden(p.id)}
                       disabled={togglingId === p.id}
-                      title={hidden ? "Show" : "Hide"}
+                      title={hidden ? "Show in the stores again" : "Hide in all stores"}
                       className={`rounded-xl p-2 transition-colors active:scale-95 ${
                         hidden ? "bg-muted/40 text-muted-foreground" : "bg-green-500/10 text-green-400"
                       }`}
@@ -708,7 +734,7 @@ export function ProductCatalogTab() {
                     title={isArchived ? "Restore" : "Archive"}
                     className="rounded-xl p-2 text-muted-foreground hover:text-foreground active:scale-95"
                   >
-                    {isArchived ? <RotateCcw className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
+                    {isArchived ? <RotateCcw className="h-3.5 w-3.5" /> : <Archive className="h-3.5 w-3.5" />}
                   </button>
                   {/* Delete (only archived) */}
                   {isArchived && (
@@ -756,14 +782,14 @@ export function ProductCatalogTab() {
               </div>
               <div>
                 <p className="text-sm font-bold text-foreground">Delete products</p>
-                <p className="text-xs text-foreground/70">{selectedIds.size} selected</p>
+                <p className="text-xs text-foreground/70">{selected.length} selected</p>
               </div>
             </div>
             <div className="mb-5 rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-xs text-amber-400">
               <p className="font-semibold mb-1">⚠ Irreversible action</p>
               <p>
-                {selectedIds.size} product{selectedIds.size > 1 ? "s" : ""} will be permanently
-                removed from the catalog. This cannot be undone.
+                {selected.map((p) => p.name).join(", ")} will be permanently removed from the catalog, in every store. This cannot
+                be undone.
               </p>
             </div>
             <div className="flex gap-2">

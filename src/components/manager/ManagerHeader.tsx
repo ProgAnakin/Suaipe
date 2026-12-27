@@ -123,7 +123,10 @@ export const ManagerHeader = ({
           <input
             type="file"
             accept=".csv"
-            onChange={(e) => e.target.files?.[0] && onCsvUpload(e.target.files[0])}
+            onChange={(e) => {
+              if (e.target.files?.[0]) onCsvUpload(e.target.files[0]);
+              e.target.value = ""; // the same file, corrected, can be chosen again
+            }}
             className="hidden"
           />
         </label>
@@ -153,12 +156,14 @@ export const ManagerHeader = ({
             >
               <PowerOff className="h-3.5 w-3.5" /> Deactivate
             </button>
-            <button
-              onClick={onOpenSendModal}
-              className="flex items-center gap-1.5 rounded-xl border border-sky-500/40 bg-sky-500/10 px-3 py-2 text-xs font-medium text-sky-400 active:scale-95"
-            >
-              <MapPin className="h-3.5 w-3.5" /> Send to store
-            </button>
+            {!storeLocked && (
+              <button
+                onClick={onOpenSendModal}
+                className="flex items-center gap-1.5 rounded-xl border border-sky-500/40 bg-sky-500/10 px-3 py-2 text-xs font-medium text-sky-400 active:scale-95"
+              >
+                <MapPin className="h-3.5 w-3.5" /> Send to store
+              </button>
+            )}
             <button
               onClick={onClearBulkSelection}
               aria-label="Clear selection"
