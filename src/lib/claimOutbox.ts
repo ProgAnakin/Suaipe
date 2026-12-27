@@ -1,4 +1,5 @@
 import { OFFLINE_KEEP_MS } from "@/config/timings";
+import { clearCache } from "@/lib/startupCache";
 import type { ClaimOutcome, ClaimPayload } from "@/lib/submitClaim";
 
 /**
@@ -61,7 +62,11 @@ export function enqueueClaim(payload: ClaimPayload, funnelKey?: string, now = Da
   pruneOutbox(now);
   const queue = read().filter((q) => q.payload.id !== payload.id);
   if (queue.length >= MAX_QUEUED_CLAIMS) return false;
-  return write([...queue, { payload, queuedAt: now, funnelKey }]);
+  const waiting = [...queue, { payload, queuedAt: now, funnelKey }];
+  if (write(waiting)) return true;
+  // storage full: the cached catalogue can be read again, a customer cannot
+  clearCache(`startup_${payload.store_id}`);
+  return write(waiting);
 }
 
 let flushing: Promise<number> | null = null;

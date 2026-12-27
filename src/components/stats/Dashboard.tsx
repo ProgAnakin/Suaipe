@@ -60,15 +60,18 @@ export const Dashboard = ({ onLogout }: DashboardProps) => {
   const searchedSessions = useMemo(() => {
     const q = search.toLowerCase().trim();
     if (!q) return filteredSessions;
+    // the ranking counts a product under its latest name: a click there must also find its leads saved under an older one
+    const latestName = new Map(metrics.productStats.map((p) => [p.id, p.name.toLowerCase()]));
     return filteredSessions.filter((s) => {
       const name = `${s.nome ?? ""} ${s.cognome ?? ""}`.toLowerCase();
       return (
         s.email.toLowerCase().includes(q) ||
         sessionProductName(s).toLowerCase().includes(q) ||
+        latestName.get(s.matched_product_id)?.includes(q) ||
         name.includes(q)
       );
     });
-  }, [filteredSessions, search]);
+  }, [filteredSessions, search, metrics.productStats]);
 
   // Conversion rate (claim rate) — derived from the funnel counts of the selected store and dates.
   const tassoClaimPct = funnel && funnel.resultShown > 0

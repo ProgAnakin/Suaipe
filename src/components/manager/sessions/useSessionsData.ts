@@ -37,7 +37,11 @@ export function useSessionsData({ storeId, isGlobal }: UseSessionsDataOpts) {
   const [kpiData, setKpiData]         = useState<SessionKpi[]>([]);
   const [totalCount, setTotalCount]   = useState(0);
   const [loading, setLoading]         = useState(true);
-  const [loadError, setLoadError]     = useState(false);
+  const [listError, setListError]     = useState(false);
+  /** the tiles have reads of their own: the list answering well must not hide that they could not be read */
+  const [kpiError, setKpiError]       = useState(false);
+  const [negadoError, setNegadoError] = useState(false);
+  const loadError = listError || kpiError || negadoError;
   const [currentPage, setCurrentPage] = useState(1);
   const [negadoCount, setNegadoCount] = useState(0);
 
@@ -90,7 +94,8 @@ export function useSessionsData({ storeId, isGlobal }: UseSessionsDataOpts) {
       if (!isGlobal) q = q.eq("store_id", storeId);
       return q;
     }, { key: (r) => r.id });
-    if (error) { console.error("[suaipe] KPI fetch failed:", error.message); setLoadError(true); return; } // keep the last good numbers
+    if (error) { console.error("[suaipe] KPI fetch failed:", error.message); setKpiError(true); return; } // keep the last good numbers
+    setKpiError(false);
     setKpiData(rows);
   }, [storeId, isGlobal]);
 
@@ -138,7 +143,7 @@ export function useSessionsData({ storeId, isGlobal }: UseSessionsDataOpts) {
       return;
     }
     setLoading(false);
-    setLoadError(!!error);
+    setListError(!!error);
     if (error) { console.error("[suaipe] sessions fetch failed:", error.message); return; } // keep what is on screen, and say so
     setSessions((data ?? []) as Session[]);
     setTotalCount(count ?? 0);
@@ -151,7 +156,8 @@ export function useSessionsData({ storeId, isGlobal }: UseSessionsDataOpts) {
       return q;
     };
     const [shownRes, claimedRes] = await Promise.all([count("result_shown"), count("claimed")]);
-    if (shownRes.error || claimedRes.error) { setLoadError(true); return; }
+    if (shownRes.error || claimedRes.error) { setNegadoError(true); return; }
+    setNegadoError(false);
     const negado = (shownRes.count ?? 0) - (claimedRes.count ?? 0);
     setNegadoCount(Math.max(0, negado));
   }, [storeId, isGlobal]);
@@ -164,12 +170,12 @@ export function useSessionsData({ storeId, isGlobal }: UseSessionsDataOpts) {
       .channel("sessions-realtime")
       .on("postgres_changes", { event: "*", schema: "public", table: "quiz_sessions" }, () => {
         if (timer) clearTimeout(timer);
-        timer = setTimeout(() => { fetchSessions(); fetchKpiData(); }, 600);
+        timer = setTimeout(() => { fetchSessions(); fetchKpiData(); fetchNegado(); }, 600);
       })
       .subscribe();
     channelRef.current = ch;
     return () => { if (timer) clearTimeout(timer); supabase.removeChannel(ch); };
-  }, [fetchSessions, fetchKpiData]);
+  }, [fetchSessions, fetchKpiData, fetchNegado]);
 
   useEffect(() => { fetchKpiData(); fetchNegado(); }, [fetchKpiData, fetchNegado]);
   useEffect(() => { fetchSessions(); }, [fetchSessions]);
@@ -263,11 +269,11 @@ export function useSessionsData({ storeId, isGlobal }: UseSessionsDataOpts) {
       sessionProductName(s), s.match_percent,
       storeName(s.store_id), formatDate(s.created_at),
       s.discount_code ?? "",
-      s.code_redeemed ? "used" : isCodeExpired(s) ? "expired" : s.discount_code ? "valid" : "no code",
+      s.code_redeemed ? "used" : !s.discount_code ? "no code" : isCodeExpired(s) ? "expired" : "valid",
       s.code_redeemed_at ? formatDate(s.code_redeemed_at) : "",
     ]);
 
-    downloadTextFile(`suaipe-sessions-${new Date().toISOString().slice(0, 10)}.csv`, toCsv([headers, ...csvRows]));
+    downloadTextFile(`suaipe-sessions-${new Date().toISOString().slice(0, 10)}.csv`, toCsv([headers, ...csvRows], ";"));
     if (truncated) toast.warning(`${rows.length} sessions exported — the export stops at ${rows.length}; narrow it by store or date for the rest.`);
     else toast.success(`${rows.length} sessions exported to CSV.`);
     setExporting(false);
@@ -355,9 +361,9 @@ export function useSessionsData({ storeId, isGlobal }: UseSessionsDataOpts) {
 
   return {
     // data
-    sessions, kpiData, totalCount, loading, loadError, negadoCount,
+    sessions, totalCount, loading, loadError, negadoCount,
     // pagination
-    currentPage, setCurrentPage, totalPages, safePage, pageSize: PAGE_SIZE,
+    currentPage, setCurrentPage, totalPages, safePage,
     // filters
     search, setSearch,
     statusFilter, setStatusFilter,

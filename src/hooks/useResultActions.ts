@@ -50,7 +50,10 @@ export function useResultActions({ userEmail, claiming, onClaim, onChangeEmail }
     closeCorrection();
   }, [newEmail, onChangeEmail, closeCorrection]);
 
-  const { onTap: onEmailTap } = useSecretTaps(EMAIL_TAPS, () => { closeCorrection(); setCorrecting(true); });
+  const { onTap: onEmailTap } = useSecretTaps(EMAIL_TAPS, () => {
+    if (claiming) return; // that lead is on its way with the address it had: the success screen must not name another one
+    closeCorrection(); setCorrecting(true);
+  });
 
   return {
     claim, invalidEmail, onEmailTap,

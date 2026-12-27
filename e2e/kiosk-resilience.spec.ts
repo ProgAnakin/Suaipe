@@ -387,6 +387,21 @@ test.describe("welcome form", () => {
     });
   }
 
+  test("an address corrected, or a consent withdrawn, while the first one is being checked does not start with the old one", async ({ page }) => {
+    const { t, backend } = await boot(page);
+    backend.fail("/rest/v1/rpc/check_email_cooldown", { kind: "delay", ms: 1_500 });
+    await tapToStart(page, t);
+    await fillWelcome(page, t, { email: "marco.rosi@example.com" });
+    await startButton(page, t).click();
+    await emailInput(page, t).fill(VISITOR.email);
+    await page.waitForTimeout(2_500);
+    await expect(emailInput(page, t)).toHaveValue(VISITOR.email); // still on the form
+    await startGame(page, t);
+    await answerAll(page, t);
+    await claimButton(page, t).click();
+    await expect.poll(() => backend.rows("quiz_sessions").map((r) => r.email)).toEqual([VISITOR.email]);
+  });
+
   test("an address that is in cooldown is told so and stays on the form", async ({ page }) => {
     const backend = new MockBackend();
     backend.rpc.set("check_email_cooldown", () => [{ in_cooldown: true, hours_remaining: 0.4 }]);

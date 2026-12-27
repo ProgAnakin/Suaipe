@@ -29,7 +29,8 @@ export async function insertClaim(payload: ClaimPayload): Promise<ClaimOutcome> 
   // 23505 = unique violation on the id: an earlier attempt of THIS claim did get through.
   if (!error || error.code === "23505") return "stored";
   console.error("[suaipe] quiz_sessions insert failed:", error);
-  return status === 0 || status === 408 || status === 429 || status >= 500 ? "unreachable" : "refused";
+  // 402 = the project is over its plan's quota, 404 = the API lost sight of the table: neither says anything about this lead
+  return [0, 402, 404, 408, 429].includes(status) || status >= 500 ? "unreachable" : "refused";
 }
 
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));

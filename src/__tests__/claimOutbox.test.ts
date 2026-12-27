@@ -79,6 +79,18 @@ describe("claimOutbox", () => {
     expect(enqueueClaim(lead("a"))).toBe(false);
   });
 
+  it("a full iPad gives up the cached catalogue, which can be read again, before a customer", () => {
+    localStorage.setItem("wm_cache_startup_milano", "{}");
+    const real = Storage.prototype.setItem;
+    const setItem = vi.spyOn(Storage.prototype, "setItem").mockImplementation(function (this: Storage, k: string, v: string) {
+      if (localStorage.getItem("wm_cache_startup_milano") !== null) throw new DOMException("quota", "QuotaExceededError");
+      real.call(this, k, v);
+    });
+    expect(enqueueClaim({ ...lead("a"), store_id: "milano" })).toBe(true);
+    setItem.mockRestore();
+    expect(localStorage.getItem(KEY)).toContain("a@example.com");
+  });
+
   it.each(["not json", "null", "{}", '[null, 3, {"payload":{}}]'])("ignores corrupted storage: %s", async (raw) => {
     localStorage.setItem(KEY, raw);
     expect(pruneOutbox()).toBe(0);

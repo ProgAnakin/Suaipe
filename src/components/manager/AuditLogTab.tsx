@@ -110,7 +110,7 @@ export const AuditLogTab = ({
   const exportCsv = () => {
     const headers = ["Date", "Time", "Product", "Action", "By", "Store"];
     const rows = filtered.map((e) => [
-      dayLabel(e.created_at),
+      new Date(e.created_at).toLocaleDateString("en-GB"), // ("Today" means nothing in a file)
       timeOnly(e.created_at),
       entityLabel(e.product_id),
       actionLabel(e),

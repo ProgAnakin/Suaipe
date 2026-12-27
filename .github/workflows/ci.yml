@@ -55,9 +55,7 @@ jobs:
     name: Playwright E2E
     runs-on: ubuntu-latest
     timeout-minutes: 25
-    # Required check — a red Playwright run blocks the PR. The earlier failures
-    # were a wrong browser install (chromium instead of the iPad project's
-    # WebKit), now fixed; the suite is green (8/8).
+    # Required check — a red Playwright run blocks the PR.
 
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -71,9 +69,7 @@ jobs:
         run: npm ci
 
       - name: Install Playwright browsers
-        # The only Playwright project is "ipad-landscape" (iPad Pro 11), which
-        # runs on WebKit — the engine real iPad kiosks use. Installing chromium
-        # here (as it was) meant the suite could never launch its browser in CI.
+        # WebKit is the engine the real iPads use.
         run: bash .github/install-webkit.sh
 
       - name: Run E2E tests

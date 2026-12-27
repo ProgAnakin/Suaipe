@@ -92,6 +92,10 @@ SELECT qa.check('anon: a lead without a consent record is refused', 'ERROR',
   qa.as_user('anon', NULL, $q$INSERT INTO public.quiz_sessions(email,matched_product_id,match_percent,store_id) VALUES ('noconsent@example.com','p1',70,'milano')$q$));
 SELECT qa.check('anon: a consent timestamp from next year is refused', 'ERROR',
   qa.as_user('anon', NULL, $q$INSERT INTO public.quiz_sessions(email,matched_product_id,match_percent,store_id,consent_given_at) VALUES ('future@example.com','p1',70,'milano',now()+interval '1 year')$q$));
+SELECT qa.check('kiosk: an iPad whose clock runs three hours fast does not lose its leads', 'ok rows=1',
+  qa.as_user('anon', NULL, $q$INSERT INTO public.quiz_sessions(email,matched_product_id,match_percent,store_id,consent_given_at) VALUES ('fastclock@example.com','p1',70,'milano',now()+interval '3 hours')$q$));
+SELECT qa.check('…and the consent carries the time of the server', 'true',
+  (SELECT (consent_given_at <= now())::text FROM public.quiz_sessions WHERE email = 'fastclock@example.com'));
 SELECT qa.check('anon: a 10 MB product_name is refused', 'ERROR',
   qa.as_user('anon', NULL, $q$INSERT INTO public.quiz_sessions(email,matched_product_id,match_percent,store_id,product_name,consent_given_at) VALUES ('big@example.com','p1',70,'milano',repeat('x',10000000),now())$q$));
 SELECT qa.check('anon: a 5000-char name is refused', 'ERROR',

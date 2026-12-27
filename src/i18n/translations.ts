@@ -134,8 +134,6 @@ export interface T {
       lockSubtitle: string;
       startQuiz: string;
       deactivateKiosk: string;
-      tooManyAttempts: (s: number) => string;
-      verifying: string;
       cancel: string;
     };
     errorBoundary: {
@@ -281,8 +279,6 @@ export const translations: Record<Lang, T> = {
         lockSubtitle: "Questo iPad è in modalità kiosk",
         startQuiz: "Avvia il Quiz",
         deactivateKiosk: "Disattiva Modalità Kiosk",
-        tooManyAttempts: (s) => `Troppi tentativi. Riprova tra ${s}s`,
-        verifying: "Verifica in corso…",
         cancel: "Annulla",
       },
       errorBoundary: {
@@ -428,8 +424,6 @@ export const translations: Record<Lang, T> = {
         lockSubtitle: "This iPad is in kiosk mode",
         startQuiz: "Start the Quiz",
         deactivateKiosk: "Disable Kiosk Mode",
-        tooManyAttempts: (s) => `Too many attempts. Try again in ${s}s`,
-        verifying: "Verifying…",
         cancel: "Cancel",
       },
       errorBoundary: {
@@ -575,8 +569,6 @@ export const translations: Record<Lang, T> = {
         lockSubtitle: "Este iPad está em modo kiosk",
         startQuiz: "Iniciar o Quiz",
         deactivateKiosk: "Desativar Modo Kiosk",
-        tooManyAttempts: (s) => `Muitas tentativas. Tente novamente em ${s}s`,
-        verifying: "Verificando…",
         cancel: "Cancelar",
       },
       errorBoundary: {
@@ -722,8 +714,6 @@ export const translations: Record<Lang, T> = {
         lockSubtitle: "Este iPad está en modo kiosk",
         startQuiz: "Iniciar el Quiz",
         deactivateKiosk: "Desactivar Modo Kiosk",
-        tooManyAttempts: (s) => `Demasiados intentos. Inténtalo de nuevo en ${s}s`,
-        verifying: "Verificando…",
         cancel: "Cancelar",
       },
       errorBoundary: {
@@ -869,8 +859,6 @@ export const translations: Record<Lang, T> = {
         lockSubtitle: "Cet iPad est en mode kiosk",
         startQuiz: "Démarrer le Quiz",
         deactivateKiosk: "Désactiver le Mode Kiosk",
-        tooManyAttempts: (s) => `Trop de tentatives. Réessayez dans ${s}s`,
-        verifying: "Vérification…",
         cancel: "Annuler",
       },
       errorBoundary: {

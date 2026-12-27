@@ -282,6 +282,7 @@ const Index = () => {
         return;
       }
       writeCache(`startup_${storeId}`, snap);
+      if (storeId !== (getStoredStoreId() ?? DEFAULT_STORE_ID)) return; // staff moved the iPad meanwhile: read again (below)
       setSettingsLoadFailed(false);
       // Never swap the catalogue or the quiz cards under a customer who is mid-visit.
       const midVisit = !["splash", "welcome"].includes(screenRef.current);
@@ -297,6 +298,7 @@ const Index = () => {
       setSettingsLoaded(true);
       lastLoadAtRef.current = Date.now();
       loadingRef.current = false;
+      if (storeId !== (getStoredStoreId() ?? DEFAULT_STORE_ID)) void refreshStartupData();
     }
   }, [applySnapshot]);
 
@@ -608,6 +610,8 @@ const Index = () => {
             exit={{ opacity: 0 }}
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm"
             onClick={handleDismiss}
+            // the inactivity timer listens on `window`: it would close this at the first touch, before a slow finger's click
+            onMouseDown={(e) => e.stopPropagation()} onTouchStart={(e) => e.stopPropagation()} onTouchMove={(e) => e.stopPropagation()}
           >
             <div
               ref={stillThereRef}

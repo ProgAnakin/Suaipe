@@ -89,14 +89,6 @@ export function isValidVideoUrl(url: string): boolean {
   return url.trim() === "" || videoAddress(url) !== null;
 }
 
-/** Format an audit-log timestamp for display (dd/mm/yy hh:mm). */
-export function formatAuditDate(iso: string): string {
-  return new Date(iso).toLocaleString("it-IT", {
-    day: "2-digit", month: "2-digit", year: "2-digit",
-    hour: "2-digit", minute: "2-digit",
-  });
-}
-
 /** Resolve a store_id to its short display name. */
 export function auditStoreName(id: string | null): string {
   if (!id) return "—";

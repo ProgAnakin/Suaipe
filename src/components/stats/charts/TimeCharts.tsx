@@ -51,7 +51,7 @@ export const HourlyDistribution = ({ hourlyCounts, maxHourly, peakHour }: Hourly
   >
     <h2 className="mb-1 font-bold text-foreground">🕐 Peak hours</h2>
     <p className="mb-4 text-[11px] text-muted-foreground">
-      Session distribution by hour of day · peak at <strong className="text-foreground">{peakHour}:00</strong>
+      Session distribution by hour of day · peak at <strong className="text-foreground">{peakHour}:00</strong> (this device&apos;s time zone)
     </p>
     <div className="flex h-20 items-end gap-[3px]">
       {hourlyCounts.map((count, h) => (

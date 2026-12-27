@@ -26,8 +26,8 @@ describe("submitClaim", () => {
     expect(answer).toHaveBeenCalledTimes(1);
   });
 
-  // 540 is what a paused Supabase project answers; 0 is a fetch that never left
-  it.each([0, 408, 429, 500, 503, 540])("status %i, three times: nobody is there — keep the lead", async (status) => {
+  // 540 is what a paused Supabase project answers, 402 one over its quota; 0 is a fetch that never left
+  it.each([0, 402, 404, 408, 429, 500, 503, 540])("status %i, three times: nobody is there — keep the lead", async (status) => {
     answer.mockResolvedValue(fails(status));
     expect(await run()).toBe("unreachable");
     expect(answer).toHaveBeenCalledTimes(3);

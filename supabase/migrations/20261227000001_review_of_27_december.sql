@@ -19,6 +19,12 @@ BEGIN
   IF (SELECT COUNT(*) FROM public.quiz_sessions WHERE created_at > now() - INTERVAL '1 minute') >= 120 THEN
     RAISE EXCEPTION 'Too many requests. Try again in a moment.' USING ERRCODE = '53400';
   END IF;
+
+  -- An iPad whose clock runs fast dated the consent in the future and lost EVERY lead (refused by the policy that reads this column).
+  -- The consent was given a moment ago: the server's clock says when. (Never LEAST(): it would invent a consent out of a NULL.)
+  IF NEW.consent_given_at > now() AND NEW.consent_given_at < now() + INTERVAL '2 days' THEN
+    NEW.consent_given_at := now();
+  END IF;
   RETURN NEW;
 END;
 $$;

@@ -3,18 +3,16 @@ interface StatCardProps {
   value: string | number;
   sub?: string;
   trend?: number | null; // % change vs previous period; positive = up, negative = down
-  trendColor?: "auto" | "inverse"; // auto: green=up, inverse: green=down (e.g. errors)
 }
 
-export const StatCard = ({ label, value, sub, trend, trendColor = "auto" }: StatCardProps) => {
+export const StatCard = ({ label, value, sub, trend }: StatCardProps) => {
   const hasTrend = trend !== null && trend !== undefined && !isNaN(trend) && isFinite(trend);
   const isUp = hasTrend && trend! > 0;
   const isDown = hasTrend && trend! < 0;
 
   let badgeClass = "bg-muted/60 text-muted-foreground";
   if (hasTrend && trend !== 0) {
-    const positive = trendColor === "inverse" ? isDown : isUp;
-    badgeClass = positive
+    badgeClass = isUp
       ? "bg-green-500/15 text-green-500"
       : "bg-destructive/15 text-destructive";
   }

@@ -73,6 +73,10 @@ export function useWelcomeForm(onStart: (user: UserInfo) => void) {
     setCooldownHours(null);
   }, []);
 
+  /** what the form says right now, readable after an `await` */
+  const latest = useRef("");
+  latest.current = JSON.stringify([nome, cognome, email, consent]);
+
   const handleStart = useCallback(async () => {
     setSubmitted(true);
     setEmailTouched(true);
@@ -87,6 +91,7 @@ export function useWelcomeForm(onStart: (user: UserInfo) => void) {
 
     if (!COOLDOWN_BYPASS_EMAILS.has(normalizedEmail)) {
       setChecking(true);
+      const asked = latest.current;
       try {
         // The server rate-limits e-mails anyway: on a network that never answers, let the visitor in.
         const { data } = await withTimeout(
@@ -114,6 +119,8 @@ export function useWelcomeForm(onStart: (user: UserInfo) => void) {
         sessionStorage.setItem(ssKey, String(Date.now()));
       }
       setChecking(false);
+      // corrected (or the consent withdrawn) while we were asking: that START was for something else
+      if (latest.current !== asked) return;
     }
     play("start");
     onStart({

@@ -13,10 +13,13 @@ export function useQuiz(onComplete: (answers: Record<number, boolean>) => void, 
   const [exitDirection, setExitDirection] = useState<"left" | "right" | undefined>(undefined);
   const [transitioning, setTransitioning] = useState(false);
   const transitioningRef = useRef(false);
+  /** the last card that got its answer: a finger that started on a card already leaving still speaks for THAT card, not for the next one */
+  const answeredRef = useRef(-1);
   const { play } = useSound();
 
   const handleSwipe = useCallback((direction: "left" | "right") => {
-    if (transitioningRef.current) return;
+    if (transitioningRef.current || answeredRef.current >= currentIndex) return;
+    answeredRef.current = currentIndex;
     transitioningRef.current = true;
     setTransitioning(true);
     setExitDirection(direction);

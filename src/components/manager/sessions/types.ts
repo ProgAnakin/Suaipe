@@ -40,7 +40,7 @@ export const STATUS_META = {
   failed:     { label: "FAILED",     icon: XCircle,     cls: "border-destructive/40 bg-destructive/10 text-destructive" },
 } as const;
 
-export function productName(id: string): string {
+function productName(id: string): string {
   return products.find((p) => p.id === id)?.name ?? id;
 }
 

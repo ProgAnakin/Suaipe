@@ -16,9 +16,8 @@ const SUPABASE_URL     = Deno.env.get("SUPABASE_URL") ?? "";
 const SERVICE_KEY      = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const ALLOWED_ORIGIN   = Deno.env.get("ALLOWED_ORIGIN") ?? "";
 const SHEETS_WEBHOOK   = Deno.env.get("GOOGLE_SHEETS_WEBHOOK_URL") ?? "";
-// Shared secret for the Supabase Database Webhook. When set, the function
-// rejects requests that don't carry a matching x-webhook-secret header.
-// Leave unset only for local development — production must always set this.
+// Shared secret for the Supabase Database Webhook. The function rejects
+// requests that don't carry a matching x-webhook-secret header; unset, it rejects all of them.
 const WEBHOOK_SECRET   = Deno.env.get("WEBHOOK_SECRET") ?? "";
 // The clock of the CRM sheet's date column (the server runs on UTC)
 const SHEETS_TIMEZONE  = Deno.env.get("SHEETS_TIMEZONE") || "Europe/Rome";
@@ -407,12 +406,6 @@ function buildEmail(record: Record<string, unknown>, code: string, faq: Array<{ 
     a{color:${C.accent};text-decoration:none}
     @media only screen and (max-width:620px){
       .wrapper{width:100%!important;border-radius:0!important}
-      .step-col{display:block!important;width:100%!important;text-align:center!important;
-                padding:12px 20px!important;border-right:none!important;border-bottom:1px solid #2a3a68!important}
-      .step-col:last-child{border-bottom:none!important}
-      .hide-mobile{display:none!important;max-height:0!important;overflow:hidden!important}
-      .product-name-td{display:block!important;width:100%!important}
-      .product-badge-td{display:block!important;width:100%!important;text-align:center!important;padding:8px 0 0!important}
       h1{font-size:22px!important}
       .code{font-size:24px!important;letter-spacing:0!important}
       .code-td{padding-left:4px!important;padding-right:4px!important}

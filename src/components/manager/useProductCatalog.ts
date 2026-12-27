@@ -4,7 +4,7 @@ import type { Database } from "@/integrations/supabase/types";
 import { supabase } from "@/integrations/supabase/client";
 import { type Product } from "@/data/products";
 import { getStoreById } from "@/data/stores";
-import { prepareProductImage } from "@/lib/imageProcessing";
+import { MAX_IMAGE_BYTES, prepareProductImage } from "@/lib/imageProcessing";
 import { isValidPrice, isValidVideoUrl, videoAddress, withCurrency } from "./managerDashboardUtils";
 import type {
   SettingsMap, PriceMap, ImageMap, VideoMap, DiscountMap, FaqMap, UpdatedAtMap,
@@ -12,7 +12,6 @@ import type {
 } from "./managerDashboardUtils";
 import type { FaqData } from "./FaqModal";
 
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 
 type SettingsPatch = Omit<Database["public"]["Tables"]["product_settings"]["Insert"], "product_id" | "store_id">;
