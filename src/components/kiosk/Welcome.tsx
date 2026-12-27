@@ -8,7 +8,7 @@ import { useSecretTaps } from "@/hooks/useSecretTaps";
 import { SHARED_DEVICE, useWelcomeForm, type UserInfo } from "@/hooks/useWelcomeForm";
 import { useLang } from "@/i18n/LanguageContext";
 import type { Shown } from "@/lib/productPhoto";
-import { Brand, Languages, MainButton, Sculpture, Sign, Stage, Title } from "./parts";
+import { Brand, Languages, MainButton, PlaceSign, Sculpture, Stage, Title } from "./parts";
 
 interface WelcomeProps {
   onStart: (user: UserInfo) => void;
@@ -102,7 +102,7 @@ const Welcome = ({ onStart, settingsLoadFailed, hasDiscount, onStaffDone, produc
 
       <div className="k-foot">
         <button type="button" className="k-store k-note" onClick={() => setShowStaff(true)}>
-          <Sign name="place" />
+          <PlaceSign />
           <span>{store ? store.shortName : t.welcome.noStore}{settingsLoadFailed && <small>{t.welcome.catalogOffline}</small>}</span>
         </button>
         <Languages />

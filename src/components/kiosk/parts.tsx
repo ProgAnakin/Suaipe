@@ -11,13 +11,8 @@ import { Topic } from "./Topic";
 
 export { Sculpture } from "./Sculpture";
 
-/** The signs that are not topics: yes, no, the store. */
-const SIGNS = {
-  yes: <path fill="none" stroke="currentColor" strokeWidth="8" strokeLinecap="round" strokeLinejoin="round" d="M7 26l12 12L41 11" />,
-  no: <path fill="none" stroke="currentColor" strokeWidth="8" strokeLinecap="round" d="M10 10l28 28M38 10L10 38" />,
-  place: <path fill="none" stroke="currentColor" strokeWidth="4" strokeLinejoin="round" d="M24 44S8 30 8 19a16 16 0 0 1 32 0c0 11-16 25-16 25Z" />,
-};
-export const Sign = ({ name }: { name: keyof typeof SIGNS }) => <svg aria-hidden viewBox="0 0 48 48">{SIGNS[name]}</svg>;
+/** The sign of the store. */
+export const PlaceSign = () => <svg aria-hidden viewBox="0 0 48 48"><path fill="none" stroke="currentColor" strokeWidth="4" strokeLinejoin="round" d="M24 44S8 30 8 19a16 16 0 0 1 32 0c0 11-16 25-16 25Z" /></svg>;
 
 /** A headline that always fits (see useFitText). */
 export const Title = ({ children, lines = 2 }: { children: string; lines?: number }) => {
@@ -48,11 +43,10 @@ export const MainButton = ({ label, sheen, ...props }: MainButtonProps) => {
   );
 };
 
-/** Logo, and the name beside it where there is room. Staff tap it six times: from the third on, dots tell them it counts. */
-export const Brand = ({ wordmark = false, onTap, taps = 0, tapsNeeded = 6 }: { wordmark?: boolean; onTap?: () => void; taps?: number; tapsNeeded?: number }) => (
+/** The logo. Staff tap it six times: from the third on, dots tell them it counts. */
+export const Brand = ({ onTap, taps = 0, tapsNeeded = 6 }: { onTap?: () => void; taps?: number; tapsNeeded?: number }) => (
   <div className="k-brand k-title" onClick={onTap}>
     <img src={logo} alt="Suaipe" draggable={false} />
-    {wordmark && <span aria-hidden>SUAIPE</span>}
     {taps > 0 && <span className="k-taps">{Array.from({ length: tapsNeeded }, (_, i) => <i key={i} className={i < taps ? "is-in" : ""} />)}</span>}
   </div>
 );
