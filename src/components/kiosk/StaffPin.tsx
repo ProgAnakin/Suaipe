@@ -53,7 +53,7 @@ export const StaffPin = ({ title, subtitle, cancelLabel, onValid, onCancel }: St
         {DIGITS.map((d) => <button key={d} type="button" aria-label={`Digit ${d}`} disabled={pin.busy} onClick={() => pin.press(d)}>{d}</button>)}
         <span />
         <button type="button" aria-label="Digit 0" disabled={pin.busy} onClick={() => pin.press("0")}>0</button>
-        <button type="button" className="k-erase" aria-label="Backspace" disabled={pin.busy} onClick={pin.erase}><Delete aria-hidden /></button>
+        <button type="button" aria-label="Backspace" disabled={pin.busy} onClick={pin.erase}><Delete aria-hidden /></button>
       </div>
       <div className="k-pin-do"><MainButton label={t.admin.pinStep.confirm} disabled={pin.busy || !pin.canConfirm} onClick={pin.confirm} /></div>
       <button type="button" className="k-link k-pin-quit" onClick={onCancel}>{cancelLabel}</button>

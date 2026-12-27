@@ -4,9 +4,6 @@ import logoSrc from "@/assets/suaipe-logo.png";
 interface SuaipeLogoProps {
   /** Rendered size in px (square — height === width). */
   size?: number;
-  /** When true, renders the "Suaipe" wordmark next to the monogram. */
-  withWordmark?: boolean;
-  className?: string;
 }
 
 // Official Suaipe brand mark — glossy 3D "S" in electric-blue, on a
@@ -14,9 +11,9 @@ interface SuaipeLogoProps {
 // (src/assets/suaipe-logo.png, already cropped to its visible bbox).
 // The asset carries its own highlights and depth, so we just render the
 // image; no SVG glow is applied to avoid muddying the gloss.
-export const SuaipeLogo = memo(({ size = 80, withWordmark = false, className = "" }: SuaipeLogoProps) => (
+export const SuaipeLogo = memo(({ size = 80 }: SuaipeLogoProps) => (
   <div
-    className={`inline-flex items-center gap-3 ${className}`}
+    className="inline-flex items-center"
     style={{ height: size }}
   >
     <img
@@ -37,20 +34,6 @@ export const SuaipeLogo = memo(({ size = 80, withWordmark = false, className = "
         WebkitTouchCallout: "none",
       }}
     />
-    {withWordmark && (
-      <span
-        className="font-black tracking-tight leading-none"
-        style={{
-          fontSize: size * 0.62,
-          background: "linear-gradient(135deg, hsl(0,0%,100%) 0%, hsl(202,80%,90%) 100%)",
-          WebkitBackgroundClip: "text",
-          WebkitTextFillColor: "transparent",
-          backgroundClip: "text",
-        }}
-      >
-        Suaipe
-      </span>
-    )}
   </div>
 ));
 

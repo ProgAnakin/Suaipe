@@ -1,4 +1,4 @@
-import { motion, useMotionValue, useTransform, animate, useReducedMotion } from "framer-motion";
+import { motion, useReducedMotion } from "framer-motion";
 import { useEffect } from "react";
 import { useSound } from "@/hooks/useSound";
 import { useLang } from "@/i18n/LanguageContext";
@@ -17,8 +17,8 @@ interface SuccessScreenProps {
 }
 
 // ── Paper airplane SVG — nose points RIGHT ───────────────────────────────────────────
-const Plane = ({ size = 38, opacity = 1 }: { size?: number; opacity?: number }) => (
-  <svg width={size} height={size} viewBox="0 0 38 38" fill="none" style={{ opacity }}>
+const Plane = ({ size }: { size: number }) => (
+  <svg width={size} height={size} viewBox="0 0 38 38" fill="none">
     <path d="M2 19 L36 5 L24 35 L17 25 Z" fill="white" />
     <path d="M2 19 L17 25" stroke="rgba(0,0,0,0.18)" strokeWidth="0.9" />
     <path d="M17 25 L24 35" stroke="rgba(0,0,0,0.18)" strokeWidth="0.9" />
@@ -161,19 +161,14 @@ const EnvelopeIcon = () => (
 
 // ── Main component ───────────────────────────────────────────────────────────────────────────
 const SuccessScreen = ({ email, userName, productName, itemsText, hasDiscount, queued = false, onRestart }: SuccessScreenProps) => {
-  const checkScale = useMotionValue(0);
-  const checkOpacity = useTransform(checkScale, [0, 1], [0, 1]);
   const { play } = useSound();
   const { t } = useLang();
   const reduceMotion = useReducedMotion();
 
   useEffect(() => {
-    animate(checkScale, 1, { type: "spring", stiffness: 200, damping: 15, delay: 0.5 });
     const timer = setTimeout(() => play("success"), 350);
     return () => clearTimeout(timer);
-  // Mount-only: the success animation and sound fire once when the screen
-  // first appears; checkScale is a stable motion value, play is a stable
-  // useSound callback. Re-running on dep changes would replay the chime.
+  // Mount-only: `play` is a stable useSound callback; re-running would replay the chime.
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 

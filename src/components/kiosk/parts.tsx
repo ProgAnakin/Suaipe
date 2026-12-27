@@ -1,4 +1,4 @@
-import { Fragment, useRef, useState, type ButtonHTMLAttributes, type ReactNode, type RefObject } from "react";
+import { Fragment, useRef, useState, type ButtonHTMLAttributes, type RefObject } from "react";
 import podium from "@/assets/kiosk/podium.webp";
 import logo from "@/assets/suaipe-mark.webp";
 import { useFitText } from "@/hooks/useFitText";
@@ -20,9 +20,9 @@ const SIGNS = {
 export const Sign = ({ name }: { name: keyof typeof SIGNS }) => <svg aria-hidden viewBox="0 0 48 48">{SIGNS[name]}</svg>;
 
 /** A headline that always fits (see useFitText). */
-export const Title = ({ children, lines = 2, className = "" }: { children: string; lines?: number; className?: string }) => {
+export const Title = ({ children, lines = 2 }: { children: string; lines?: number }) => {
   const ref = useFitText<HTMLHeadingElement>(children, lines);
-  return <h1 ref={ref} className={`k-title ${className}`}>{children}</h1>;
+  return <h1 ref={ref} className="k-title">{children}</h1>;
 };
 
 /** An address on one line for as long as it is readable; where it must break, it breaks before the "@". */
@@ -33,18 +33,16 @@ export const Address = ({ children }: { children: string }) => {
 
 interface MainButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   label: string;
-  icon?: ReactNode;
   /** each new value sends a light across the glass */
   sheen?: number;
 }
 
 /** The one main action of a screen: a glass bar cut at the logo's angle. */
-export const MainButton = ({ label, icon, sheen, ...props }: MainButtonProps) => {
+export const MainButton = ({ label, sheen, ...props }: MainButtonProps) => {
   const ref = useFitText<HTMLSpanElement>(label, 1);
   return (
     <button type="button" {...props} className="k-cta">
       {sheen !== undefined && <span key={sheen} className="k-sheen" aria-hidden><i /></span>}
-      {icon}
       <span ref={ref} className="k-label">{label}</span>
     </button>
   );

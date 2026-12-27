@@ -46,5 +46,5 @@ export function useQuiz(onComplete: (answers: Record<number, boolean>) => void, 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentIndex, answers, cards, onComplete]);
 
-  return { cards, currentIndex, answers, exitDirection, transitioning, handleSwipe };
+  return { cards, currentIndex, exitDirection, transitioning, handleSwipe };
 }
