@@ -67,13 +67,16 @@ const Stats = () => {
 
   return (
     <>
-      <button
-        onClick={() => navigate("/")}
-        className="fixed left-4 top-4 z-50 flex items-center gap-1 rounded-xl px-3 py-2 text-sm font-medium text-muted-foreground/60 transition-colors hover:text-foreground"
-      >
-        <ChevronLeft className="h-4 w-4" />
-        Home
-      </button>
+      {/* the dashboard has a "Quiz" button of its own; this one lay on its title */}
+      {authStep !== "dashboard" && (
+        <button
+          onClick={() => navigate("/")}
+          className="fixed left-4 top-4 z-50 flex items-center gap-1 rounded-xl px-3 py-2 text-sm font-medium text-muted-foreground/60 transition-colors hover:text-foreground"
+        >
+          <ChevronLeft className="h-4 w-4" />
+          Home
+        </button>
+      )}
     <AnimatePresence mode="wait">
       {authStep === "login" && (
         <motion.div key="login" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
