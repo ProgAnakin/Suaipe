@@ -233,6 +233,3 @@ export const prepareProductImage = (file: File) => rasterize(file, (img, width, 
     crop: { x, y, w: Math.min(width - x, Math.ceil((box.w + 2) * k)), h: Math.min(height - y, Math.ceil((box.h + 2) * k)) },
   };
 });
-
-/** A replaced photo keeps its address: the version makes the iPads fetch the new one instead of showing the one they kept. */
-export const freshUrl = (url: string, now = Date.now()) => `${url}?v=${now}`;

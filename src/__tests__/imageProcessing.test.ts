@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { freshUrl, prepareProductImage, resizeImage, resizeImagePng, readImageSize, visibleBox, ImageRejectedError, MAX_IMAGE_BYTES } from "@/lib/imageProcessing";
+import { prepareProductImage, resizeImage, resizeImagePng, readImageSize, visibleBox, ImageRejectedError, MAX_IMAGE_BYTES } from "@/lib/imageProcessing";
 import { isCutOut, kioskPhoto } from "@/lib/productPhoto";
 
 // The staff upload forms re-encode every picture in the browser. The helper is FAIL-CLOSED: a file that is
@@ -321,7 +321,7 @@ describe("product photos on the kiosk", () => {
     expect(kioskPhoto(uploaded)).toBe(uploaded);
   });
   it("the file type says whether it is a cut-out, whatever the version suffix", () => {
-    expect(isCutOut(freshUrl("https://x.example/a.png", 7))).toBe(true);
-    expect(isCutOut(freshUrl("https://x.example/a.jpg", 7))).toBe(false);
+    expect(isCutOut("https://x.example/a.png?v=7")).toBe(true);
+    expect(isCutOut("https://x.example/a.jpg?v=7")).toBe(false);
   });
 });
