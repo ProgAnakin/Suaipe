@@ -2,9 +2,7 @@ import { lazy, Suspense } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Route, Routes } from "react-router-dom";
 import { MotionConfig } from "framer-motion";
-import { Toaster as Sonner } from "@/components/ui/sonner";
-import { Toaster } from "@/components/ui/toaster";
-import { TooltipProvider } from "@/components/ui/tooltip";
+import { Toaster } from "@/components/ui/sonner";
 import Index from "./pages/Index.tsx";
 import NotFound from "./pages/NotFound.tsx";
 import ResetPassword from "./pages/ResetPassword.tsx"; // not lazy: it must be listening before the recovery link is checked
@@ -35,36 +33,33 @@ const App = () => (
   <MotionConfig reducedMotion="user">
   <QueryClientProvider client={queryClient}>
     <LanguageProvider>
-      <TooltipProvider>
-        <Toaster />
-        <Sonner />
-        <BrowserRouter>
-          <Routes>
-            {/* ── Quiz kiosk (eager) ───────────────────────────── */}
-            <Route path="/" element={<Index />} />
+      <Toaster />
+      <BrowserRouter>
+        <Routes>
+          {/* ── Quiz kiosk (eager) ───────────────────────────── */}
+          <Route path="/" element={<Index />} />
 
-            {/* ── Admin pages (lazy) ──────────────────────────── */}
-            <Route path="/stats" element={
-              <Suspense fallback={<AdminFallback />}><Stats /></Suspense>
-            } />
-            <Route path="/manager" element={
-              <Suspense fallback={<AdminFallback />}><Manager /></Suspense>
-            } />
-            <Route path="/consulente" element={
-              <Suspense fallback={<AdminFallback />}><Consulente /></Suspense>
-            } />
-            <Route path="/reset-password" element={
-              <Suspense fallback={<AdminFallback />}><ResetPassword /></Suspense>
-            } />
-            <Route path="/privacy" element={
-              <Suspense fallback={<AdminFallback />}><Privacy /></Suspense>
-            } />
+          {/* ── Admin pages (lazy) ──────────────────────────── */}
+          <Route path="/stats" element={
+            <Suspense fallback={<AdminFallback />}><Stats /></Suspense>
+          } />
+          <Route path="/manager" element={
+            <Suspense fallback={<AdminFallback />}><Manager /></Suspense>
+          } />
+          <Route path="/consulente" element={
+            <Suspense fallback={<AdminFallback />}><Consulente /></Suspense>
+          } />
+          <Route path="/reset-password" element={
+            <Suspense fallback={<AdminFallback />}><ResetPassword /></Suspense>
+          } />
+          <Route path="/privacy" element={
+            <Suspense fallback={<AdminFallback />}><Privacy /></Suspense>
+          } />
 
-            {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
-            <Route path="*" element={<NotFound />} />
-          </Routes>
-        </BrowserRouter>
-      </TooltipProvider>
+          {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </BrowserRouter>
     </LanguageProvider>
   </QueryClientProvider>
   </MotionConfig>

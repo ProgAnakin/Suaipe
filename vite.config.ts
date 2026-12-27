@@ -111,7 +111,6 @@ export default defineConfig(() => ({
           "supabase":      ["@supabase/supabase-js"],
           "router":        ["react-router-dom"],
           "react-query":   ["@tanstack/react-query"],
-          "radix":         ["@radix-ui/react-toast", "@radix-ui/react-tooltip"],
         },
       },
     },
