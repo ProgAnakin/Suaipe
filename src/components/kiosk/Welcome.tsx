@@ -1,5 +1,6 @@
+import { useFocusTrap } from "@/hooks/useFocusTrap";
 import "./welcome.css";
-import { useId, useState } from "react";
+import { useId, useState, useRef } from "react";
 import AdminPinOverlay from "@/components/AdminPinOverlay";
 import { PrivacyNotice } from "@/components/PrivacyNotice";
 import { getStoreById, getStoredStoreId } from "@/data/stores";
@@ -28,6 +29,8 @@ const Welcome = ({ onStart, settingsLoadFailed, hasDiscount, onStaffDone, produc
   const id = useId();
   const form = useWelcomeForm(onStart);
   const [showPrivacy, setShowPrivacy] = useState(false);
+  const privacyDialog = useRef<HTMLDivElement>(null);
+  useFocusTrap(privacyDialog, () => setShowPrivacy(false), showPrivacy);
   const [showStaff, setShowStaff] = useState(false);
   const { onTap, tapsVisible } = useSecretTaps(LOGO_TAPS, () => setShowStaff(true));
   const store = getStoreById(getStoredStoreId() ?? "");
@@ -108,7 +111,7 @@ const Welcome = ({ onStart, settingsLoadFailed, hasDiscount, onStaffDone, produc
       {showStaff && <AdminPinOverlay onClose={() => { setShowStaff(false); onStaffDone(); }} />}
       {showPrivacy && (
         <div className="k-panel-back" onClick={() => setShowPrivacy(false)}>
-          <div role="dialog" aria-modal="true" className="k-paper flex max-h-[85vh] w-full max-w-2xl flex-col rounded-3xl bg-card" onClick={(e) => e.stopPropagation()}>
+          <div ref={privacyDialog} role="dialog" aria-modal="true" aria-labelledby="privacy-title" className="k-paper flex max-h-[85vh] w-full max-w-2xl flex-col rounded-3xl bg-card" onClick={(e) => e.stopPropagation()}>
             <div className="overflow-y-auto p-8 pb-4"><PrivacyNotice /></div>
             <button type="button" className="k-link shrink-0" onClick={() => setShowPrivacy(false)}>{t.welcome.close}</button>
           </div>

@@ -13,7 +13,7 @@
 ## Checklist
 
 - [ ] `npm run lint` passes
-- [ ] `npx tsc --noEmit` passes
+- [ ] `npm run typecheck` passes
 - [ ] `npm test` passes (or new tests added for new behaviour)
 - [ ] `npm run build` succeeds
 - [ ] No `.env`, secrets, or real customer PII committed

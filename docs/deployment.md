@@ -11,9 +11,9 @@ Budget about an hour. The one step that is easy to forget — and expensive to f
    user" as the lowest tier, so open sign-ups would hand strangers that tier.
 3. **Authentication → Multi-Factor:** TOTP stays enabled. Every staff area demands it — a new account is
    walked through enrolling an authenticator app the first time it signs in.
-4. **Storage:** create a **public** bucket named `product-images` (the migrations add its policies, not the
-   bucket). Set its file-size limit (5 MB is plenty) and restrict it to image types. Managers upload
-   product, store and quiz-card photos there; the Manager shrinks them to ≤ 1024 px JPEG first.
+4. **Storage:** nothing to do by hand. The migrations create the public bucket `product-images` (5 MiB, JPEG/PNG/WebP only)
+   with its policies. Managers upload product, store and quiz-card photos there; the Manager re-encodes them first (product
+   photos up to 1600 px, a cut-out keeps its transparent background as PNG, the rest becomes JPEG).
 
 ## 2. Database — apply every migration, in order, from empty
 
@@ -166,6 +166,10 @@ The kiosk is unaffected either way (claims, funnel events and catalogue reads ne
 
 - The catalogue, prices, store settings and quiz cards you change in the Manager reach the iPads within
   five minutes of being idle (and at every restart) — no reload needed.
+- A new version **of the app** reaches an open kiosk while its attract screen is idle, within about 15 minutes. iPads still running
+  a version older than this mechanism need to be opened twice, one last time ([`runbook.md`](./runbook.md) §8).
+- `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` must be set for *Production* and *Preview*: the build stops without them
+  (it used to succeed and publish a blank page).
 - `docs/runbook.md` has the triage for the usual incidents; `supabase/tests/run.sh` is the regression net for
   any change to a policy or an RPC.
 - Retention: **/manager → Sessions & Codes → Delete > 7d old** removes old leads (a store responsible can only

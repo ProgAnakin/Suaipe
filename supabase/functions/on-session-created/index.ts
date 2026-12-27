@@ -51,7 +51,7 @@ const WHITELIST_EMAILS = new Set(
 
 // Suaipe palette — electric-blue → cyan as the brand axis, mint for success.
 // `accent` / `accentDeep` form the brand gradient used wherever the legacy
-// orange/orange-red pair lived (CTA bars, code box, step numbers, barcode).
+// orange/orange-red pair lived (CTA bars, code box, step numbers).
 const C = {
   bg:         "#0d1228",
   card:       "#151d47",
@@ -131,22 +131,6 @@ function personName(value: unknown): string {
 const STORE_ID_RE = /^[a-z0-9][a-z0-9-]{1,49}$/;
 function isValidStoreId(id: unknown): boolean {
   return typeof id === "string" && STORE_ID_RE.test(id);
-}
-
-const BARCODE_RECTS = [
-  [2,3,.55],[7,1,.80],[10,4,.50],[16,2,.70],[20,5,.55],[27,1,.85],[30,3,.50],
-  [36,2,.70],[40,4,.55],[47,1,.85],[50,6,.50],[58,2,.70],[62,3,.55],[68,1,.85],
-  [71,4,.50],[78,2,.70],[83,5,.55],[90,1,.85],[93,3,.50],[98,4,.70],[105,2,.55],
-  [109,1,.85],[113,5,.50],[121,2,.70],[125,3,.55],[131,1,.85],[134,4,.50],
-  [141,2,.70],[146,6,.55],[155,1,.85],[158,3,.50],[163,2,.70],[168,4,.55],
-  [175,1,.85],[178,5,.50],[186,2,.70],[190,3,.55],[196,2,.80],
-] as const;
-
-function barcodesvg(color: string): string {
-  const rects = BARCODE_RECTS.map(([x,w,o]) =>
-    `<rect x="${x}" y="0" width="${w}" height="30" fill="${color}" opacity="${o}"/>`
-  ).join("");
-  return `<svg width="200" height="30" viewBox="0 0 200 30" xmlns="http://www.w3.org/2000/svg">${rects}</svg>`;
 }
 
 function escHtml(s: string): string {
@@ -243,8 +227,8 @@ const EMAIL_I18N: Record<Lang, {
     within24h: "Entro 24 ore", within24hSub: "Il codice scade presto",
     visitStore: "Vieni in store", visitStoreSub: "Mostra al consulente",
     faqSection: "DOMANDE FREQUENTI",
-    imagesNote: "Le immagini non si caricano? Clicca <strong style=\"color:#f0f4ff;\">&ldquo;Mostra immagini&rdquo;</strong> in cima all&rsquo;email per visualizzare il prodotto e il video del consulente.",
-    gdpr: "Dati crittografati · Conformità GDPR",
+    imagesNote: "Le immagini non si caricano? Clicca <strong style=\"color:#f0f4ff;\">&ldquo;Mostra immagini&rdquo;</strong> in cima all&rsquo;email.",
+    gdpr: "Perché ricevi questa email e come revocare il consenso",
     receivedNote: "Hai ricevuto questa email perché hai partecipato a Suaipe in negozio.",
     codeExpiry: "Il codice sconto è valido 24 ore dalla ricezione.",
     title: "Il tuo match Suaipe", hello: "Ciao", yourProduct: "Il tuo prodotto",
@@ -272,8 +256,8 @@ const EMAIL_I18N: Record<Lang, {
     within24h: "Within 24 hours", within24hSub: "The code expires soon",
     visitStore: "Visit the store", visitStoreSub: "Show to the consultant",
     faqSection: "FREQUENTLY ASKED QUESTIONS",
-    imagesNote: "Images not loading? Click <strong style=\"color:#f0f4ff;\">&ldquo;Show images&rdquo;</strong> at the top of the email to display the product and consultant video.",
-    gdpr: "Encrypted data · GDPR compliant",
+    imagesNote: "Images not loading? Click <strong style=\"color:#f0f4ff;\">&ldquo;Show images&rdquo;</strong> at the top of the email.",
+    gdpr: "Why you get this email and how to withdraw your consent",
     receivedNote: "You received this email because you participated in Suaipe in store.",
     codeExpiry: "The discount code is valid for 24 hours from receipt.",
     title: "Your Suaipe match", hello: "Hi", yourProduct: "Your product",
@@ -301,8 +285,8 @@ const EMAIL_I18N: Record<Lang, {
     within24h: "Nas próximas 24 horas", within24hSub: "O código expira em breve",
     visitStore: "Visite a loja", visitStoreSub: "Mostre ao consultor",
     faqSection: "PERGUNTAS FREQUENTES",
-    imagesNote: "Imagens não carregam? Clique em <strong style=\"color:#f0f4ff;\">&ldquo;Mostrar imagens&rdquo;</strong> no topo do email para visualizar o produto e o vídeo do consultor.",
-    gdpr: "Dados encriptados · Conformidade GDPR",
+    imagesNote: "Imagens não carregam? Clique em <strong style=\"color:#f0f4ff;\">&ldquo;Mostrar imagens&rdquo;</strong> no topo do email.",
+    gdpr: "Por que recebe este email e como retirar o consentimento",
     receivedNote: "Recebeu este email porque participou no Suaipe na loja.",
     codeExpiry: "O código de desconto é válido por 24 horas após a receção.",
     title: "O seu match Suaipe", hello: "Olá", yourProduct: "O seu produto",
@@ -331,7 +315,7 @@ const EMAIL_I18N: Record<Lang, {
     visitStore: "Visita la tienda", visitStoreSub: "Muéstraselo al consultor",
     faqSection: "PREGUNTAS FRECUENTES",
     imagesNote: "¿Las imágenes no cargan? Haz clic en <strong style=\"color:#f0f4ff;\">&ldquo;Mostrar imágenes&rdquo;</strong> en la parte superior del email.",
-    gdpr: "Datos cifrados · Cumplimiento GDPR",
+    gdpr: "Por qué recibes este email y cómo retirar tu consentimiento",
     receivedNote: "Recibiste este email porque participaste en Suaipe en tienda.",
     codeExpiry: "El código de descuento es válido 24 horas desde la recepción.",
     title: "Tu match Suaipe", hello: "Hola", yourProduct: "Tu producto",
@@ -360,7 +344,7 @@ const EMAIL_I18N: Record<Lang, {
     visitStore: "Venez en boutique", visitStoreSub: "Montrez-le au conseiller",
     faqSection: "FOIRE AUX QUESTIONS",
     imagesNote: "Images non chargées ? Cliquez sur <strong style=\"color:#f0f4ff;\">&ldquo;Afficher les images&rdquo;</strong> en haut de l'email.",
-    gdpr: "Données chiffrées · Conformité RGPD",
+    gdpr: "Pourquoi vous recevez cet email et comment retirer votre consentement",
     receivedNote: "Vous avez reçu cet email car vous avez participé à Suaipe en boutique.",
     codeExpiry: "Le code de réduction est valable 24 heures après réception.",
     title: "Votre match Suaipe", hello: "Bonjour", yourProduct: "Votre produit",
@@ -548,8 +532,7 @@ function buildEmail(record: Record<string, unknown>, code: string, faq: Array<{ 
         </tr>
         <tr>
           <td style="background:${C.cardHeader};padding:12px 28px 14px;text-align:center;border-radius:0 0 14px 14px;">
-            ${barcodesvg(C.accent)}
-            <p style="margin:5px 0 0;font-size:8px;color:${C.muted};letter-spacing:0.12em;text-transform:uppercase;">${i18n.discountTicket}</p>
+            <p style="margin:0;font-size:10px;color:${C.muted};letter-spacing:0.12em;text-transform:uppercase;">${i18n.discountTicket}</p>
           </td>
         </tr>
       </table>
@@ -700,7 +683,7 @@ function buildEmail(record: Record<string, unknown>, code: string, faq: Array<{ 
       ${fullName ? `<p style="margin:0 0 10px;font-size:12px;color:${C.muted};">${i18n.sentTo} <strong style="color:${C.fg};">${fullName}</strong>${recipientEmail ? ` · <span style="word-break:break-all;">${recipientEmail}</span>` : ""}</p>` : ""}
       <div style="border-top:1px solid ${C.border};margin:12px auto;max-width:200px;"></div>
       <p style="margin:0;font-size:10px;color:${C.muted};line-height:1.8;">
-        ${i18n.gdpr}<br/>
+        <a href="${SITE_URL}/privacy?lang=${lang in EMAIL_I18N ? lang : "it"}" style="color:${C.muted};text-decoration:underline;">${i18n.gdpr}</a><br/>
         ${i18n.receivedNote}<br/>
         <span style="color:${C.accent};">${i18n.codeExpiry}</span>
       </p>

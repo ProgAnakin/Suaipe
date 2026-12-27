@@ -1,5 +1,6 @@
 import { motion, AnimatePresence } from "framer-motion";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useFocusTrap } from "@/hooks/useFocusTrap";
 import type { Product } from "@/data/products";
 import { useResultActions } from "@/hooks/useResultActions";
 import { useLang } from "@/i18n/LanguageContext";
@@ -32,6 +33,9 @@ const MatchResult = ({
     claim, invalidEmail, onEmailTap, correcting, closeCorrection, saveEmail,
     pinVerified, onPinValid, newEmail, setNewEmail, newEmailInvalid,
   } = useResultActions({ userEmail, claiming, onClaim, onChangeEmail });
+
+  const correction = useRef<HTMLDivElement>(null);
+  useFocusTrap(correction, closeCorrection, correcting);
 
   const cta = discount > 0 ? t.result.cta : t.result.ctaNoDiscount;
 
@@ -78,6 +82,7 @@ const MatchResult = ({
             onClick={closeCorrection}
           >
             <motion.div
+              ref={correction} role="dialog" aria-modal="true" aria-label={pinVerified ? t.changeEmail.editTitle : t.changeEmail.accessTitle}
               className="mx-6 w-full max-w-xs rounded-2xl border border-border bg-card p-6 shadow-2xl"
               initial={{ scale: 0.92, y: 16 }} animate={{ scale: 1, y: 0 }}
               exit={{ scale: 0.92, opacity: 0 }}
@@ -95,7 +100,7 @@ const MatchResult = ({
 
                   <button
                     onClick={closeCorrection}
-                    className="mt-4 w-full text-center text-xs text-muted-foreground/60 active:opacity-70"
+                    className="mt-2 min-h-[44px] w-full text-center text-sm text-muted-foreground active:opacity-70"
                   >
                     {t.changeEmail.cancel}
                   </button>
@@ -233,7 +238,7 @@ const MatchResult = ({
                 <p className="mb-0.5 text-base text-muted-foreground">
                   {t.result.sendsTo(itemsText)}
                 </p>
-                <p className="truncate text-lg font-bold text-foreground">{userEmail}</p>
+                <p className="break-all text-lg font-bold leading-snug text-foreground">{userEmail}</p>
               </div>
 
               {/* Check badge */}

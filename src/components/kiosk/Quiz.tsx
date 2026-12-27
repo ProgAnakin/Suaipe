@@ -166,7 +166,7 @@ const Quiz = ({ onComplete, cards: fromDatabase }: { onComplete: (answers: Recor
       {/* the S stands open: a half for each answer. It closes on the match. In landscape the answers stand beside the card: the halves leave them the room */}
       <Sculpture open={window.innerWidth > window.innerHeight ? 100 : 30} />
       <div className="k-top"><Brand /><p className="k-count">{t.quiz.questionOf(currentIndex + 1, cards.length)}</p></div>
-      <div className="k-deck">
+      <div className="k-deck" aria-live="polite">
         <motion.div className="k-behind" style={{ rotate: still ? 5.5 : behind }} aria-hidden />
         {deck.map((card) => {
           const current = card === cards[currentIndex];

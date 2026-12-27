@@ -14,7 +14,8 @@ with a copy of the relevant Edge Function logs and the affected `quiz_sessions.i
 **What the kiosk does meanwhile:** it keeps serving customers from its cached catalogue (up to 7 days old). A claim that
 nobody answers is kept on that iPad (`localStorage`, key `wb_claim_outbox`), the customer is told the e-mail follows, and the
 kiosk retries at start-up, when the network returns and every minute. A lead is deleted from the iPad the moment it is
-delivered, or after **7 days**. The staff PIN cannot be checked without a connection.
+delivered, or after **7 days**. The staff PIN cannot be checked without a connection, so
+that number can be read only while the backend answers the PIN (for example when only the shop's leads are stuck).
 
 **Fix:**
 
@@ -92,7 +93,7 @@ to the quiz.
 
 **Triage:**
 
-1. **Offline?** Look at the top of the screen — if the amber "offline" banner
+1. **Offline?** Look at the top of the screen — if the "offline" banner
    is showing, the kiosk lost network. Check the iPad's WiFi. The cache is
    designed to serve the last-known catalog so the quiz should still load
    from cache; if not, the cache was never written (first-time load on this
@@ -249,6 +250,21 @@ supabase functions deploy relay-to-sheets
 
 Or via the Dashboard → Edge Functions → click the function → copy/paste
 `supabase/functions/<name>/index.ts` from the repo → Deploy.
+
+---
+
+## 8. A new version of the app is live, but an iPad still shows the old one
+
+**How it should go:** while the attract screen stands idle the kiosk asks the host for a new version every 15 minutes and, once
+it is downloaded and nobody has touched the screen for 30 seconds, loads it by itself. Never during a customer's visit.
+
+**Still old after half an hour:** check the wifi, then open the app, wait a minute, close it and open it again. Do **not** clear the
+site's data to force it: that deletes the leads still waiting on that iPad (§0).
+
+**Versions before this mechanism** (December 2026 and earlier) learn it only the old way: every iPad has to be opened **twice** once.
+
+**Rolling back** (Vercel → Deployments → the last good one → Promote) reaches the iPads the same way, so a bad version leaves them within
+about 15 minutes too — and, equally, reaches them that fast. Try a release on one device first.
 
 ---
 

@@ -83,7 +83,7 @@ export const ManagerHeader = ({
       <div className="flex items-center gap-1 rounded-2xl border border-border bg-muted/30 p-1">
         <button
           onClick={onOpenAnalytics}
-          className="flex items-center gap-1.5 rounded-xl gradient-primary px-3 py-2 text-xs font-semibold text-white shadow-md shadow-primary/30 active:scale-95"
+          className="flex items-center gap-1.5 rounded-xl bg-[#1d4ed8] px-3 py-2 text-xs font-semibold text-white shadow-md shadow-primary/30 active:scale-95"
         >
           <BarChart2 className="h-3.5 w-3.5" /> Analytics
         </button>

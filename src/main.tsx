@@ -26,5 +26,15 @@ if (SENTRY_DSN) {
   });
 }
 
+// A page that outlived a deployment asks for a staff chunk that is gone: load the new version instead of showing the error screen.
+// Once a minute at most — if the chunk is really missing, the error screen and its button are the honest answer.
+window.addEventListener("vite:preloadError", () => {
+  try {
+    if (Date.now() - Number(sessionStorage.getItem("wb_reloaded_at") ?? 0) < 60_000) return;
+    sessionStorage.setItem("wb_reloaded_at", String(Date.now()));
+  } catch { return; }
+  window.location.reload();
+});
+
 checkCacheIntegrity();
 createRoot(document.getElementById("root")!).render(<App />);

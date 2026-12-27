@@ -176,6 +176,7 @@ function SortableCard({
       {/* Bulk select checkbox */}
       <input
         type="checkbox"
+        aria-label={`Select card ${card.id}`}
         checked={selected}
         onChange={(e) => onSelect(card.id, e.target.checked)}
         className="h-4 w-4 shrink-0 cursor-pointer"

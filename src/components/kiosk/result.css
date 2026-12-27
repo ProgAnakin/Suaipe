@@ -61,3 +61,11 @@
   .k-result .k-off{max-width:none;gap:.4em;padding:.5em 1em .5em .8em;white-space:nowrap}
 }
 @media (max-width:599px) and (max-height:740px){.k-result .k-about{display:none}}
+
+/* the iPad mini on its side with Safari's bars: a name of two or three lines left the price on top of the topics */
+@media (orientation:landscape) and (max-height:700px){
+  .k-result h1{font-size:calc(var(--f-h1)*.85*var(--sz,1))}
+  .k-result .k-about{margin-top:0;min-height:0}
+  .k-result .k-about span{display:none}
+  .k-result .k-cost{margin:0;padding-top:var(--gap)}
+}

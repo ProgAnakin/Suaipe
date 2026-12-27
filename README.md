@@ -239,7 +239,7 @@ Report a vulnerability through [`SECURITY.md`](./SECURITY.md).
 
 ## 🚀 Getting started
 
-**Requirements:** Node.js 20+, npm, a Supabase project.
+**Requirements:** Node.js 20+ (22+ for the optional `cap:*` scripts of the native shell), npm, a Supabase project.
 
 ```bash
 git clone https://github.com/ProgAnakin/Suaipe.git
@@ -308,7 +308,7 @@ The browser suite runs on **WebKit** (the engine of a real iPad) in CI. Where We
 | UI | Tailwind CSS · shadcn/ui · Framer Motion (`reducedMotion="user"`) |
 | Data | Supabase — PostgreSQL, RLS, Edge Functions (Deno), Storage, Realtime · React Query |
 | E-mail / CRM | Brevo (transactional) · Google Sheets (server-side relay) |
-| PWA | vite-plugin-pwa + Workbox (the catalogue tables are cached network-first; nothing else) |
+| PWA | vite-plugin-pwa + Workbox (the app itself for offline use, and the public catalogue tables network-first; never customer data). An open kiosk picks up a new version by itself while the attract screen is idle |
 | Errors | Sentry (optional) |
 | Tests | Vitest · Testing Library · Playwright · plain `psql` |
 | Deploy | Vercel (production = `main`) · Capacitor for native shells |

@@ -18,6 +18,8 @@ import { Frame, NowShowing } from "@/components/kiosk/Frame";
 import { getMatchedProduct, STATIC_TAG_MAP, type Product } from "@/data/products";
 import { supabase } from "@/integrations/supabase/client";
 import { useInactivityReset } from "@/hooks/useInactivityReset";
+import { useFocusTrap } from "@/hooks/useFocusTrap";
+import { useAppUpdate } from "@/hooks/useAppUpdate";
 import { useWakeLock } from "@/hooks/useWakeLock";
 import { useBgMusic } from "@/hooks/useBgMusic";
 import { useKioskMode } from "@/hooks/useKioskMode";
@@ -491,6 +493,9 @@ const Index = () => {
   useEffect(() => { void endStaffSession(); }, []);
 
   useClaimOutbox(isOnline);
+  const stillThereRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(stillThereRef, undefined, inactivitySecondsLeft !== null && !newLook);
+  useAppUpdate(screen === "splash" && !showKioskLock);
   useWakeLock();
   // Lock the document to a fixed, no-scroll viewport while the kiosk route
   // is mounted — admin routes (/manager, /stats, /consulente) keep their
@@ -605,6 +610,7 @@ const Index = () => {
             onClick={handleDismiss}
           >
             <div
+              ref={stillThereRef}
               role="dialog"
               aria-modal="true"
               aria-label={t.inactivity.title}

@@ -149,7 +149,7 @@ export const SessionsList = ({
                 disabled={page === 0}
                 className="flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-muted text-muted-foreground disabled:opacity-30 active:scale-95"
               >
-                <ChevronLeft className="h-4 w-4" />
+                <ChevronLeft aria-label="Previous page" className="h-4 w-4" />
               </button>
               <span className="text-xs text-muted-foreground">
                 {page + 1} / {totalPages}
@@ -159,7 +159,7 @@ export const SessionsList = ({
                 disabled={page >= totalPages - 1}
                 className="flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-muted text-muted-foreground disabled:opacity-30 active:scale-95"
               >
-                <ChevronRight className="h-4 w-4" />
+                <ChevronRight aria-label="Next page" className="h-4 w-4" />
               </button>
             </div>
           )}

@@ -1,6 +1,8 @@
 import { motion, AnimatePresence } from "framer-motion";
+import { useRef } from "react";
+import { useFocusTrap } from "@/hooks/useFocusTrap";
 import {
-  RefreshCw, Search, X, Copy, Check, Clock, AlertCircle, XCircle, CheckCircle2,
+  RefreshCw, Search, X, Copy, Check, XCircle, CheckCircle2,
   ChevronLeft, ChevronRight, Download, Trash2, Filter, CalendarDays, Send,
 } from "lucide-react";
 import { useSessionsData } from "./sessions/useSessionsData";
@@ -33,6 +35,8 @@ export const SessionsTab = ({ storeId, isGlobal }: SessionsTabProps) => {
     openPurgeModal, executePurge,
     refreshAll, productOptions,
   } = data;
+  const purgeDialog = useRef<HTMLDivElement>(null);
+  useFocusTrap(purgeDialog, () => setShowPurgeModal(false), showPurgeModal);
 
   // the status filter is applied by the database (useSessionsData), so the page is already filtered
   const paginated = sessions;
@@ -275,7 +279,7 @@ export const SessionsTab = ({ storeId, isGlobal }: SessionsTabProps) => {
                   disabled={safePage === 1}
                   className="flex h-11 w-11 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground disabled:opacity-30 active:scale-95 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 >
-                  <ChevronLeft className="h-4 w-4" />
+                  <ChevronLeft aria-label="Previous page" className="h-4 w-4" />
                 </button>
                 <span className="min-w-[3rem] text-center text-xs font-semibold text-foreground">
                   {safePage} / {totalPages}
@@ -285,7 +289,7 @@ export const SessionsTab = ({ storeId, isGlobal }: SessionsTabProps) => {
                   disabled={safePage === totalPages}
                   className="flex h-11 w-11 items-center justify-center rounded-xl border border-border bg-card text-muted-foreground disabled:opacity-30 active:scale-95 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 >
-                  <ChevronRight className="h-4 w-4" />
+                  <ChevronRight aria-label="Next page" className="h-4 w-4" />
                 </button>
               </div>
             )}
@@ -443,6 +447,7 @@ export const SessionsTab = ({ storeId, isGlobal }: SessionsTabProps) => {
             onClick={() => !purging && setShowPurgeModal(false)}
           >
             <motion.div
+              ref={purgeDialog}
               role="dialog"
               aria-modal="true"
               aria-labelledby="purge-modal-title"

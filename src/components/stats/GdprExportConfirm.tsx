@@ -1,4 +1,6 @@
 import { AnimatePresence, motion } from "framer-motion";
+import { useRef } from "react";
+import { useFocusTrap } from "@/hooks/useFocusTrap";
 import { Download } from "lucide-react";
 import { getStoreById } from "@/data/stores";
 
@@ -20,7 +22,10 @@ export const GdprExportConfirm = ({
   dateTo,
   onConfirm,
   onCancel,
-}: GdprExportConfirmProps) => (
+}: GdprExportConfirmProps) => {
+  const dialog = useRef<HTMLDivElement>(null);
+  useFocusTrap(dialog, onCancel, open);
+  return (
   <AnimatePresence>
     {open && (
       <motion.div
@@ -29,6 +34,7 @@ export const GdprExportConfirm = ({
         onClick={(e) => e.target === e.currentTarget && onCancel()}
       >
         <motion.div
+          ref={dialog} role="dialog" aria-modal="true" aria-label="Personal data — GDPR"
           className="w-full max-w-sm rounded-3xl border border-border bg-card p-6 shadow-2xl"
           initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 24, opacity: 0 }}
         >
@@ -63,4 +69,5 @@ export const GdprExportConfirm = ({
       </motion.div>
     )}
   </AnimatePresence>
-);
+  );
+};

@@ -17,8 +17,12 @@ const sentryEnabled = !!(
 // the bundle and served to every browser: stop the build (and the dev server) before anything is shipped.
 const publicKeyGuard: Plugin = {
   name: "suaipe-public-key-guard",
-  config(_config, { mode }) {
-    assertPublicSupabaseKey(loadEnv(mode, process.cwd(), "VITE_").VITE_SUPABASE_PUBLISHABLE_KEY);
+  config(_config, { mode, command }) {
+    const env = loadEnv(mode, process.cwd(), "VITE_");
+    assertPublicSupabaseKey(env.VITE_SUPABASE_PUBLISHABLE_KEY);
+    // Without them the app stops before its first pixel: a build that "succeeds" would put a blank page on every iPad.
+    if (command === "build" && (!env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim() || !/^https?:\/\/[^\s/]+\/?$/.test(env.VITE_SUPABASE_URL ?? "")))
+      throw new Error("VITE_SUPABASE_URL (https://…) and VITE_SUPABASE_PUBLISHABLE_KEY must be set to build the kiosk.");
   },
 };
 
@@ -43,7 +47,7 @@ export default defineConfig(() => ({
         // Pre-cache all build assets for offline use
         globPatterns: ["**/*.{js,css,html,ico,png,svg,webp,jpg,jpeg,woff2}"],
         // Exclude large static assets that aren't needed for offline kiosk operation
-        globIgnores: ["screenshots/**", "splash/**"],
+        globIgnores: ["screenshots/**", "splash/**", "products/*.png" /* the e-mail's copies: the kiosk shows products/cut */, "og-image.png"],
         // Runtime caching for the four PUBLIC catalogue tables the kiosk reads (network-first,
         // 5 s timeout, 60 s lifetime). Deliberately NOT every /rest/v1/ GET: customer data
         // (quiz_sessions: names, e-mails), roles and audit logs are answered per user by RLS and must
@@ -64,6 +68,8 @@ export default defineConfig(() => ({
         ],
         // Don't wait for old SW to unload — update immediately
         skipWaiting: true,
+        // Every file is fetched past the browser's HTTP cache, which may hold index.html under the name of a chunk that was gone for a while.
+        dontCacheBustURLsMatching: /(?!)/,
         clientsClaim: true,
       },
       devOptions: {

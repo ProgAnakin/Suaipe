@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { LANGUAGES, translations, type Lang } from "@/i18n/translations";
+import { questions } from "@/data/questions";
+import { questionsToCards, resolveCardText } from "@/data/quiz-cards";
 
 // The TypeScript Record<Lang, T> already guarantees structural parity between
 // the five languages — what it CANNOT catch is an empty string, a forgotten
@@ -79,5 +81,19 @@ describe("i18n completeness", () => {
       expect(t.changeEmail.tooManyAttempts(30)).toContain("30");
       expect(t.success.title("Anna")).toContain("Anna");
     }
+  });
+});
+
+describe("what a visitor reads when the database does not answer", () => {
+  it("the built-in questions exist in the visitor's language", () => {
+    for (const card of questionsToCards(questions))
+      for (const lang of ["en", "pt", "es", "fr"] as const) {
+        expect(resolveCardText(card, lang), `${lang} question ${card.id}`).toBe(translations[lang].questions[card.id]);
+        expect(resolveCardText(card, lang)).not.toBe(card.text_it);
+      }
+  });
+
+  it("one hour is said in the singular (it is always one hour)", () => {
+    for (const lang of Object.keys(translations) as Lang[]) expect(translations[lang].welcome.cooldownError(1)).not.toMatch(/\b1\b/);
   });
 });

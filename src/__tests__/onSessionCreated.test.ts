@@ -261,6 +261,9 @@ describe("on-session-created: the customer's language, all of it", () => {
         expect(htmlContent.match(ITALIAN)?.[0]).toBeUndefined();
         expect(htmlContent).toContain(`${hello} <span`);
         expect(htmlContent).toContain(sentTo);
+        // the footer leads to the privacy notice in the customer's language; nothing claims what the app does not do (encryption, a barcode a till could read)
+        expect(htmlContent).toMatch(/\/privacy\?lang=(it|en|pt|es|fr)"/);
+        expect(htmlContent).not.toMatch(/crittografati|encrypted|encriptados|cifrados|chiffrées|<svg[^>]*>\s*<rect/i);
         expect(htmlContent).not.toContain("undefined");
       }
     });

@@ -1,5 +1,6 @@
 import "./overlays.css";
-import { useState, type SyntheticEvent } from "react";
+import { useRef, useState, type SyntheticEvent } from "react";
+import { useFocusTrap } from "@/hooks/useFocusTrap";
 import { WifiOff } from "lucide-react";
 import { useLang } from "@/i18n/LanguageContext";
 import { CATEGORY_ORDER } from "./categories";
@@ -14,8 +15,10 @@ const keep = (e: SyntheticEvent) => e.stopPropagation();
 /** "Are you still there?" — the seconds left stand on the podium, in the product's place. A tap anywhere but on "start again" means "yes". */
 export const StillThere = ({ seconds, onStay, onRestart }: { seconds: number; onStay: () => void; onRestart: () => void }) => {
   const { t } = useLang();
+  const dialog = useRef<HTMLDivElement>(null);
+  useFocusTrap(dialog);
   return (
-    <div className="k-room k-still" role="dialog" aria-modal="true" aria-label={t.inactivity.title} onClick={onStay} onMouseDown={keep} onTouchStart={keep} onTouchMove={keep}>
+    <div ref={dialog} className="k-room k-still" role="dialog" aria-modal="true" aria-label={t.inactivity.title} onClick={onStay} onMouseDown={keep} onTouchStart={keep} onTouchMove={keep}>
       {/* the S comes apart as the seconds go; a touch closes it */}
       <Sculpture open={Math.max(0, 10 - seconds) * 1.6} />
       <div className="k-top"><Brand /></div>

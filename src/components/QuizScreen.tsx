@@ -64,7 +64,7 @@ const QuizScreen = ({ onComplete, cards: cardsProp }: QuizScreenProps) => {
       </div>
 
       {/* Card */}
-      <div className="relative min-h-0 w-full flex-1">
+      <div aria-live="polite" className="relative min-h-0 w-full flex-1">
       <AnimatePresence custom={exitDirection}>
         <SwipeCard
           key={currentIndex}

@@ -94,6 +94,7 @@ export const ProductRow = ({
       <div className="flex items-start gap-3">
         <input
           type="checkbox"
+          aria-label={`Select ${product.name}`}
           checked={bulkSelected}
           onChange={(e) => onBulkSelectToggle(e.target.checked)}
           className="mt-1.5 h-4 w-4 shrink-0 cursor-pointer"

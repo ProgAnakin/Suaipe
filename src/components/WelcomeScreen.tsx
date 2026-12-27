@@ -1,4 +1,5 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef } from "react";
+import { useFocusTrap } from "@/hooks/useFocusTrap";
 import { motion, AnimatePresence } from "framer-motion";
 import { CheckCircle2, XCircle, Clock, MapPin } from "lucide-react";
 import DiscoveryBackground from "./DiscoveryBackground";
@@ -27,7 +28,7 @@ const LanguageSelector = () => {
         <button
           key={code}
           onClick={() => setLang(code)}
-          className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold transition-all ${
+          className={`relative flex items-center gap-1 rounded-full px-2.5 py-1 text-xs after:absolute after:-inset-x-0.5 after:-inset-y-3 after:content-['']  font-semibold transition-all ${
             lang === code
               ? "bg-primary text-primary-foreground shadow-sm scale-105"
               : "bg-card/80 text-muted-foreground border border-border/60 hover:bg-card"
@@ -44,7 +45,9 @@ const LanguageSelector = () => {
 // ─── Welcome Form ───────────────────────────────────────────────────────────────────────────
 const WelcomeForm = ({ onStart }: { onStart: (user: UserInfo) => void }) => {
   const { t } = useLang();
+  const privacyDialog = useRef<HTMLDivElement>(null);
   const [showPrivacyModal, setShowPrivacyModal] = useState(false); // the same notice rendered at /privacy
+  useFocusTrap(privacyDialog, () => setShowPrivacyModal(false), showPrivacyModal);
   const {
     nome, cognome, email, consent, setConsent, checking, cooldownHours, suggestion, completions,
     handleNome, handleCognome, handleEmail, handleEmailBlur, handleEmailFocus, handleStart, onKeyDown, completeDomain, acceptSuggestion,
@@ -204,16 +207,18 @@ const WelcomeForm = ({ onStart }: { onStart: (user: UserInfo) => void }) => {
           onClick={() => setShowPrivacyModal(false)}
         >
           <motion.div
+            ref={privacyDialog}
             role="dialog"
             aria-modal="true"
+            aria-labelledby="privacy-title"
             className="relative w-full max-w-lg max-h-[85vh] overflow-y-auto rounded-2xl border border-border bg-card p-6 shadow-2xl"
             initial={{ scale: 0.94, y: 12 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.94, opacity: 0 }}
             onClick={(e) => e.stopPropagation()}
           >
             <button
               onClick={() => setShowPrivacyModal(false)}
-              aria-label="Close"
-              className="absolute right-3 top-3 rounded-lg p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+              aria-label={t.welcome.close}
+              className="absolute right-3 top-3 flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
             >
               <XCircle className="h-5 w-5" />
             </button>
@@ -258,7 +263,7 @@ const WelcomeScreen = ({ onStart, settingsLoadFailed = false, onStaffDone }: Wel
   const { onTap: handleLogoTap, tapsVisible } = useSecretTaps(LOGO_TAPS_REQUIRED, () => setShowPin(true));
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center px-6 py-8">
+    <div className="flex min-h-screen flex-col items-center justify-center px-6 py-8 [@media(max-height:700px)]:py-3">
       <DiscoveryBackground />
 
       <div className="absolute top-4 right-4 z-10">
@@ -293,7 +298,7 @@ const WelcomeScreen = ({ onStart, settingsLoadFailed = false, onStaffDone }: Wel
       </AnimatePresence>
 
       <motion.div
-        className="relative z-10 flex w-full max-w-md flex-col items-center gap-5"
+        className="relative z-10 flex w-full max-w-md flex-col items-center gap-5 [@media(max-height:700px)]:gap-2"
         initial={{ opacity: 0, y: 40 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.7, ease: "easeOut" }}
@@ -345,7 +350,7 @@ const WelcomeScreen = ({ onStart, settingsLoadFailed = false, onStaffDone }: Wel
         </motion.div>
 
         <motion.div
-          className="flex items-center gap-2"
+          className="flex items-center gap-2 [@media(max-height:700px)]:hidden"
           initial={{ opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4, delay: 0.3 }}

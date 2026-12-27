@@ -4,6 +4,8 @@ import { type Lang, type T, translations } from "./translations";
 const LS_KEY = "wb_lang";
 
 function getInitialLang(): Lang {
+  const asked = new URLSearchParams(window.location.search).get("lang"); // the e-mail links to the privacy notice in the customer's language
+  if (asked && asked in translations) return asked as Lang;
   const stored = localStorage.getItem(LS_KEY) as Lang | null;
   if (stored && stored in translations) return stored;
   // Auto-detect browser language as fallback

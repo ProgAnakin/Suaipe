@@ -183,8 +183,7 @@ Stated plainly, so the buyer does not discover them:
    nine permissive policies no migration leaves behind — among them, write access for everybody to the catalogue and the quiz
    cards — and lacked the hardening of `20261011000001`. `20261223000001` reconciles both sides and `run.sh` proves it on a
    replica of that drift. **Applied to the live project on 2026-12-23**, in one transaction that would have
-   rolled back had any function, policy or row differed from the tested reference; attacked as the public key before the commit. Two
-   of its three Edge Functions still have to be redeployed. Never change the database in the dashboard again.
+   rolled back had any function, policy or row differed from the tested reference; attacked as the public key before the commit. Never change the database in the dashboard again.
 7. **`product_settings.store_id` has a legacy `DEFAULT 'corso-vercelli'`**; harmless while the app always
    sends the store, but a manual insert without one lands in that store.
 8. **The welcome and attract screens are not scroll-safe on very short phones** (landscape phones and the
@@ -205,9 +204,7 @@ Stated plainly, so the buyer does not discover them:
 14. **The staff PIN has a lasting counter only once `20261226000001` is applied and `verify-pin` redeployed**; until then the function counts in
     memory (per instance, reset by a cold start). At 20 guesses per 5 minutes four digits last about two days: use six or more. The ceiling is
     shared, so somebody guessing on purpose can also keep the staff out of the PIN overlay meanwhile (not out of the dashboards).
-15. **The brand font is loaded from Google Fonts** (the visitor's address reaches Google; offline, the font must already be cached).
-    Self-hosting it moves the pixels of the three visual-regression baselines, which only the CI's WebKit can regenerate — do it in
-    a pull request of its own and drop the two Google hosts from the CSP.
+15. *(Closed.)* The brand font is served by the app itself and the two Google hosts are gone from the CSP.
 
 ## Operator actions, in this order
 

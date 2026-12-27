@@ -25,7 +25,7 @@ interface ResultProps {
   claimError: boolean;
 }
 
-/** The showroom has room for one thought: the first sentence of the catalogue's description, whole. The e-mail carries the rest. */
+/** The showroom has room for one thought: the first sentence of the catalogue's description, whole. */
 const firstSentence = (text: string) => /^.{20,}?[.!?](?=\s)/s.exec(text.trim())?.[0] ?? text;
 
 const Result = ({ product, discount, itemsText, reasons, userName, userEmail, onClaim, onChangeEmail, claiming, claimError }: ResultProps) => {
