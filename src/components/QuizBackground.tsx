@@ -3,11 +3,11 @@ import { memo } from "react";
 
 // ── Star constellation ─────────────────────────────────────────────────────
 // Deterministic positions (no random) so the layout is stable across renders.
-// Tints alternate between brand orange and white.
+// Tints alternate between brand blue and white.
 interface Star { left: string; top: string; size: number; delay: number; dur: number; tint: string; }
 const STARS: Star[] = Array.from({ length: 46 }, (_, i) => {
   const tint =
-    i % 3 === 0 ? "hsla(217, 91%, 70%, 0.95)" :   // brand orange
+    i % 3 === 0 ? "hsla(217, 91%, 70%, 0.95)" :   // brand blue
                   "hsla(0, 0%, 100%, 0.9)";       // white
   return {
     left:  `${(i * 73 + 5) % 96}%`,

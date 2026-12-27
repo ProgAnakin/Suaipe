@@ -93,7 +93,7 @@ const SwipeCard = ({ card, onSwipe, exitDirection }: SwipeCardProps) => {
         }}
         whileDrag={{ scale: 1.015 }}
       >
-        {/* brand orange bar */}
+        {/* Brand bar */}
         <div
           className="flex-shrink-0"
           style={{
@@ -112,7 +112,7 @@ const SwipeCard = ({ card, onSwipe, exitDirection }: SwipeCardProps) => {
           style={{ background: "hsl(168 76% 42%)", opacity: yesTintOp, zIndex: 25 }}
         />
 
-        {/* Warm glow beneath orange bar */}
+        {/* Glow beneath the brand bar */}
         <div
           className="pointer-events-none absolute inset-x-0 top-0"
           style={{
@@ -134,7 +134,7 @@ const SwipeCard = ({ card, onSwipe, exitDirection }: SwipeCardProps) => {
         {/* ── Card content ── */}
         <div className="relative z-20 flex flex-1 flex-col">
 
-          {/* Header row: category • step counter */}
+          {/* Header row: category */}
           <div className="flex items-center justify-between px-6 pt-5">
             <div className="flex items-center gap-2">
               <div

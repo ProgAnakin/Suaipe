@@ -27,7 +27,7 @@ const Plane = ({ size }: { size: number }) => (
   </svg>
 );
 
-// Pre-computed star positions — stable across renders, orange + white only
+// Pre-computed star positions — stable across renders, brand blue + white only
 const SPARKLES = Array.from({ length: 34 }, (_, i) => ({
   id:    i,
   left:  `${(4 + (i * 41)) % 96}%`,
@@ -47,7 +47,7 @@ const SuccessBackground = ({ skip }: { skip: boolean }) => (
         "radial-gradient(ellipse 120% 90% at 50% 30%, hsl(230, 55%, 22%) 0%, hsl(230, 60%, 12%) 60%, hsl(230, 65%, 8%) 100%)",
     }}
   >
-    {/* Subtle brand accent — barely-there orange glow at top */}
+    {/* Subtle brand accent — barely-there blue glow at top */}
     <div
       className="absolute inset-0"
       style={{
@@ -56,7 +56,7 @@ const SuccessBackground = ({ skip }: { skip: boolean }) => (
       }}
     />
 
-    {/* Stars — orange + white, pulsing */}
+    {/* Stars — blue + white, pulsing */}
     {!skip && SPARKLES.map((s) => (
       <motion.div
         key={s.id}

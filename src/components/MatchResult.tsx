@@ -46,7 +46,7 @@ const MatchResult = ({
     // when there is room and lets it start at the top when there is not; the button is sticky.
     <div className="relative flex h-dvh flex-col items-center overflow-y-auto overflow-x-hidden px-6 py-6 short:py-3">
 
-      {/* ── Background — cosmic dark + match-reactive glow (no filter:blur, iPad Safari safe) ── */}
+      {/* ── Background — cosmic dark (no filter:blur, iPad Safari safe) ── */}
       <div
         className="pointer-events-none fixed inset-0 overflow-hidden"
         style={{

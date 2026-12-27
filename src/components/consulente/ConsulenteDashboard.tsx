@@ -13,8 +13,7 @@ interface ConsulenteDashboardProps {
   role: string | null;
 }
 
-// Read-only consultant training zone. Sky/blue accent throughout — deliberately
-// distinct from the orange /manager dashboard so staff never confuse the two.
+// Read-only consultant training zone.
 export const ConsulenteDashboard = ({ onLogout, role }: ConsulenteDashboardProps) => {
   const navigate = useNavigate();
   const [guides, setGuides] = useState<ProductGuide[]>([]);

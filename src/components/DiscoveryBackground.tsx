@@ -2,7 +2,7 @@ import { memo } from "react";
 import { SILHOUETTES, type Silhouette } from "./silhouettes";
 
 /**
- * Welcome background: product SVG silhouettes (stroke-only, light orange)
+ * Welcome background: product SVG silhouettes (stroke-only, light blue)
  * that appear and disappear via opacity animation — like a constellation
  * of gadgets waiting to be matched.
  *
@@ -11,7 +11,7 @@ import { SILHOUETTES, type Silhouette } from "./silhouettes";
  * All @keyframes in index.css → reliable on iOS Safari.
  */
 
-// ── 24 icon instances scattered across the screen ───────────────────────────
+// ── Icon instances scattered across the screen ───────────────────────────
 // (x, y) in %, duration in seconds, negative delay = mid-cycle at load
 const ICONS: { x: number; y: number; dur: number; delay: string; product: Silhouette; size: number }[] = [
   { x:  4, y:  8, dur: 10, delay: "-2s",  product: "headphones",  size: 44 },
@@ -46,7 +46,7 @@ const ICONS: { x: number; y: number; dur: number; delay: string; product: Silhou
   { x: 88, y: 83, dur: 11, delay: "-5s",  product: "powerbank",   size: 34 },
 ];
 
-const ORANGE = "hsla(217, 91%,70%,1)";
+const BLUE = "hsla(217, 91%,70%,1)";
 
 const DiscoveryBackground = memo(() => (
   <div
@@ -86,7 +86,7 @@ const DiscoveryBackground = memo(() => (
         >
           <path
             d={SILHOUETTES[icon.product]}
-            stroke={ORANGE}
+            stroke={BLUE}
             strokeWidth="2"
             strokeLinecap="round"
             strokeLinejoin="round"

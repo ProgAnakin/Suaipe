@@ -3,7 +3,7 @@
 const MATCH_MIN = 45;
 const MATCH_MAX = 98;
 
-// The 8 fixed matching tags — must stay in sync with TAG_MAP below.
+// The 8 fixed matching tags — must stay in sync with STATIC_TAG_MAP below.
 export const AVAILABLE_TAGS = [
   "audio", "productivity", "recovery", "sport", "style", "tech", "travel", "wellness",
 ] as const;

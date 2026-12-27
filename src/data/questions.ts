@@ -5,7 +5,7 @@ export interface Question {
   category: string;
 }
 
-// Category → product tag mapping (must match TAG_MAP in products.ts):
+// Category → product tag mapping (must match STATIC_TAG_MAP in products.ts):
 // sport | audio | productivity | wellness | travel | tech | style | recovery
 export const questions: Question[] = [
   { id: 1, text: "Lo sport fa parte della tua routine quotidiana?",                  emoji: "🏋️", category: "sport"        },

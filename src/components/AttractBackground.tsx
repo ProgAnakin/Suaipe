@@ -24,7 +24,7 @@ const ICONS: { x: number; dur: number; delay: string; product: Silhouette; size:
   { x: 88, dur: 11, delay:  "-6s", product: "smartwatch",  size: 42 },
 ];
 
-const ORANGE = "hsla(217, 91%,68%,1)";
+const BLUE = "hsla(217, 91%,68%,1)";
 
 export const AttractBackground = memo(() => (
   <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden" style={{ zIndex: 0 }}>
@@ -65,7 +65,7 @@ export const AttractBackground = memo(() => (
         }}
       >
         <svg width={icon.size} height={icon.size} viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path d={SILHOUETTES[icon.product]} stroke={ORANGE} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+          <path d={SILHOUETTES[icon.product]} stroke={BLUE} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
         </svg>
       </div>
     ))}
