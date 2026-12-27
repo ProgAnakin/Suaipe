@@ -7,7 +7,7 @@ import { useViewportKeyboard } from "@/hooks/useViewportKeyboard";
 import { useLang } from "@/i18n/LanguageContext";
 import { supabase } from "@/integrations/supabase/client";
 import { domainCompletions, suggestEmail } from "@/lib/emailSuggestion";
-import { isValidEmail, isValidName, sanitizeName } from "@/lib/validators";
+import { EMAIL_MAX_LENGTH, isValidEmail, isValidName, sanitizeName } from "@/lib/validators";
 import { withTimeout } from "@/lib/withTimeout";
 
 export interface UserInfo {
@@ -67,7 +67,8 @@ export function useWelcomeForm(onStart: (user: UserInfo) => void) {
   }, []);
 
   const handleEmail = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    setEmail(e.target.value);
+    // one character more than an address may have: still refused, but nobody can freeze the kiosk by pasting a book into it
+    setEmail(e.target.value.slice(0, EMAIL_MAX_LENGTH + 1));
     setEmailTouched(true);
     setCooldownHours(null);
   }, []);

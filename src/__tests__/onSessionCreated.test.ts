@@ -14,10 +14,12 @@ interface World {
   rpc: Array<{ name: string; args: Row }>;
   updates: Row[];
   updateErrors: number;
+  readErrors: string[];
   brevo: () => Promise<Response>;
-  mails: Array<{ subject: string; htmlContent: string; to: Array<{ email: string }> }>;
+  mails: Array<{ subject: string; htmlContent: string; sender: { name: string }; to: Array<{ email: string; name?: string }> }>;
 }
 let world: World;
+const logged: string[] = [];
 
 const SECRET = "test-secret";
 const ENV: Record<string, string> = {
@@ -32,7 +34,7 @@ function client() {
       const filters: Array<[string, unknown]> = [];
       const read = {
         eq: (column: string, value: unknown) => { filters.push([column, value]); return read; },
-        maybeSingle: async () => ({
+        maybeSingle: async () => world.readErrors.includes(table) ? { data: null, error: { message: "timeout" } } : ({
           data: (world.tables[table] ?? []).find((row) => filters.every(([c, v]) => row[c] === v)) ?? null, error: null,
         }),
       };
@@ -58,7 +60,7 @@ new Function("serve", "createClient", "Deno", "fetch", "console", compiled)(
   client,
   { env: { get: (key: string) => ENV[key] } },
   async (_url: string, init: { body: string }) => { world.mails.push(JSON.parse(init.body)); return world.brevo(); },
-  { log: vi.fn(), warn: vi.fn(), error: vi.fn() },
+  { log: vi.fn(), warn: vi.fn(), error: (...args: unknown[]) => { logged.push(args.join(" ")); } },
 );
 
 const LEAD: Row = {
@@ -76,7 +78,7 @@ beforeEach(() => {
       product_settings: [{ product_id: "lumio", store_id: "milano", discount_percent: 10 }],
     },
     reservation: { data: { send: true, code: "SUP-STORED0110", reason: "reserved" }, error: null },
-    rpc: [], updates: [], updateErrors: 0, mails: [],
+    rpc: [], updates: [], updateErrors: 0, readErrors: [], mails: [],
     brevo: async () => Response.json({ messageId: "m1" }),
   };
 });
@@ -154,9 +156,88 @@ describe("on-session-created: what it refuses and what it never repeats", () => 
     expect(world.mails).toHaveLength(0);
   });
 
+  it.each(["custom_products", "product_settings"])("sends nothing — and no default discount — when %s cannot be read", async (table) => {
+    world.readErrors = [table];
+    expect((await deliver()).status).toBe(500);
+    expect(world.rpc).toHaveLength(0);
+    expect(world.mails).toHaveLength(0);
+  });
+
+  it("reads the catalogue again when it fails once: the customer still gets the e-mail", async () => {
+    world.readErrors = ["product_settings"];
+    setTimeout(() => { world.readErrors = []; }, 100);
+    expect((await deliver()).status).toBe(200);
+    expect(world.rpc[0].args.p_discount).toBe(10);
+    expect(world.mails).toHaveLength(1);
+  });
+
+  it("a name is a name: whoever holds the public key cannot write a message to a stranger with it", async () => {
+    await deliver({ nome: "AVVISO: il tuo account scade oggi, conferma su https://evil.example/x o chiama 3331234567", cognome: '"><script>alert(1)</script> bit.ly/abc www.evil.example evil.example' });
+    const mail = world.mails[0];
+    for (const text of [mail.subject, mail.htmlContent, mail.to[0].name!]) expect(text).not.toMatch(/evil\.|https?:\/\/bit|bit\.ly|333123|<script>/);
+    expect(mail.subject).toMatch(/^AVVISO il tuo account, il tuo match/); // four words at most
+  });
+
+  it.each([["Maria José", "D’Ávila-Souza"], ["Jean-Luc", "O'Brien"], ["Zoë", "Müller"], ["J. R.", "de la Cruz"]])("leaves a real name alone: %s %s", async (nome, cognome) => {
+    await deliver({ nome, cognome });
+    expect(world.mails[0].to[0].name).toBe(`${nome} ${cognome}`);
+    expect(world.mails[0].subject).toContain(nome);
+  });
+
+  it("a bare domain does not become a link in the reader's mail program", async () => {
+    await deliver({ nome: "vai su truffa.com", cognome: "" });
+    expect(world.mails[0].subject).not.toContain("truffa.com");
+  });
+
+  it("the provider accepts at most 70 characters of name", async () => {
+    await deliver({ nome: "Maximiliano Bartholomeu Alexandrino Fernandes", cognome: "Vasconcelos Albuquerque Montenegro Cavalcanti" });
+    expect(world.mails[0].to[0].name!.length).toBeLessThanOrEqual(70);
+  });
+
+  it("does not write the customer's address in the log when the provider refuses", async () => {
+    world.brevo = async () => Response.json({ code: "invalid_parameter", message: "mario@example.com is blocked" }, { status: 400 });
+    logged.length = 0;
+    await deliver();
+    expect(logged.join(" ")).toContain("invalid_parameter");
+    expect(logged.join(" ")).not.toMatch(/mario@example\.com/i);
+  });
+
   it("escapes a name that carries HTML", async () => {
     await deliver({ nome: "<img src=x onerror=alert(1)>" });
     expect(world.mails[0].htmlContent).not.toContain("<img src=x");
+  });
+});
+
+describe("on-session-created: the manager's template", () => {
+  const row = (over: Row = {}) => ({ language: "en", sender_name: "Shop", subject_template: "{{nome}}: {{pct}}%", header_title: "{{nome}}, <strong>look</strong>", header_subtitle: "{{pct}}% for {{nome}}", footer_store_name: "F", ...over });
+
+  it("fills {{nome}} and {{pct}} in the title and subtitle too, as its preview shows", async () => {
+    world.tables.email_template = [row()];
+    await deliver({ language: "en", nome: "Tom & Ann" });
+    expect(world.mails[0].htmlContent).toContain("Tom Ann, <strong>look</strong>");
+    expect(world.mails[0].htmlContent).toContain("92% for Tom Ann");
+    expect(world.mails[0].htmlContent).not.toContain("{{");
+  });
+
+  it("an emptied field falls back to the default of THAT language (a mail without subject or sender is refused)", async () => {
+    world.tables.email_template = [row({ subject_template: "  ", sender_name: "" })];
+    await deliver({ language: "en" });
+    expect(world.mails[0].subject).toBe("Mario, your match is 92% — Discount code valid 24h ⏰");
+    expect(world.mails[0].sender.name).toBe("Suaipe Shop");
+  });
+
+  it("no row, or a table that cannot be read: the customer's language all the same", async () => {
+    await deliver({ language: "fr" });
+    expect(world.mails[0].subject).toContain("votre match");
+    expect(world.mails[0].htmlContent).toContain("Nous avons trouvé votre match");
+  });
+
+  it("the defaults are the ones Manager → Email shows", () => {
+    const tab = readFileSync(resolve(__dirname, "../components/manager/EmailTemplateTab.tsx"), "utf8");
+    const fn = readFileSync(resolve(__dirname, "../../supabase/functions/on-session-created/index.ts"), "utf8");
+    const texts = [...tab.slice(tab.indexOf("DEFAULTS_BY_LANG"), tab.indexOf("const SAMPLE")).matchAll(/(?:subject_template|header_title|header_subtitle): "([^"]+)"/g)].map((m) => m[1]);
+    expect(texts).toHaveLength(15);
+    for (const text of texts) expect(fn).toContain(text);
   });
 });
 

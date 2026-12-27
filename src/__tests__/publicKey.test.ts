@@ -46,6 +46,14 @@ describe("assertPublicSupabaseKey", () => {
     expect(() => assertPublicSupabaseKey(`\n${jwt({ role: "anon" })} `)).not.toThrow();
   });
 
+  it("finds a private key inside whatever was pasted around it: a hosting dashboard keeps quotes that a .env file would lose", () => {
+    const secret = ["sb", "secret", "AbCdEf123456"].join("_"), admin = jwt({ role: "service_role" });
+    for (const key of [secret, admin]) for (const pasted of [`"${key}"`, `'${key}'`, `VITE_SUPABASE_PUBLISHABLE_KEY=${key}`, `Bearer ${key}`, `\u200b${key}`, key.slice(0, 6) + "\u200b" + key.slice(6)]) {
+      expect(() => assertPublicSupabaseKey(pasted), pasted.slice(0, 12)).toThrow();
+    }
+    expect(() => assertPublicSupabaseKey(`"${jwt({ role: "anon" })}"`)).not.toThrow();
+  });
+
   it("reads base64url payloads without padding (the characters - and _)", () => {
     // claims whose base64 contains + and / (hence - and _ in base64url) and needs padding
     const claims = { role: "service_role", note: "???>>>~~~" };

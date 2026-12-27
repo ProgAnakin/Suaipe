@@ -1,8 +1,8 @@
 // Supabase Edge Function — server-side relay to Google Sheets Apps Script webhook.
 // Keeps the webhook URL out of the client bundle (never exposed to the browser).
 //
-// Primary path: called by on-session-created (server-to-server, no auth needed).
-// Secondary path: callable by authenticated admin users for manual relays.
+// For a manual relay by a manager or a store responsible (on-session-created writes to the sheet by itself and never calls
+// this function; nothing in the app calls it today).
 //
 // Required secret (set via Supabase Dashboard → Edge Functions → Secrets):
 //   GOOGLE_SHEETS_WEBHOOK_URL — the Apps Script doPost URL
@@ -14,7 +14,7 @@ import { serve } from "https://deno.land/std@0.208.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const WEBHOOK_URL    = Deno.env.get("GOOGLE_SHEETS_WEBHOOK_URL") ?? "";
-const ALLOWED_ORIGIN = Deno.env.get("ALLOWED_ORIGIN") ?? "*";
+const ALLOWED_ORIGIN = Deno.env.get("ALLOWED_ORIGIN") ?? ""; // unset = no browser, as in the other two functions
 const SUPABASE_URL   = Deno.env.get("SUPABASE_URL") ?? "";
 const SERVICE_KEY    = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 
@@ -25,8 +25,8 @@ const SILENT_OK   = JSON.stringify({ ok: true });
 const MAX_BODY_SIZE = 16 * 1024;
 
 serve(async (req) => {
-  const CORS = {
-    "Access-Control-Allow-Origin":  ALLOWED_ORIGIN,
+  const CORS: Record<string, string> = {
+    ...(ALLOWED_ORIGIN && { "Access-Control-Allow-Origin": ALLOWED_ORIGIN }),
     "Access-Control-Allow-Methods": "POST, OPTIONS",
     "Access-Control-Allow-Headers": "Content-Type, Authorization, apikey, x-client-info",
   };
@@ -42,8 +42,6 @@ serve(async (req) => {
   }
 
   // Require a valid Supabase JWT — prevents unauthenticated external callers.
-  // Calls from on-session-created use the service role key directly and bypass this,
-  // so this guard only applies to browser/manual invocations.
   const authHeader = req.headers.get("authorization") ?? "";
   const token = authHeader.replace(/^Bearer\s+/i, "").trim();
   if (!token) {
@@ -51,15 +49,17 @@ serve(async (req) => {
   }
   // Fail closed: if we can't verify the caller because the auth env is unset,
   // refuse rather than skip validation and relay anyway. (Prod always has these
-  // set; the primary on-session-created path relays to Sheets itself and never
-  // calls this function, so this guard only affects manual/browser invocations.)
+  // set.)
   if (!SUPABASE_URL || !SERVICE_KEY) {
     return new Response(SILENT_OK, { headers: { ...CORS, "Content-Type": "application/json" } });
   }
   {
     const admin = createClient(SUPABASE_URL, SERVICE_KEY);
-    const { error } = await admin.auth.getUser(token);
-    if (error) {
+    const { data, error } = await admin.auth.getUser(token);
+    // …and a role that sees leads: a consulente, or an account nobody gave a role to, does not write in the CRM
+    const { data: role } = error || !data.user ? { data: null }
+      : await admin.from("store_roles").select("role").eq("user_id", data.user.id).in("role", ["manager", "consulente_responsabile"]).limit(1).maybeSingle();
+    if (!role) {
       return new Response(SILENT_OK, { headers: { ...CORS, "Content-Type": "application/json" } });
     }
   }
@@ -70,15 +70,23 @@ serve(async (req) => {
     });
   }
 
-  // Reject oversized bodies before reading them into memory.
-  const declaredLen = Number(req.headers.get("content-length") ?? 0);
-  if (declaredLen > MAX_BODY_SIZE) {
+  // Reject oversized bodies: by what they declare, and — a chunked request declares nothing — by what they turn out to be.
+  let text = "";
+  if (Number(req.headers.get("content-length") ?? 0) <= MAX_BODY_SIZE && req.body) {
+    const reader = req.body.pipeThrough(new TextDecoderStream()).getReader();
+    for (let part = await reader.read(); !part.done; part = await reader.read()) {
+      text += part.value;
+      if (text.length > MAX_BODY_SIZE) break;
+    }
+    await reader.cancel().catch(() => {});
+  } else text = " ".repeat(MAX_BODY_SIZE + 1);
+  if (text.length > MAX_BODY_SIZE) {
     return new Response("Payload too large", { status: 413, headers: CORS });
   }
 
   let body: unknown;
   try {
-    body = await req.json();
+    body = JSON.parse(text);
   } catch {
     return new Response("Bad Request", { status: 400, headers: CORS });
   }
@@ -97,13 +105,14 @@ serve(async (req) => {
   }
 
   try {
-    await fetch(WEBHOOK_URL, {
+    const res = await fetch(WEBHOOK_URL, {
       method:  "POST",
       headers: { "Content-Type": "application/json" },
       body:    JSON.stringify(safe),
     });
-  } catch {
-    // Non-critical — Supabase is the source of truth
+    if (!res.ok) console.error("[relay-to-sheets] refused:", res.status);
+  } catch (err) {
+    console.error("[relay-to-sheets] failed:", String(err)); // not critical: Supabase is the source of truth
   }
 
   return new Response(JSON.stringify({ ok: true }), {

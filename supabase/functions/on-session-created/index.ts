@@ -20,6 +20,8 @@ const SHEETS_WEBHOOK   = Deno.env.get("GOOGLE_SHEETS_WEBHOOK_URL") ?? "";
 // rejects requests that don't carry a matching x-webhook-secret header.
 // Leave unset only for local development — production must always set this.
 const WEBHOOK_SECRET   = Deno.env.get("WEBHOOK_SECRET") ?? "";
+// The clock of the CRM sheet's date column (the server runs on UTC)
+const SHEETS_TIMEZONE  = Deno.env.get("SHEETS_TIMEZONE") || "Europe/Rome";
 const EMAIL_SENDER     = Deno.env.get("EMAIL_SENDER") ?? "noreply@suaipe.app";
 // Where a customer's "Reply" goes. Defaults to the sender (a verified, monitored-or-noreply mailbox of
 // YOUR domain) — it used to be hard-coded to the product's own domain.
@@ -35,9 +37,8 @@ if (!WEBHOOK_SECRET) {
 
 // Constant-time comparison to avoid timing oracles on the shared secret.
 function safeEqual(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  let diff = a.length ^ b.length; // no early return: the length is not to be told either
+  for (let i = 0; i < Math.max(a.length, b.length); i++) diff |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
   return diff === 0;
 }
 
@@ -117,6 +118,12 @@ function clampDiscountPercent(value: unknown): number {
 function sheetsSafe(value: unknown, max = 500): string {
   const text = String(value ?? "").replace(/[\r\n]+/g, " ").trim().slice(0, max);
   return /^[=+\-@]/.test(text) ? `'${text}` : text;
+}
+
+// The name goes into the subject and the greeting of a mail sent by the SHOP to an address that anyone holding the public key may
+// choose. It is therefore a name and nothing else: no links, digits or symbols, and never long enough to be a message.
+function personName(value: unknown): string {
+  return String(value ?? "").normalize("NFC").replace(/https?:\/\/\S*|www\.\S*|\S+\.\w{2,}\/\S*/gi, " ").replace(/[^\p{L}\p{M}'’.\- ]+/gu, " ").replace(/\.(?=\S)/g, " ").trim().split(/\s+/).slice(0, 4).join(" ").slice(0, 40).trim();
 }
 
 // ⚠ Synced copy — kept in lockstep with src/lib/validators.ts. Tests in
@@ -364,6 +371,15 @@ const EMAIL_I18N: Record<Lang, {
   },
 };
 
+// What an e-mail says where the manager's template has no row or an empty field — the same texts as src/components/manager/EmailTemplateTab.tsx
+const TEMPLATE_DEFAULTS: Record<Lang, EmailTpl & { customer: string }> = {
+  it: { customer: "Cliente", sender_name: "Suaipe Shop", footer_store_name: "Suaipe", subject_template: "{{nome}}, il tuo match è {{pct}}% — Codice sconto valido 24h ⏰", header_title: "Abbiamo trovato il tuo match!", header_subtitle: "Il nostro algoritmo ha analizzato le tue risposte e ha selezionato il gadget perfetto per il tuo stile di vita." },
+  en: { customer: "Hello", sender_name: "Suaipe Shop", footer_store_name: "Suaipe", subject_template: "{{nome}}, your match is {{pct}}% — Discount code valid 24h ⏰", header_title: "We found your match!", header_subtitle: "Our algorithm analysed your answers and selected the perfect gadget for your lifestyle." },
+  fr: { customer: "Bonjour", sender_name: "Suaipe Shop", footer_store_name: "Suaipe", subject_template: "{{nome}}, votre match est de {{pct}}% — Code de réduction valable 24h ⏰", header_title: "Nous avons trouvé votre match !", header_subtitle: "Notre algorithme a analysé vos réponses et a sélectionné le gadget parfait pour votre style de vie." },
+  es: { customer: "Hola", sender_name: "Suaipe Shop", footer_store_name: "Suaipe", subject_template: "{{nome}}, tu match es {{pct}}% — Código de descuento válido 24h ⏰", header_title: "¡Encontramos tu match!", header_subtitle: "Nuestro algoritmo analizó tus respuestas y seleccionó el gadget perfecto para tu estilo de vida." },
+  pt: { customer: "Olá", sender_name: "Suaipe Shop", footer_store_name: "Suaipe", subject_template: "{{nome}}, o seu match é {{pct}}% — Código de desconto válido 24h ⏰", header_title: "Encontrámos o seu match!", header_subtitle: "O nosso algoritmo analisou as suas respostas e selecionou o gadget perfeito para o seu estilo de vida." },
+};
+
 function buildEmail(record: Record<string, unknown>, code: string, faq: Array<{ q: string; a: string }>, tpl?: EmailTpl): string {
   const lang = (String(record.language ?? "it") as Lang);
   const i18n = EMAIL_I18N[lang] ?? EMAIL_I18N.it;
@@ -414,6 +430,8 @@ function buildEmail(record: Record<string, unknown>, code: string, faq: Array<{ 
       .product-name-td{display:block!important;width:100%!important}
       .product-badge-td{display:block!important;width:100%!important;text-align:center!important;padding:8px 0 0!important}
       h1{font-size:22px!important}
+      .code{font-size:24px!important;letter-spacing:0!important}
+      .code-td{padding-left:4px!important;padding-right:4px!important}
     }
   </style>
 </head>
@@ -501,9 +519,9 @@ function buildEmail(record: Record<string, unknown>, code: string, faq: Array<{ 
           </td>
         </tr>
         <tr>
-          <td style="background:${C.cardHeader};padding:30px 28px 26px;text-align:center;">
+          <td class="code-td" style="background:${C.cardHeader};padding:30px 12px 26px;text-align:center;">
             <p style="margin:0 0 10px;font-size:10px;font-weight:700;color:${C.accent};letter-spacing:0.24em;text-transform:uppercase;">${i18n.insertAtCheckout}</p>
-            <p style="margin:0 0 18px;font-size:38px;font-weight:900;color:${C.fg};font-family:'Courier New',Courier,monospace;letter-spacing:0.06em;line-height:1;white-space:nowrap;">${code}</p>
+            <p class="code" style="margin:0 0 18px;font-size:28px;font-weight:900;color:${C.fg};font-family:'Courier New',Courier,monospace;letter-spacing:0.06em;line-height:1;white-space:nowrap;">${code}</p>
             <table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:0 auto;">
               <tr>
                 <td style="background:${C.accent};border-radius:999px;padding:5px 10px;white-space:nowrap;">
@@ -679,7 +697,7 @@ function buildEmail(record: Record<string, unknown>, code: string, faq: Array<{ 
     <td style="background:${C.cardHeader};padding:24px 32px 28px;text-align:center;border-top:1px solid ${C.border};border-radius:0 0 20px 20px;">
       <p style="margin:0 0 4px;font-size:15px;font-weight:800;color:${C.fg};letter-spacing:0.1em;">${escHtml(footerName)}</p>
       <p style="margin:0 0 12px;font-size:11px;color:${C.muted};">Powered by Suaipe</p>
-      ${fullName ? `<p style="margin:0 0 10px;font-size:12px;color:${C.muted};">${i18n.sentTo} <strong style="color:${C.fg};">${fullName}</strong>${recipientEmail ? ` · ${recipientEmail}` : ""}</p>` : ""}
+      ${fullName ? `<p style="margin:0 0 10px;font-size:12px;color:${C.muted};">${i18n.sentTo} <strong style="color:${C.fg};">${fullName}</strong>${recipientEmail ? ` · <span style="word-break:break-all;">${recipientEmail}</span>` : ""}</p>` : ""}
       <div style="border-top:1px solid ${C.border};margin:12px auto;max-width:200px;"></div>
       <p style="margin:0;font-size:10px;color:${C.muted};line-height:1.8;">
         ${i18n.gdpr}<br/>
@@ -700,23 +718,25 @@ interface ProductFacts { name: string; price: string; image: string; video: stri
 
 // What the store sells and at what discount, read from the catalogue — the kiosk shows the same
 // numbers (per-store override first, then the global product).
-async function loadProductFacts(supabase: ReturnType<typeof createClient>, record: Record<string, unknown>): Promise<ProductFacts | null> {
+async function readProductFacts(supabase: ReturnType<typeof createClient>, record: Record<string, unknown>): Promise<ProductFacts | null> {
   const productId = String(record.matched_product_id ?? "").trim();
   if (!productId) return null;
-  const { data: cp } = await supabase
+  const { data: cp, error: cpErr } = await supabase
     .from("custom_products")
     .select("name, price, image_url, video_url")
     .eq("id", productId)
     .maybeSingle();
+  if (cpErr) throw new Error(`custom_products: ${cpErr.message}`); // "could not read" is not "does not exist"
   if (!cp) return null;
   let ps: Record<string, unknown> | null = null;
   if (record.store_id) {
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("product_settings")
       .select("price_override, image_url, video_url, discount_percent")
       .eq("product_id", productId)
       .eq("store_id", String(record.store_id))
       .maybeSingle();
+    if (error) throw new Error(`product_settings: ${error.message}`); // never the default discount by accident
     ps = data as Record<string, unknown> | null;
   }
   return {
@@ -726,6 +746,18 @@ async function loadProductFacts(supabase: ReturnType<typeof createClient>, recor
     video: String(ps?.video_url || cp.video_url || "").trim(),
     discountPct: clampDiscountPercent(ps?.discount_percent),
   };
+}
+
+/** A read that fails once is tried again: the webhook does not come back, so giving up leaves the customer without an e-mail. */
+async function loadProductFacts(supabase: ReturnType<typeof createClient>, record: Record<string, unknown>): Promise<ProductFacts | null> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await readProductFacts(supabase, record);
+    } catch (err) {
+      if (attempt === 3) throw err;
+      await new Promise((done) => setTimeout(done, attempt * 300));
+    }
+  }
 }
 
 serve(async (req) => {
@@ -804,7 +836,13 @@ serve(async (req) => {
   // DATABASE, not from the row. The row is written by a public (anon-key) client: a forged
   // product_name / product_video / discount_percent would otherwise be e-mailed, from our
   // sender, to any address the caller likes. An unknown product gets no e-mail at all.
-  const facts = await loadProductFacts(supabase, record);
+  let facts: ProductFacts | null;
+  try {
+    facts = await loadProductFacts(supabase, record);
+  } catch (err) {
+    console.error("[on-session-created] catalogue not readable — nothing sent. session:", record.id, String(err));
+    return new Response(JSON.stringify({ ok: false, error: "catalogue unavailable" }), { status: 500 });
+  }
   if (!facts) {
     console.warn("[on-session-created] unknown product — no e-mail sent. session:", record.id);
     return new Response(JSON.stringify({ ok: true, skipped: "unknown product" }), { status: 200 });
@@ -914,19 +952,24 @@ serve(async (req) => {
     .select("sender_name, subject_template, header_title, header_subtitle, footer_store_name")
     .eq("language", sessionLang)
     .maybeSingle();
-  const tpl = {
-    sender_name:       String(tplRow?.sender_name       ?? "Suaipe Shop"),
-    subject_template:  String(tplRow?.subject_template  ?? "{{nome}}, il tuo match è {{pct}}% — Codice sconto valido 24h ⏰"),
-    header_title:      String(tplRow?.header_title      ?? "Abbiamo trovato il tuo match!"),
-    header_subtitle:   String(tplRow?.header_subtitle   ?? "Il nostro algoritmo ha analizzato le tue risposte e ha selezionato il gadget perfetto per il tuo stile di vita."),
-    footer_store_name: String(tplRow?.footer_store_name ?? "Suaipe"),
-  };
-
-  const nome     = String(record.nome ?? "").trim();
+  const fallback = TEMPLATE_DEFAULTS[sessionLang] ?? TEMPLATE_DEFAULTS.it;
+  const nome     = personName(record.nome);
+  const cognome  = personName(record.cognome);
   const pct      = Number(record.match_percent ?? 0);
-  const subject  = tpl.subject_template
-    .replace(/\{\{nome\}\}/g, nome || "Cliente")
-    .replace(/\{\{pct\}\}/g,  String(pct));
+  const typed    = { nome: record.nome, cognome: record.cognome };
+  record.nome    = nome; // (the e-mail's copy; the lead and the sheet keep what was typed)
+  record.cognome = cognome;
+  const fill = (text: string, name: string) => text.replace(/\{\{nome\}\}/g, () => name).replace(/\{\{pct\}\}/g, String(pct));
+  // an emptied field counts as "not set": the e-mail provider refuses a mail without a subject or a sender
+  const field = (key: keyof EmailTpl) => String(tplRow?.[key] ?? "").trim() || fallback[key];
+  const tpl: EmailTpl = {
+    sender_name:       field("sender_name").slice(0, 70),
+    subject_template:  field("subject_template"),
+    header_title:      fill(field("header_title"), escHtml(nome || fallback.customer)),
+    header_subtitle:   fill(field("header_subtitle"), escHtml(nome || fallback.customer)),
+    footer_store_name: field("footer_store_name"),
+  };
+  const subject  = fill(tpl.subject_template, nome || fallback.customer);
   const html     = buildEmail(record, code, faq, tpl);
 
   const brevoRes = await fetch("https://api.brevo.com/v3/smtp/email", {
@@ -936,21 +979,20 @@ serve(async (req) => {
       sender: { name: tpl.sender_name, email: EMAIL_SENDER },
       // Customers should not reply directly. Point Reply-To at a noreply mailbox
       // so the "Reply" button in email clients doesn't send anything to a real inbox.
-      replyTo: { name: `${tpl.sender_name} (no-reply)`, email: EMAIL_REPLY_TO },
-      to: [{ email: record.email, name: [nome, String(record.cognome ?? "")].filter(Boolean).join(" ") }],
+      replyTo: { name: `${tpl.sender_name.slice(0, 58)} (no-reply)`, email: EMAIL_REPLY_TO },
+      to: [{ email: record.email, name: [nome, cognome].filter(Boolean).join(" ").slice(0, 70).trim() || undefined }], // (Brevo: at most 70 characters)
       subject,
       htmlContent: html,
     }),
   });
 
   if (!brevoRes.ok) {
-    const errText = await brevoRes.text();
     // It was refused, so nothing went out: give the reservation back and a new delivery may try at once. (When
     // nobody answers, fetch throws and the reservation stays: the e-mail may have left. It expires after 5 minutes.)
     await supabase.from("quiz_sessions").update({ email_reserved_at: null }).eq("id", record.id);
-    console.error("[on-session-created] Brevo error:", errText);
-    // Don't leak the provider's raw error body (may include internals / the
-    // recipient address) to the webhook caller — log it server-side only.
+    // the provider's code only: its message may repeat the customer's address, which belongs neither in a log nor in the answer
+    const refusal = await brevoRes.json().catch(() => ({})) as { code?: unknown };
+    console.error("[on-session-created] Brevo refused:", brevoRes.status, String(refusal.code ?? "").slice(0, 60), "session:", record.id);
     return new Response(JSON.stringify({ ok: false }), { status: 500 });
   }
 
@@ -961,26 +1003,29 @@ serve(async (req) => {
     console.error("[on-session-created] e-mail sent but not recorded. session:", record.id, markErr.message);
   }
 
-  const brevoData = await brevoRes.json();
+  const brevoData = await brevoRes.json().catch(() => ({})) as { messageId?: string };
   // Log messageId only — never raw email (Supabase Edge logs are operational, not for PII).
   console.log("[on-session-created] email sent:", brevoData.messageId, "session:", record.id);
 
   // Server-side Google Sheets relay — fire-and-forget, never blocks email delivery.
   if (SHEETS_WEBHOOK) {
     const sheetsPayload = {
-      data:     new Date().toLocaleString("it-IT"),
-      nome:     sheetsSafe(record.nome),
-      cognome:  sheetsSafe(record.cognome),
+      data:     new Date().toLocaleString("it-IT", { timeZone: SHEETS_TIMEZONE }),
+      nome:     sheetsSafe(typed.nome),
+      cognome:  sheetsSafe(typed.cognome),
       email:    sheetsSafe(record.email),
       prodotto: sheetsSafe(record.product_name),
       match:    `${Number(record.match_percent ?? 0)}%`,
       store_id: sheetsSafe(record.store_id),
     };
-    fetch(SHEETS_WEBHOOK, {
+    const relay = fetch(SHEETS_WEBHOOK, {
       method:  "POST",
       headers: { "Content-Type": "application/json" },
       body:    JSON.stringify(sheetsPayload),
-    }).catch((err) => console.error("[on-session-created] sheets relay failed:", err));
+    }).then((res) => { if (!res.ok) console.error("[on-session-created] sheets relay refused:", res.status, "session:", record.id); })
+      .catch((err) => console.error("[on-session-created] sheets relay failed:", String(err), "session:", record.id));
+    // the platform may stop the function as soon as it has answered: ask it to wait for the copy
+    (globalThis as { EdgeRuntime?: { waitUntil(p: Promise<unknown>): void } }).EdgeRuntime?.waitUntil(relay);
   }
 
   return new Response(JSON.stringify({ ok: true, code, emailId: brevoData.messageId }), {

@@ -11,14 +11,16 @@
  * The messages never contain the key or its decoded claims.
  */
 export function assertPublicSupabaseKey(rawKey: string | undefined | null): void {
-  const key = (rawKey ?? "").trim();
+  // A hosting dashboard keeps what was pasted around the key (quotes, "NAME=", "Bearer ", an invisible character) where a .env file
+  // would lose it: look for a private key ANYWHERE in the value.
+  const key = (rawKey ?? "").replace(/[\s\u200B-\u200D\u2060\uFEFF"'`]+/g, "");
   if (!key) return; // nothing to leak; a missing key is reported where it is needed
 
-  if (/^(sb_secret_|sbp_)/i.test(key)) {
+  if (/(sb_secret_|sbp_)/i.test(key)) {
     throw new Error("A private Supabase credential cannot be used in the browser — use the public (anon / publishable) key.");
   }
 
-  const role = jwtRole(key);
+  const role = jwtRole(key.match(/eyJ[\w-]+\.[\w-]+(\.[\w-]*)?/)?.[0] ?? key);
   if (role !== undefined && role !== "anon") {
     throw new Error("Only the public (anon) Supabase key may be used in the browser — this one carries another role.");
   }

@@ -72,7 +72,7 @@ SELECT qa.check('kiosk: the retry of the SAME claim id hits the primary key (235
 SELECT qa.check('kiosk: a manager-set 30 % discount is accepted', 'ok rows=1',
   qa.as_user('anon', NULL, $q$INSERT INTO public.quiz_sessions(email,matched_product_id,match_percent,store_id,discount_percent,consent_given_at) VALUES ('thirty@example.com','p1',70,'milano',30,now())$q$));
 SELECT qa.check('anon: cannot read leads', 'ok rows=0', qa.as_user('anon', NULL, $q$SELECT * FROM public.quiz_sessions$q$));
-SELECT qa.check('anon: cannot update leads (0 rows)', 'ok rows=0', qa.as_user('anon', NULL, $q$UPDATE public.quiz_sessions SET nome='x'$q$));
+SELECT qa.check('anon: cannot update leads', 'ERROR 42501', qa.as_user('anon', NULL, $q$UPDATE public.quiz_sessions SET nome='x'$q$));
 SELECT qa.check('anon: cannot delete leads (0 rows)', 'ok rows=0', qa.as_user('anon', NULL, $q$DELETE FROM public.quiz_sessions$q$));
 SELECT qa.check('anon: FORGED discount_percent=90 is refused', 'ERROR',
   qa.as_user('anon', NULL, $q$INSERT INTO public.quiz_sessions(email,matched_product_id,match_percent,store_id,discount_percent,consent_given_at) VALUES ('forge1@example.com','p1',70,'milano',90 + 9 + 1,now())$q$));
@@ -396,6 +396,57 @@ SELECT qa.check('resend: …it counts as not configured', 'not_configured', qa.r
 SELECT qa.check('resend: staff cannot read the queue (it carries the secret)', 'ERROR 42501', qa.as_user('authenticated', :M::uuid, $q$SELECT * FROM net.posted$q$));
 DROP TRIGGER "on-session-created" ON public.quiz_sessions;
 DELETE FROM public.quiz_sessions WHERE id::text LIKE 'ffffffff-%';
+
+-- 13. the review of 27 December 2026 ---------------------------------------------------------------------------------
+-- a flood of leads is answered "later" (53400 → HTTP 503: the kiosk keeps the lead and delivers it), the limit per address is a refusal
+SELECT qa.check('flood: the 121st lead of a minute is answered with 53400, from any store', 'ERROR 53400',
+  qa.as_user('postgres', NULL, $q$DO $d$ BEGIN
+    INSERT INTO public.quiz_sessions(email,matched_product_id,match_percent,store_id,consent_given_at) SELECT 'flood'||g||'@example.com','p1',70,'milano',now() FROM generate_series(1,121) g; END $d$$q$));
+SELECT qa.check('flood: the sixth lead of one address in an hour is a refusal', 'ERROR P0001',
+  qa.as_user('postgres', NULL, $q$INSERT INTO public.quiz_sessions(email,matched_product_id,match_percent,store_id,consent_given_at) SELECT 'six@example.com','p1',70,'milano',now() FROM generate_series(1,6)$q$));
+SELECT qa.check('funnel: the 301st event of a kind in a minute is refused', 'ERROR 53400',
+  qa.as_user('anon', NULL, $q$INSERT INTO public.quiz_funnel_events(funnel_key,event_type,store_id) SELECT gen_random_uuid()::text,'claimed','milano' FROM generate_series(1,301)$q$));
+SELECT qa.check('funnel: a busy but real minute is accepted', 'ok rows=100',
+  qa.as_user('anon', NULL, $q$INSERT INTO public.quiz_funnel_events(funnel_key,event_type,store_id) SELECT gen_random_uuid()::text,'quiz_started','milano' FROM generate_series(1,100)$q$));
+
+SELECT qa.check('audit log: a store responsible writes for their own store', 'ok rows=1',
+  qa.as_user('authenticated', :R::uuid, $q$INSERT INTO public.manager_audit_log(user_id,user_email,product_id,action,store_id,created_at) VALUES ('22222222-2222-4222-8222-222222222222','manager@example.com','stamp','product_toggle','milano',now()-interval '40 days')$q$));
+SELECT qa.check('audit log: …the database signs and dates it, whatever the browser claimed', 'resp@example.com|t',
+  (SELECT user_email||'|'||left((created_at > now()-interval '1 minute')::text,1) FROM public.manager_audit_log WHERE product_id='stamp'));
+SELECT qa.check('audit log: not for another store', 'ERROR 42501',
+  qa.as_user('authenticated', :R::uuid, $q$INSERT INTO public.manager_audit_log(user_id,product_id,action,store_id) VALUES ('22222222-2222-4222-8222-222222222222','p1','x','lisboa')$q$));
+SELECT qa.check('audit log: a consulente changes nothing, so writes nothing', 'ERROR 42501',
+  qa.as_user('authenticated', :C::uuid, $q$INSERT INTO public.manager_audit_log(user_id,product_id,action,store_id) VALUES ('33333333-3333-4333-8333-333333333333','p1','x','milano')$q$));
+
+UPDATE public.quiz_sessions SET code_redeemed = true WHERE id = 'aaaaaaaa-0000-4000-8000-000000000003';
+SELECT qa.check('codes: a used code cannot be made valid again', 'ERROR 42501',
+  qa.as_user('authenticated', :R::uuid, $q$UPDATE public.quiz_sessions SET code_redeemed = false, code_redeemed_at = NULL WHERE id = 'aaaaaaaa-0000-4000-8000-000000000003'$q$));
+SELECT qa.check('codes: a consulente cannot mark one as used', 'ERROR', qa.as_user('authenticated', :C::uuid, $q$SELECT public.mark_code_redeemed('aaaaaaaa-0000-4000-8000-000000000001')$q$));
+
+INSERT INTO public.quiz_sessions(id,email,matched_product_id,match_percent,store_id,created_at,email_sent,discount_code,email_reserved_at) VALUES
+  ('eeeeeeee-0000-4000-8000-000000000001','cool58@example.com','p1',80,'milano',now()-interval '58 minutes',true,'SUP-CCCCCCC005',now()-interval '58 minutes'),
+  ('eeeeeeee-0000-4000-8000-000000000002','coolresent@example.com','p1',80,'milano',now()-interval '65 minutes',true,'SUP-CCCCCCC105',now()-interval '20 minutes'),
+  ('eeeeeeee-0000-4000-8000-000000000003','coolfree@example.com','p1',80,'milano',now()-interval '65 minutes',true,'SUP-CCCCCCC205',now()-interval '65 minutes');
+SELECT qa.check('cooldown: two minutes before the hour it still says so', 'true|0.1', (SELECT in_cooldown||'|'||hours_remaining FROM public.check_email_cooldown('cool58@example.com')));
+SELECT qa.check('cooldown: an e-mail resent 20 minutes ago counts', 'true|0.7', (SELECT in_cooldown||'|'||hours_remaining FROM public.check_email_cooldown('COOLresent@example.com')));
+SELECT qa.check('cooldown: after an hour the visitor may play again', 'false|0', (SELECT in_cooldown||'|'||hours_remaining FROM public.check_email_cooldown('coolfree@example.com')));
+DELETE FROM public.quiz_sessions WHERE id::text LIKE 'eeeeeeee-%';
+
+SELECT qa.check('roles: the last manager cannot demote themselves', 'ERROR 42501: this is the last manager',
+  qa.as_user('authenticated', :M::uuid, $q$SELECT public.upsert_store_role_admin('manager@example.com','consulente')$q$));
+SELECT qa.check('roles: with a second manager they may', 'ok rows=1',
+  qa.as_user('authenticated', :M::uuid, $q$SELECT public.upsert_store_role_admin('nobody@example.com','manager')$q$));
+SELECT qa.check('roles: …', 'ok rows=1', qa.as_user('authenticated', :M::uuid, $q$SELECT public.upsert_store_role_admin('manager@example.com','consulente')$q$));
+UPDATE public.store_roles SET role='manager', store_id=NULL WHERE user_id='11111111-1111-4111-8111-111111111111';
+DELETE FROM public.store_roles WHERE user_id='44444444-4444-4444-8444-444444444444';
+
+INSERT INTO public.custom_products(id,name,description,price,tags,faq,status) VALUES ('gone','x','x','€1',ARRAY['audio'],'[]','archived');
+INSERT INTO public.product_settings(product_id,store_id,active,price_override) VALUES ('gone','milano',false,'€9'), ('gone','lisboa',true,NULL);
+INSERT INTO public.product_global_status(product_id,hidden) VALUES ('gone',true);
+SELECT qa.check('catalogue: a store responsible sees what is hidden in all stores', 'ok rows=1', qa.as_user('authenticated', :R::uuid, $q$SELECT * FROM public.product_global_status WHERE product_id='gone'$q$));
+SELECT qa.check('catalogue: …but cannot change it', 'ok rows=0', qa.as_user('authenticated', :R::uuid, $q$UPDATE public.product_global_status SET hidden=false WHERE product_id='gone'$q$));
+SELECT qa.check('catalogue: deleting a product…', 'ok rows=1', qa.as_user('authenticated', :M::uuid, $q$DELETE FROM public.custom_products WHERE id='gone'$q$));
+SELECT qa.check('catalogue: …takes its settings with it, in every store', '0', (SELECT ((SELECT count(*) FROM public.product_settings WHERE product_id='gone') + (SELECT count(*) FROM public.product_global_status WHERE product_id='gone'))::text));
 
 -- report ---------------------------------------------------------------------------------------------------------
 \o

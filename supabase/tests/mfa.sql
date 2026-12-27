@@ -44,7 +44,7 @@ SELECT qa.check('ON · leads: a manager at aal2 sees them', 'ok rows=' || (SELEC
 SELECT qa.check('ON · leads: a token without an aal claim is not aal2', 'ok rows=0', qa.as_aal('none', 'authenticated', :M::uuid, $q$SELECT * FROM public.quiz_sessions$q$));
 SELECT qa.check('ON · leads: a store responsible at aal1 sees none', 'ok rows=0', qa.as_aal('aal1', 'authenticated', :R::uuid, $q$SELECT * FROM public.quiz_sessions$q$));
 SELECT qa.check('ON · leads: a store responsible at aal2 sees their store', 'ok rows=' || (SELECT count(*) FROM public.quiz_sessions WHERE store_id = 'milano'), qa.as_aal('aal2', 'authenticated', :R::uuid, $q$SELECT * FROM public.quiz_sessions$q$));
-SELECT qa.check('ON · leads: redeeming through a direct UPDATE at aal1 touches nothing', 'ok rows=0',
+SELECT qa.check('ON · leads: redeeming through a direct UPDATE at aal1 is refused', 'ERROR 42501',
   qa.as_aal('aal1', 'authenticated', :M::uuid, $q$UPDATE public.quiz_sessions SET code_redeemed = true WHERE id = 'aaaaaaaa-0000-4000-8000-000000000003'$q$));
 
 -- the staff-only RPCs
