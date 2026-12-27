@@ -1,11 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
-import { Check, Clock, Eye, EyeOff, RotateCcw, Save } from "lucide-react";
+import { Check, Eye, EyeOff, RotateCcw, Save } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { TTL_STORAGE_KEY } from "./codeTtl";
-
-const TTL_OPTIONS = [6, 12, 24, 48, 72] as const;
-type TtlOption = typeof TTL_OPTIONS[number];
 
 const SUPPORTED_LANGS = ["it", "en", "fr", "es", "pt"] as const;
 type Lang = typeof SUPPORTED_LANGS[number];
@@ -70,6 +66,9 @@ function interpolate(tpl: string): string {
   return tpl.replace(/\{\{nome\}\}/g, SAMPLE.nome).replace(/\{\{pct\}\}/g, SAMPLE.pct);
 }
 
+/** For the preview: <strong> and <em> are formatting, not text. */
+const plain = (html: string) => interpolate(html).replace(/<[^>]+>/g, "");
+
 // header_title and header_subtitle are interpolated as raw HTML by the Edge
 // Function so managers can use <strong>/<em>/<span style=…> for emphasis.
 // Strip anything that could execute JS before persisting: <script>, on*=
@@ -87,7 +86,7 @@ const FIELD_META: { key: keyof EmailTemplate; label: string; hint: string; multi
   {
     key: "sender_name",
     label: "Sender name (From: field)",
-    hint: 'Name shown as the sender in the customer\'s email client. E.g. "Suaipe Shop".',
+    hint: 'Name shown as the sender in the customer\'s email client, at most 70 characters. E.g. "Suaipe Shop".',
   },
   {
     key: "subject_template",
@@ -98,13 +97,13 @@ const FIELD_META: { key: keyof EmailTemplate; label: string; hint: string; multi
   {
     key: "header_title",
     label: "Header title",
-    hint: 'Large heading at the top of the email. E.g. "We found your match!"',
+    hint: 'Large heading at the top of the email. E.g. "We found your match!" — {{nome}} and {{pct}} work here too.',
     multiline: true,
   },
   {
     key: "header_subtitle",
     label: "Header subtitle",
-    hint: "Descriptive paragraph below the title.",
+    hint: "Descriptive paragraph below the title. {{nome}} and {{pct}} work here too.",
     multiline: true,
   },
   {
@@ -124,9 +123,9 @@ function EmailPreview({ form }: { form: EmailTemplate }) {
         </div>
         <p className="text-base font-bold leading-snug">
           Hi <span className="text-[#1e88ff]">{SAMPLE.nome}</span>,{" "}
-          <span>{interpolate(form.header_title)}</span>
+          <span>{plain(form.header_title)}</span>
         </p>
-        <p className="text-xs text-[#7a8fbb] leading-relaxed">{interpolate(form.header_subtitle)}</p>
+        <p className="text-xs text-[#7a8fbb] leading-relaxed">{plain(form.header_subtitle)}</p>
       </div>
       <div className="bg-[#151d47] px-6 py-5 text-center border-t border-[#2a3a68]">
         <p className="text-5xl font-black text-[#5eead4]">{SAMPLE.pct}<span className="text-2xl">%</span></p>
@@ -178,19 +177,15 @@ export function EmailTemplateTab() {
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [showPreview, setShowPreview] = useState(false);
-  const [codeTtl, setCodeTtl] = useState<TtlOption>(() => {
-    try {
-      const v = localStorage.getItem(TTL_STORAGE_KEY);
-      const h = v ? parseInt(v, 10) : 24;
-      return (TTL_OPTIONS.includes(h as TtlOption) ? h : 24) as TtlOption;
-    } catch { return 24; }
-  });
+  const [loadError, setLoadError] = useState(false);
 
   const fetchTemplates = useCallback(async () => {
     setLoading(true);
-    const { data } = await supabase
+    const { data, error: readErr } = await supabase
       .from("email_template")
       .select("language, sender_name, subject_template, header_title, header_subtitle, footer_store_name");
+    // the built-in texts must not look like the saved ones: saving them would overwrite the shop's own
+    setLoadError(!!readErr);
     if (data && data.length > 0) {
       setForms((prev) => {
         const next = { ...prev };
@@ -222,25 +217,28 @@ export function EmailTemplateTab() {
   const saveTemplate = async () => {
     setSaving(true);
     setError(null);
+    const lang = activeLang;
     const cleaned: EmailTemplate = {
-      ...forms[activeLang],
-      header_title:    sanitizeTemplateHtml(forms[activeLang].header_title),
-      header_subtitle: sanitizeTemplateHtml(forms[activeLang].header_subtitle),
+      ...forms[lang],
+      header_title:    sanitizeTemplateHtml(forms[lang].header_title),
+      header_subtitle: sanitizeTemplateHtml(forms[lang].header_subtitle),
     };
-    const { error: err } = await supabase
+    // an empty subject or sender would be an e-mail without one: an emptied field goes back to the standard text
+    for (const { key } of FIELD_META) cleaned[key] = cleaned[key].trim() || DEFAULTS_BY_LANG[lang][key];
+    const { data: written, error: err } = await supabase
       .from("email_template")
       .update({ ...cleaned, updated_at: new Date().toISOString() })
-      .eq("language", activeLang);
-    if (err) {
-      setError(err.message);
+      .eq("language", lang)
+      .select("language");
+    if (err || !written?.length) {
+      setError(err?.message ?? "Nothing was saved: the database holds no template for this language, or this account may not change it.");
       toast.error("Error saving template.");
     } else {
       // Reflect the sanitized values back into the form so the user sees
       // exactly what was persisted (and won't re-introduce scrubbed markup).
-      setForms((prev) => ({ ...prev, [activeLang]: cleaned }));
-      try { localStorage.setItem(TTL_STORAGE_KEY, String(codeTtl)); } catch { /* ignore */ }
+      setForms((prev) => ({ ...prev, [lang]: cleaned }));
       setSaved(true);
-      toast.success(`Template ${LANG_META[activeLang].flag} saved.`);
+      toast.success(`Template ${LANG_META[lang].flag} saved.`);
       setTimeout(() => setSaved(false), 2500);
     }
     setSaving(false);
@@ -275,7 +273,7 @@ export function EmailTemplateTab() {
           </button>
           <button
             onClick={saveTemplate}
-            disabled={saving || loading}
+            disabled={saving || loading || loadError}
             className="flex items-center gap-1.5 rounded-xl bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground active:scale-95 disabled:opacity-60"
           >
             {saved ? <><Check className="h-3 w-3" /> Saved!</> : <><Save className="h-3 w-3" /> {saving ? "Saving…" : "Save"}</>}
@@ -306,6 +304,13 @@ export function EmailTemplateTab() {
         💡 Changes take effect for the next email sent — no deploy needed.
         Each language has its own template; the email sent to the customer uses the language chosen during the quiz.
       </div>
+
+      {loadError && (
+        <p role="alert" className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs text-amber-300">
+          The saved templates could not be read. The texts below are the standard ones, not yours, so saving is off.{" "}
+          <button onClick={fetchTemplates} className="font-semibold underline">Try again</button>
+        </p>
+      )}
 
       {showPreview ? (
         <div className="space-y-3">
@@ -340,6 +345,7 @@ export function EmailTemplateTab() {
                 ) : (
                   <input
                     type="text"
+                    maxLength={70}
                     value={form[key]}
                     onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))}
                     className="w-full rounded-xl border border-border bg-muted/30 px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-1 focus:ring-primary"
@@ -355,42 +361,11 @@ export function EmailTemplateTab() {
         <p className="rounded-xl bg-destructive/10 px-3 py-2 text-xs text-destructive">{error}</p>
       )}
 
-      {/* Discount code TTL */}
-      {!showPreview && (
-        <div className="rounded-xl border border-border/50 bg-muted/10 p-4 space-y-3">
-          <div className="flex items-center gap-2">
-            <Clock className="h-3.5 w-3.5 text-muted-foreground" />
-            <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-              Discount code validity
-            </p>
-          </div>
-          <p className="text-[10px] text-muted-foreground">
-            Duration shown in the email and sessions panel. The code is treated as expired after this period.
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {TTL_OPTIONS.map((h) => (
-              <button
-                key={h}
-                onClick={() => setCodeTtl(h)}
-                className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
-                  codeTtl === h ? "bg-primary text-primary-foreground" : "border border-border bg-muted/30 text-muted-foreground"
-                }`}
-              >
-                {h}h
-              </button>
-            ))}
-          </div>
-          <p className="text-[10px] text-muted-foreground/60">
-            Saved locally — applied on the next template save.
-          </p>
-        </div>
-      )}
-
       {/* Variable reference */}
       {!showPreview && (
         <div className="rounded-xl border border-border/50 bg-muted/10 p-4 space-y-2">
           <p className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
-            Available variables in the subject
+            Available variables in the subject, title and subtitle
           </p>
           <div className="flex flex-wrap gap-2">
             {[

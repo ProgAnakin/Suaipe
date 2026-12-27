@@ -150,8 +150,9 @@ function matchesOp(value: unknown, op: string, arg: string): boolean {
     }
     case "like":
     case "ilike": {
-      const re = new RegExp("^" + arg.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*") + "$", op === "ilike" ? "i" : "");
-      return re.test(String(value ?? ""));
+      const parts = arg.match(/\\.|[%*_]|[^\\%*_]+/gs) ?? [];
+      const re = parts.map((p) => p === "%" || p === "*" ? ".*" : p === "_" ? "." : p.replace(/^\\/, "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("");
+      return value != null && new RegExp(`^${re}$`, op === "ilike" ? "is" : "s").test(String(value));
     }
     default: return true;
   }
@@ -160,6 +161,11 @@ function matchesOp(value: unknown, op: string, arg: string): boolean {
 function applyFilters(rows: Row[], params: URLSearchParams): Row[] {
   let out = rows;
   for (const [key, raw] of params.entries()) {
+    if (key === "or") {
+      const any = [...raw.matchAll(/([a-z_]+)\.([a-z]+)\.("(?:\\.|[^"\\])*"|[^,)]*)/gs)].map(([, col, op, arg]) => ({ col, op, arg: arg.startsWith('"') ? arg.slice(1, -1).replace(/\\(.)/gs, "$1") : arg }));
+      out = out.filter((r) => any.some(({ col, op, arg }) => matchesOp(r[col], op, arg)));
+      continue;
+    }
     if (RESERVED.has(key)) continue;
     const m = raw.match(/^(not\.)?([a-z]+)\.(.*)$/s);
     if (!m) continue;

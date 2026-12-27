@@ -37,6 +37,7 @@ export function useSessionsData({ storeId, isGlobal }: UseSessionsDataOpts) {
   const [kpiData, setKpiData]         = useState<SessionKpi[]>([]);
   const [totalCount, setTotalCount]   = useState(0);
   const [loading, setLoading]         = useState(true);
+  const [loadError, setLoadError]     = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [negadoCount, setNegadoCount] = useState(0);
 
@@ -89,11 +90,14 @@ export function useSessionsData({ storeId, isGlobal }: UseSessionsDataOpts) {
       if (!isGlobal) q = q.eq("store_id", storeId);
       return q;
     }, { key: (r) => r.id });
-    if (error) { console.error("[suaipe] KPI fetch failed:", error.message); return; } // keep the last good numbers
+    if (error) { console.error("[suaipe] KPI fetch failed:", error.message); setLoadError(true); return; } // keep the last good numbers
     setKpiData(rows);
   }, [storeId, isGlobal]);
 
+  // only the newest question may answer: a slow old search must not replace the result of the one typed after it
+  const asked = useRef(0);
   const fetchSessions = useCallback(async () => {
+    const mine = ++asked.current;
     setLoading(true);
     const from = (currentPage - 1) * PAGE_SIZE;
 
@@ -104,8 +108,11 @@ export function useSessionsData({ storeId, isGlobal }: UseSessionsDataOpts) {
       .range(from, from + PAGE_SIZE - 1);
 
     if (!isGlobal) query = query.eq("store_id", storeId);
-    const search = ilikeAny(["email", "discount_code", "nome", "cognome"], debouncedSearch);
-    if (search) query = query.or(search);
+    // every word must be somewhere in the lead: "Anna Verdi" is a first name in one column and a last name in another
+    for (const word of debouncedSearch.trim().split(/\s+/).slice(0, 6)) {
+      const match = ilikeAny(["email", "discount_code", "nome", "cognome"], word);
+      if (match) query = query.or(match);
+    }
     if (filterDateFrom) query = query.gte("created_at", startOfLocalDayISO(filterDateFrom));
     if (filterDateTo) query = query.lte("created_at", endOfLocalDayISO(filterDateTo));
     if (filterProductId) query = query.eq("matched_product_id", filterProductId);
@@ -123,10 +130,18 @@ export function useSessionsData({ storeId, isGlobal }: UseSessionsDataOpts) {
       }
     }
 
-    const { data, count } = await query;
+    const { data, count, error } = await query;
+    if (mine !== asked.current) return;
+    // the page no longer exists (sessions were deleted, or a filter shortened the list): PostgREST answers 416, or no rows
+    if (currentPage > 1 && (error ? error.code === "PGRST103" : !data?.length)) {
+      setCurrentPage(Math.max(1, Math.min(currentPage - 1, Math.ceil((count ?? 0) / PAGE_SIZE))));
+      return;
+    }
+    setLoading(false);
+    setLoadError(!!error);
+    if (error) { console.error("[suaipe] sessions fetch failed:", error.message); return; } // keep what is on screen, and say so
     setSessions((data ?? []) as Session[]);
     setTotalCount(count ?? 0);
-    setLoading(false);
   }, [storeId, isGlobal, currentPage, debouncedSearch, statusFilter, filterDateFrom, filterDateTo, filterProductId, filterMatchMin, filterMatchMax]);
 
   const fetchNegado = useCallback(async () => {
@@ -136,6 +151,7 @@ export function useSessionsData({ storeId, isGlobal }: UseSessionsDataOpts) {
       return q;
     };
     const [shownRes, claimedRes] = await Promise.all([count("result_shown"), count("claimed")]);
+    if (shownRes.error || claimedRes.error) { setLoadError(true); return; }
     const negado = (shownRes.count ?? 0) - (claimedRes.count ?? 0);
     setNegadoCount(Math.max(0, negado));
   }, [storeId, isGlobal]);
@@ -191,12 +207,14 @@ export function useSessionsData({ storeId, isGlobal }: UseSessionsDataOpts) {
       );
       toast.success("Code marked as used.");
     } else if (!error && (rowsUpdated as number) === 0) {
-      toast.error("0 rows updated — check the SQL function.");
+      toast.error("This code had already been used. Do not accept it again.");
+      fetchSessions();
+      fetchKpiData();
     } else if (error) {
       toast.error(`Error: ${error.message}`);
     }
     setRedeemingId(null);
-  }, [redeemingId]);
+  }, [redeemingId, fetchSessions, fetchKpiData]);
 
   const resendEmail = useCallback(async (s: Session) => {
     if (resendingId) return;
@@ -263,7 +281,8 @@ export function useSessionsData({ storeId, isGlobal }: UseSessionsDataOpts) {
       .select("id", { count: "exact", head: true })
       .lt("created_at", new Date(Date.now() - 7 * 24 * 3_600_000).toISOString());
     if (!isGlobal) query = query.eq("store_id", storeId);
-    const { count } = await query;
+    const { count, error } = await query;
+    if (error) { setShowPurgeModal(false); toast.error(`Could not count the old sessions: ${error.message}`); return; }
     setPurgePreviewCount(count ?? 0);
   }, [storeId, isGlobal]);
 
@@ -336,7 +355,7 @@ export function useSessionsData({ storeId, isGlobal }: UseSessionsDataOpts) {
 
   return {
     // data
-    sessions, kpiData, totalCount, loading, negadoCount,
+    sessions, kpiData, totalCount, loading, loadError, negadoCount,
     // pagination
     currentPage, setCurrentPage, totalPages, safePage, pageSize: PAGE_SIZE,
     // filters

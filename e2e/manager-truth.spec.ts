@@ -266,3 +266,126 @@ test.describe("/stats", () => {
     expect(b.calls("record_login_attempt", "POST")).toHaveLength(1);
   });
 });
+
+test.describe("who may work here", () => {
+  for (const [who, answer] of [["a consulente", [{ role: "consulente", store_id: null }]], ["an account without a role", []]] as const) {
+    test(`${who} gets no dashboard whose every save would touch nothing`, async ({ page }) => {
+      const b = backendWith();
+      await signInAs(page, b, "consulente");
+      b.rpc.set("get_my_store_role", () => answer as unknown as Row[]);
+      await boot(page, { backend: b, storeId: "milano", path: "/manager" });
+      await expect(page.getByRole("heading", { name: "No access" })).toBeVisible({ timeout: T(20_000) });
+      await expect(page.getByRole("button", { name: /Catalog/ })).toHaveCount(0);
+      expect(b.calls("product_settings")).toHaveLength(0);
+    });
+  }
+
+  test("no answer about the role is a connection problem, not a refusal — and not a manager's screen", async ({ page }) => {
+    const b = backendWith();
+    await signInAs(page, b, "consulente_responsabile", "milano");
+    b.fail("/rpc/get_my_store_role", { kind: "status", status: 503 }, { times: 1 });
+    await boot(page, { backend: b, storeId: "lisboa", path: "/manager" });
+    await expect(page.getByRole("heading", { name: "Connection problem" })).toBeVisible({ timeout: T(20_000) });
+    await page.getByRole("button", { name: "Try again" }).click();
+    await expect(page.getByRole("heading", { name: AURAE })).toBeVisible({ timeout: T(20_000) });
+    await expect(page.getByRole("button", { name: /Management/ })).toHaveCount(0);
+  });
+});
+
+test.describe("sessions and codes", () => {
+  const open = async (page: Page, b: MockBackend) => {
+    await openCatalog(page, b);
+    await page.getByRole("button", { name: "Sessions & Codes" }).click();
+  };
+  const find = (page: Page) => page.getByPlaceholder(/Search by email/);
+
+  test("finds a lead by full name, in any order", async ({ page }) => {
+    const b = backendWith({ quiz_sessions: sampleSessions(60) });
+    b.rows("quiz_sessions")[45].nome = "Anna"; b.rows("quiz_sessions")[45].cognome = "Verdi";
+    await open(page, b);
+    await find(page).fill("verdi  anna");
+    await expect(page.getByText("Anna Verdi")).toBeVisible();
+    await expect(page.getByText(/^1 sessions/)).toBeVisible();
+  });
+
+  test("a slow old search never replaces the newer one", async ({ page }) => {
+    const b = backendWith({ quiz_sessions: sampleSessions(60) });
+    await open(page, b);
+    await expect(page.getByText("lead0@example.com")).toBeVisible();
+    b.fail("/rest/v1/quiz_sessions", { kind: "delay", ms: 2_500 }, { times: 1 });
+    await find(page).fill("lead3");
+    await page.waitForTimeout(500);
+    await find(page).fill("lead41@");
+    await expect(page.getByText("lead41@example.com")).toBeVisible();
+    await page.waitForTimeout(2_600);
+    await expect(page.getByText("lead41@example.com")).toBeVisible();
+    await expect(page.getByText("lead31@example.com")).toHaveCount(0);
+  });
+
+  test("a code used elsewhere is refused in plain words; a failed read is not \"No sessions\"", async ({ page }) => {
+    const b = backendWith({ quiz_sessions: sampleSessions(30) });
+    b.rpc.set("mark_code_redeemed", () => 0 as unknown as Row[]);
+    await open(page, b);
+    await page.getByRole("button", { name: "Mark as used" }).first().click();
+    await expect(page.getByText("This code had already been used. Do not accept it again.")).toBeVisible();
+    b.fail("/rest/v1/quiz_sessions", { kind: "status", status: 500 });
+    await page.getByRole("button", { name: "Refresh" }).click();
+    await expect(page.getByText(/could not be read just now/)).toBeVisible();
+    await expect(page.getByText("No sessions", { exact: true })).toHaveCount(0);
+    await expect(page.getByText("lead0@example.com")).toBeVisible(); // what was on screen stays
+  });
+
+  test("deleting the old ones from the last page leads back to one that exists", async ({ page }) => {
+    const b = backendWith({ quiz_sessions: sampleSessions(130, { days: 40 }) });
+    b.rpc.set("purge_sessions_older_than", () => {
+      const keep = b.rows("quiz_sessions").filter((r) => Date.now() - Date.parse(String(r.created_at)) < 7 * 86_400_000);
+      const n = b.rows("quiz_sessions").length - keep.length;
+      b.tables.quiz_sessions = keep;
+      return n as unknown as Row[];
+    });
+    await open(page, b);
+    for (let i = 2; i <= 7; i++) { await page.getByRole("button", { name: "Next" }).click(); await expect(page.getByText(`${i} / 7`).first()).toBeVisible(); }
+    await page.getByRole("button", { name: /Delete > 7d old/ }).click();
+    await page.getByRole("button", { name: "Delete", exact: true }).click();
+    await expect(page.getByText(/sessions deleted/)).toBeVisible();
+    await expect(page.getByText(/^lead\d+@example.com$/).first()).toBeVisible();
+  });
+});
+
+test.describe("the e-mail", () => {
+  const MAIL = "/rest/v1/email_template";
+  const stored: Row = { language: "it", sender_name: "Shop A", subject_template: "Ciao {{nome}}", header_title: "Ecco, <strong>{{nome}}</strong>", header_subtitle: "Sub", footer_store_name: "Team A" };
+  const open = async (page: Page, b: MockBackend) => {
+    await openCatalog(page, b);
+    await page.getByRole("button", { name: /Management/ }).click();
+    await page.getByRole("button", { name: /Email/ }).click();
+    await expect(page.getByRole("heading", { name: "Email Template" })).toBeVisible();
+  };
+
+  test("an emptied subject goes back to the standard one; the preview fills the variables in the title too", async ({ page }) => {
+    const b = backendWith({ email_template: [{ ...stored }] });
+    await open(page, b);
+    await expect(page.locator("textarea").nth(0)).toHaveValue("Ciao {{nome}}");
+    await page.locator("textarea").nth(0).fill("  ");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByText(/Template .* saved/)).toBeVisible();
+    expect(b.rows("email_template")[0].subject_template).toMatch(/^\{\{nome\}\}, il tuo match/);
+    await page.getByRole("button", { name: "Preview" }).click();
+    await expect(page.getByText("Ecco, Marco")).toBeVisible();
+  });
+
+  test("a language without a row, or templates that could not be read, are never \"saved\"", async ({ page }) => {
+    const b = backendWith({ email_template: [{ ...stored }] });
+    await open(page, b);
+    await page.getByRole("button", { name: /English/ }).click();
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByText(/Nothing was saved/)).toBeVisible();
+    b.fail(MAIL, { kind: "status", status: 500 }, { times: 1 });
+    await page.getByRole("button", { name: /Roles/ }).click();
+    await page.getByRole("button", { name: /📧 Email/ }).click();
+    await expect(page.getByText(/could not be read/)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
+    await page.getByRole("button", { name: "Try again" }).click();
+    await expect(page.locator("textarea").nth(0)).toHaveValue("Ciao {{nome}}");
+  });
+});

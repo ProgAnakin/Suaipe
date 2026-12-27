@@ -18,7 +18,7 @@ interface SessionsTabProps {
 export const SessionsTab = ({ storeId, isGlobal }: SessionsTabProps) => {
   const data = useSessionsData({ storeId, isGlobal });
   const {
-    sessions, totalCount, loading, negadoCount,
+    sessions, totalCount, loading, loadError, negadoCount,
     currentPage, setCurrentPage, totalPages, safePage,
     search, setSearch, statusFilter, setStatusFilter,
     showAdvanced, setShowAdvanced,
@@ -239,10 +239,17 @@ export const SessionsTab = ({ storeId, isGlobal }: SessionsTabProps) => {
         </div>
       </div>
 
+      {loadError && !loading && (
+        <p role="alert" className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs text-amber-300">
+          The sessions could not be read just now, so what you see may be old or incomplete.{" "}
+          <button onClick={refreshAll} className="font-semibold underline">Try again</button>
+        </p>
+      )}
+
       {/* Session list */}
       {loading ? (
         <SessionSkeleton />
-      ) : paginated.length === 0 ? (
+      ) : loadError && paginated.length === 0 ? null : paginated.length === 0 ? (
         <div className="rounded-2xl border border-border bg-muted/20 py-12 text-center">
           <p className="text-2xl mb-2">📭</p>
           <p className="text-sm font-medium text-foreground">
@@ -480,7 +487,7 @@ export const SessionsTab = ({ storeId, isGlobal }: SessionsTabProps) => {
                 </button>
                 <button
                   onClick={executePurge}
-                  disabled={purging || purgePreviewCount === 0}
+                  disabled={purging || !purgePreviewCount}
                   className="flex-1 min-h-[44px] rounded-xl border border-destructive/40 bg-destructive/10 py-2.5 text-sm font-semibold text-destructive hover:bg-destructive/20 active:scale-95 transition-colors disabled:opacity-40 disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive"
                 >
                   {purging ? "Deleting…" : "Delete"}

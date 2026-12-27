@@ -5,7 +5,7 @@ import { useNavigate } from "react-router-dom";
 import { RotateCcw, Search, X } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
-import { getStoredStoreId, setStoredStoreId, getStoreById } from "@/data/stores";
+import { STORES, getStoredStoreId, setStoredStoreId, getStoreById } from "@/data/stores";
 import { useIdleLogout } from "@/hooks/useIdleLogout";
 import { StoreSelectorModal } from "./StoreSelectorModal";
 import { FaqModal, FaqData, EMPTY_FAQ } from "./FaqModal";
@@ -37,11 +37,17 @@ const faqOfProduct = (faq: Array<{ q: string; a: string }> = []): FaqData => {
   return { ...EMPTY_FAQ, q1: at(0).q, a1: at(0).a, q2: at(1).q, a2: at(1).a, q3: at(2).q, a3: at(2).a };
 };
 
+/** the two roles that work here (src/pages/Manager.tsx lets nobody else in) */
+export type StaffRole = { role: "manager"; store_id: string | null } | { role: "consulente_responsabile"; store_id: string };
+
 interface ManagerDashboardProps {
+  userRole: StaffRole;
   onLogout: () => void;
 }
 
-export const ManagerDashboard = ({ onLogout }: ManagerDashboardProps) => {
+export const ManagerDashboard = ({ userRole, onLogout }: ManagerDashboardProps) => {
+  /** a store responsible: one store, no photos (the storage takes them from managers only), nothing sent to other stores */
+  const storeLocked = userRole.role === "consulente_responsabile";
   const navigate = useNavigate();
   // ── UI state (drafts, modals, filters) ────────────────────────────
   const [editingFaqId, setEditingFaqId] = useState<string | null>(null);
@@ -52,7 +58,7 @@ export const ManagerDashboard = ({ onLogout }: ManagerDashboardProps) => {
   const [search, setSearch] = useState("");
   const [filterTag, setFilterTag] = useState<string | null>(null);
   const [storeId, setStoreIdState] = useState<string>(
-    () => getStoredStoreId() ?? "rio-de-janeiro"
+    () => (storeLocked ? userRole.store_id : getStoredStoreId()) ?? STORES[0].id
   );
   const [showStoreModal, setShowStoreModal] = useState(false);
   const [bulkSelection, setBulkSelection] = useState<Set<string>>(new Set());
@@ -61,7 +67,6 @@ export const ManagerDashboard = ({ onLogout }: ManagerDashboardProps) => {
   const [sending, setSending] = useState(false);
   const [showCsvModal, setShowCsvModal] = useState(false);
   const [csvPreview, setCsvPreview] = useState<CsvPriceUpdate[]>([]);
-  const [userRole, setUserRole] = useState<{ role: string; store_id: string | null } | null>(null);
   const [activeTab, setActiveTab] = useState<ActiveTab>("catalogo");
   const [gestioneTab, setGestioneTab] = useState<GestioneTab>("catalogo");
 
@@ -77,22 +82,6 @@ export const ManagerDashboard = ({ onLogout }: ManagerDashboardProps) => {
   const currentStore = getStoreById(storeId);
 
   useIdleLogout(onLogout);
-
-  // Fetch the logged-in user's store role; lock store selector for consulente.
-  useEffect(() => {
-    supabase.rpc("get_my_store_role").then(({ data }) => {
-      if (!data || data.length === 0) return;
-      const r = data[0] as { role: string; store_id: string | null };
-      setUserRole(r);
-      if (r.role === "consulente_responsabile" && r.store_id) {
-        setStoreIdState(r.store_id);
-        setStoredStoreId(r.store_id);
-      }
-    });
-  }, []);
-
-  /** a store responsible: one store, no photos (the storage takes them from managers only), nothing sent to other stores */
-  const storeLocked = userRole?.role === "consulente_responsabile";
 
   const catalogProducts = customProducts;
   const customProductIds = new Set(customProducts.map((p) => p.id));
@@ -291,7 +280,7 @@ export const ManagerDashboard = ({ onLogout }: ManagerDashboardProps) => {
 
         <PrimaryTabs
           active={activeTab}
-          showManagement={userRole?.role !== "consulente_responsabile"}
+          showManagement={!storeLocked}
           onChange={(tab) => {
             if (activeTab === "gestione" && tab === "catalogo") void catalog.refetch(); // the products may just have been edited there
             setActiveTab(tab);
@@ -322,7 +311,7 @@ export const ManagerDashboard = ({ onLogout }: ManagerDashboardProps) => {
           >
             <SessionsTab
               storeId={storeId}
-              isGlobal={userRole?.role !== "consulente_responsabile"}
+              isGlobal={!storeLocked}
             />
           </ErrorBoundary>
         )}

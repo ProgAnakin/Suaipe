@@ -1,7 +1,6 @@
 import { Mail, Clock, AlertCircle, XCircle } from "lucide-react";
 import { products } from "@/data/products";
 import { STORES } from "@/data/stores";
-import { getCodeTtlMs } from "../codeTtl";
 
 export interface Session {
   id: string;
@@ -70,6 +69,9 @@ export function getSessionStatus(s: Session): "sent" | "processing" | "no_email"
   return "failed";
 }
 
+/** What the customer's e-mail says, in every language. A per-device setting used to change only what this screen showed. */
+const CODE_TTL_MS = 24 * 3_600_000;
+
 /** The e-mail promises the code for 24 h "from receipt": one that was sent hours after the quiz counts from the sending. */
 export function codeValidFrom(s: Pick<Session, "email_sent" | "created_at" | "email_reserved_at">): number {
   const created = new Date(s.created_at).getTime();
@@ -77,7 +79,7 @@ export function codeValidFrom(s: Pick<Session, "email_sent" | "created_at" | "em
 }
 
 export function isCodeExpired(s: Pick<Session, "email_sent" | "created_at" | "email_reserved_at">): boolean {
-  return Date.now() - codeValidFrom(s) > getCodeTtlMs();
+  return Date.now() - codeValidFrom(s) > CODE_TTL_MS;
 }
 
 /** The database refuses to send an e-mail for a lead older than this (private.session_email_obstacle). */
@@ -99,7 +101,7 @@ export const RESEND_REFUSALS: Record<string, string> = {
 };
 
 export function hoursUntilExpiry(s: Session): number | null {
-  const msLeft = (codeValidFrom(s) + getCodeTtlMs()) - Date.now();
+  const msLeft = (codeValidFrom(s) + CODE_TTL_MS) - Date.now();
   if (msLeft <= 0) return null;
   return Math.ceil(msLeft / 3_600_000);
 }
