@@ -96,6 +96,10 @@ Turned on its side, the iPad gets layouts drawn for it, not the same ones squeez
   </tr>
 </table>
 
+And what the visitor takes home, in the language they chose:
+
+<p align="center"><img src="docs/screenshots/mail.jpg" width="62%" alt="The e-mail: the product, its discount and the code, how to use it"/></p>
+
 ### For the people who run the shop
 
 One light look for every staff page, drawn from the same logo and as quiet as the kiosk is lively: one bar, five places, the title is the filter.
@@ -206,7 +210,7 @@ flowchart LR
 - **Swipe quiz** — eight cards, gestures or buttons, haptic feedback where the device has it
 - **Five languages** — Italian (the reference), English, Portuguese, Spanish, French; `<html lang>` follows the choice
 - **Personal discount codes** — unique per visit
-- **E-mail in the customer's language** — product, video, discount code, FAQ; the wording is edited in the Manager, per language, and applies to the next e-mail without a redeploy
+- **E-mail in the customer's language** — product, video, discount code, FAQ; the wording and a word from the store are edited in the Manager, per language, beside the real e-mail, and apply to the next one without a redeploy
 - **Stays current** — the catalogue, prices, store settings and quiz cards are re-read when the iPad is idle on the attract screen (every five minutes), wakes up, reconnects or restarts; a half-answered refresh never replaces a good catalogue
 - **Safe claims** — a lead is stored once even if the network drops the answer (idempotent retry); nothing waits forever (12 s per attempt)
 - **Survives an outage** — when the shop's wifi or the backend is down, the kiosk keeps working on its last catalogue and keeps the leads on the iPad until they can be delivered (7 days at most)
@@ -296,7 +300,7 @@ npm run dev               # http://localhost:8080
 | **Types, lint, build** | `tsc`, ESLint, Vite production build, `npm audit` on production dependencies | every push (GitHub Actions) |
 | **Unit: 462 tests** | matching algorithm, validators, CSV / pagination / search-filter helpers, i18n completeness, hooks, the Edge-Function helpers | every push |
 | **Browser: 164 tests** | the **real kiosk** driven end to end against an in-memory backend that can misbehave: dropped and lost responses, hangs, offline, corrupt device storage, hostile input, 5 languages × the whole visit, up to 20 screen sizes × every screen, in both looks, seeded random-tap chaos, a 12-visit soak; and the staff areas with 2,500 leads | smoke on every push; the brute-force suite as its own (advisory) job |
-| **SQL: 235 checks** | all 66 migrations applied to an empty PostgreSQL, then every role attacks the schema (forged discounts, mass deletion, PIN guessing, cross-store reads…) — the whole suite three times: as shipped, with the second factor enforced, and on a database that had drifted — plus 65 checks of the aal1/aal2 gate | every push |
+| **SQL: 235 checks** | all 67 migrations applied to an empty PostgreSQL, then every role attacks the schema (forged discounts, mass deletion, PIN guessing, cross-store reads…) — the whole suite three times: as shipped, with the second factor enforced, and on a database that had drifted — plus 65 checks of the aal1/aal2 gate | every push |
 
 The browser suite runs on **WebKit** (the engine of a real iPad) in CI. Where WebKit cannot be installed, `E2E_BROWSER=chromium npm run test:e2e` runs the same specs on Chromium with iPad emulation.
 

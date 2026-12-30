@@ -167,7 +167,7 @@ Roles: `manager` / `consulente_responsabile` / `consulente`. RPCs are
     `src/lib/validators.ts`; `src/__tests__/discountCode.test.ts` fails when they drift. `src/__tests__/onSessionCreated.test.ts` runs the
     real source of that function against stand-ins (database, Brevo) — extend it with every change.
     There is no Deno in this repo's dev setup, so `verifyPin.test.ts` does the same for `verify-pin`. `relayToSheets.test.ts` covers
-    `relay-to-sheets`. None of the three is type-checked until deployed — keep changes small and re-read them.
+    `relay-to-sheets`. `email.ts` is type-checked with the app; the three `index.ts` are not until deployed — keep changes small and re-read them.
 17. **Uploads fail closed.** `src/lib/imageProcessing.ts` rejects (never falls back to the original) a file that is empty,
     over 5 MB, of another type than it claims (headers of PNG/GIF/JPEG/WebP are read), a pixel bomb (> 64 MP), slow to decode
     or not re-encodable; callers show the message. `prepareProductImage` keeps a cut-out transparent (trimmed PNG) and saves everything else as JPEG: the file
@@ -189,6 +189,8 @@ Roles: `manager` / `consulente_responsabile` / `consulente`. RPCs are
 23. **A code is valid 24 h, one constant** (`CODE_TTL_MS`): the e-mail says so in five languages.
 24. **The page reloads itself on the attract screen** when a new service worker took over (`src/hooks/useAppUpdate.ts`): a bad release reaches the shops in
     ~15 minutes. Never clear a kiosk's site data to update it — that deletes the leads waiting on it (`docs/runbook.md` §8).
+25. **The e-mail is `supabase/functions/on-session-created/email.ts`**, one file with two readers: the function that sends it and the preview in Manager → E-mail. Keep it free of
+    Deno, network and browser. `email_template.note` came with `20261230000001`: both readers work on a database without it (`select("*")`).
 
 ## Dev commands
 

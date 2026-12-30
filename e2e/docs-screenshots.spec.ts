@@ -6,6 +6,7 @@ import { MockBackend } from "./support/mock-backend";
 import { HERO_ANSWERS, demoGuides, demoLeads, demoTables, demoVisits } from "./support/demo-data";
 import { answerAll, attractCta, boot, claimButton, consentBox, fillWelcome, restartButton, startGame, tapToStart } from "./support/kiosk";
 import { openPlace, signInAs } from "./support/staff";
+import { buildEmail, fillTemplate } from "../supabase/functions/on-session-created/email";
 
 // Takes the screenshots used by README.md, docs/ and the PWA manifest from the REAL app —
 // `npm run docs:screenshots`. The build has neutral stores ("Store A" / "Store B", see
@@ -115,6 +116,20 @@ test("manager: customers and their codes", async ({ page }) => {
   await shot(page, "manager", { alsoPublic: true }); // the manifest's "wide" install screenshot too
 });
 
+test("the e-mail the customer receives", async ({ page, baseURL }) => {
+  const tables = demoTables(), product = tables.custom_products.find((p) => p.id === "brevia-gopress")!;
+  const html = buildEmail({
+    lang: "en", nome: "Marco", cognome: "Rossi", email: "marco.rossi@example.com", pct: 98, code: "SUP-9B6E622A05", faq: [], siteUrl: baseURL!,
+    tpl: fillTemplate({ ...tables.email_template[0], note: "" }, "en", "Marco", 98),
+    productName: "Brevia GoPress", productPrice: String(product.price), productImage: String(product.image_url), productVideo: "",
+  });
+  await page.setViewportSize({ width: 760, height: 1000 });
+  await page.route("**/mail.html", (route) => route.fulfill({ contentType: "text/html", body: html }));
+  await page.goto("/mail.html");
+  await expect.poll(() => page.evaluate(() => [...document.images].every((i) => i.naturalWidth > 0))).toBe(true);
+  await shot(page, "mail", { jpeg: true });
+});
+
 // the staff pages lying down, as they are used at the counter
 const staffPage = async (page: Page, tables = demoTables(), path = "/manager") => {
   const backend = new MockBackend(tables);
@@ -135,6 +150,8 @@ test("manager: a store's products, one of them open", async ({ page }) => {
 test("manager: the e-mail beside what the customer receives", async ({ page }) => {
   await staffPage(page, demoTables(), "/manager?p=email");
   await expect(page.getByRole("heading", { name: "E-mail" }).first()).toBeVisible({ timeout: 20_000 });
+  await page.getByRole("button", { name: /^English/ }).click();
+  await expect(page.frameLocator("iframe").getByText("We found your match!")).toBeVisible();
   await settle(page, 1_800);
   await shot(page, "email");
 });

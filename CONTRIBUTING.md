@@ -159,7 +159,7 @@ Edit `src/data/products.ts` — each product needs an `id`, `name`, `price`, `im
 1. Add the new language code to the `Lang` union in `src/i18n/translations.ts`.
 2. Add the matching entry to the `LANGUAGES` array (code, flag, label, name).
 3. Add a complete translation object — TypeScript will tell you which keys are missing.
-4. Add the matching `EMAIL_I18N` entry in `supabase/functions/on-session-created/index.ts` so transactional emails are also translated.
+4. Add the matching `EMAIL_WORDS` and `TEMPLATE_DEFAULTS` entries in `supabase/functions/on-session-created/email.ts` so transactional emails are also translated.
 
 ## Reporting Security Issues
 

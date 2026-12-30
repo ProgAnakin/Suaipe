@@ -65,6 +65,14 @@ database before reading the warning in [`docs/deployment.md`](docs/deployment.md
 - The browser's own confirm boxes are gone: a question names the store, and only where there is no Undo.
 - Nothing changed in the database, and the kiosk does not change by a pixel (a test compares it).
 
+### Changed — the customer's e-mail
+- A light page with the logo, in the colours of the app: greeting, product, the discount and its code, three steps, footer. A third of the length; no emoji, no capitals, no
+  repeated instructions. It says the discount that is in the code. Works without pictures and stays light in dark mode where the program allows it.
+- **Manager → E-mail shows the real e-mail**, made by the same code that sends it (`supabase/functions/on-session-created/email.ts`), in the language chosen; before, it was a drawing with
+  English words in every language.
+- **A word from the store**: an optional text per language (opening hours, a thank-you). **To apply:** `20261230000001_email_note.sql`; until then the field is not shown.
+- Order: the site (it holds the logo), the migration, then `supabase functions deploy on-session-created`.
+
 ### Added — "Vitrine", the redesigned kiosk (switched off)
 - A new look for every customer screen, the notices and the staff overlay: a bright showroom built from the logo's glass, one real product on a podium,
   thick question cards that follow the finger, a glass object per topic. Same flow, same data, same guarantees. Rules, pictures and 3D sources:

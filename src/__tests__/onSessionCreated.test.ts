@@ -52,8 +52,8 @@ function client() {
   };
 }
 
-const source = readFileSync(resolve(__dirname, "../../supabase/functions/on-session-created/index.ts"), "utf8");
-const compiled = ts.transpileModule(source.replace(/^import .*$/gm, ""), { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText;
+const read = (file: string) => readFileSync(resolve(__dirname, "../../supabase/functions/on-session-created", file), "utf8");
+const compiled = ts.transpileModule((read("email.ts").replace(/^export /gm, "") + read("index.ts")).replace(/^import .*$/gm, ""), { compilerOptions: { target: ts.ScriptTarget.ES2020 } }).outputText;
 let handler: (req: Request) => Promise<Response>;
 new Function("serve", "createClient", "Deno", "fetch", "console", compiled)(
   (h: typeof handler) => { handler = h; },
@@ -232,12 +232,31 @@ describe("on-session-created: the manager's template", () => {
     expect(world.mails[0].htmlContent).toContain("Nous avons trouvé votre match");
   });
 
-  it("the defaults are the ones Manager → Email shows", () => {
-    const tab = readFileSync(resolve(__dirname, "../components/manager/EmailTemplateTab.tsx"), "utf8");
-    const fn = readFileSync(resolve(__dirname, "../../supabase/functions/on-session-created/index.ts"), "utf8");
-    const texts = [...tab.slice(tab.indexOf("DEFAULTS_BY_LANG"), tab.indexOf("const SAMPLE")).matchAll(/(?:subject_template|header_title|header_subtitle): "([^"]+)"/g)].map((m) => m[1]);
-    expect(texts).toHaveLength(15);
-    for (const text of texts) expect(fn).toContain(text);
+  it("a word from the store is in the e-mail when there is one, as text, and leaves no empty box when there is none", async () => {
+    world.tables.email_template = [row({ note: "Open until 20\n<b>Via Roma 1</b>" })];
+    await deliver({ language: "en" });
+    world.tables.email_template = [row()]; // a database that does not have the column yet
+    await deliver({ language: "en" });
+    expect(world.mails[0].htmlContent).toContain("Open until 20<br/>&lt;b&gt;Via Roma 1&lt;/b&gt;");
+    expect(world.mails[1].htmlContent).not.toContain("f-note");
+  });
+});
+
+describe("on-session-created: what the customer reads", () => {
+  it("says the discount that is in the code, and says nothing about one of 0 %", async () => {
+    await deliver();
+    world.reservation.data!.code = "SUP-STORED0100";
+    await deliver();
+    expect(world.mails[0].htmlContent).toContain('10% <span style="font-size:22px;font-weight:600;letter-spacing:0;">di sconto');
+    expect(world.mails[1].htmlContent).not.toMatch(/0% <span/);
+  });
+
+  it("carries the logo with its name, one product and one code, and fits what Gmail shows without cutting (102 kB)", async () => {
+    await deliver();
+    const { htmlContent } = world.mails[0];
+    expect(htmlContent).toMatch(/<img src="https:\/\/[^"]+\/email\/logo\.png"[^>]*alt="Suaipe"/);
+    expect(htmlContent.match(/SUP-STORED0110/g)).toHaveLength(2); // the inbox line and the ticket
+    expect(htmlContent.length).toBeLessThan(60_000);
   });
 });
 
@@ -259,7 +278,7 @@ describe("on-session-created: the customer's language, all of it", () => {
       expect(world.mails).toHaveLength(4);
       for (const { htmlContent } of world.mails) {
         expect(htmlContent.match(ITALIAN)?.[0]).toBeUndefined();
-        expect(htmlContent).toContain(`${hello} <span`);
+        expect(htmlContent).toContain(`>${hello} Mario,`);
         expect(htmlContent).toContain(sentTo);
         // the footer leads to the privacy notice in the customer's language; nothing claims what the app does not do (encryption, a barcode a till could read)
         expect(htmlContent).toMatch(/\/privacy\?lang=(it|en|pt|es|fr)"/);

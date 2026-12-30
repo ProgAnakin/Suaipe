@@ -22,6 +22,7 @@ export type Database = {
           header_title: string
           header_subtitle: string
           footer_store_name: string
+          note: string
           updated_at: string
         }
         Insert: {
@@ -31,6 +32,7 @@ export type Database = {
           header_title?: string
           header_subtitle?: string
           footer_store_name?: string
+          note?: string
           updated_at?: string
         }
         Update: {
@@ -40,6 +42,7 @@ export type Database = {
           header_title?: string
           header_subtitle?: string
           footer_store_name?: string
+          note?: string
           updated_at?: string
         }
         Relationships: []

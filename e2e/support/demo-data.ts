@@ -57,6 +57,11 @@ export function demoTables(lang: "en" | "pt" | "it" = "en"): Record<string, Row[
   if (lang === "pt") t.quiz_cards = t.quiz_cards.map((c, i) => ({ ...c, text_pt: PT_CARDS[i] }));
   if (lang !== "en") return t;
   t.quiz_cards = t.quiz_cards.map((c, i) => ({ ...c, text_en: EN_CARDS[i] }));
+  const mail = (language: string, texts: Row) => ({ language, sender_name: "Suaipe Store A", footer_store_name: "Suaipe Store A", note: "", ...texts });
+  t.email_template = [
+    mail("en", { subject_template: "{{nome}}, your match is {{pct}}%", header_title: "We found your match!", header_subtitle: "Eight answers, one product. Come and try it with us.", note: "Open every day, 10 to 20.\nAsk for a demo at the counter." }),
+    mail("it", { subject_template: "{{nome}}, il tuo match è {{pct}}%", header_title: "Abbiamo trovato il tuo match!", header_subtitle: "Otto risposte, un prodotto. Vieni a provarlo da noi." }),
+  ];
   return t;
 }
 

@@ -495,12 +495,39 @@ test.describe("the e-mail", () => {
     const b = backendWith({ email_template: [{ ...stored }] });
     await open(page, b);
     await expect(field(page, "subject_template")).toHaveValue("Ciao {{nome}}");
-    await expect(page.getByText("Ecco, Marco")).toBeVisible();
+    await expect(page.frameLocator("iframe").getByText("Ecco, Marco")).toBeVisible();
     await field(page, "subject_template").fill("  ");
     await save(page).click();
     await expect(page.getByText(/Saved: Italian/)).toBeVisible();
     expect(b.rows("email_template")[0].subject_template).toMatch(/^\{\{nome\}\}, il tuo match/);
     await expect(save(page)).toHaveCount(0);
+  });
+
+  test("the preview is the real e-mail, in the language chosen; the store's own word is written there and saved", async ({ page }) => {
+    const b = backendWith({ email_template: [{ ...stored, note: "" }, { ...stored, language: "fr", note: "" }] });
+    await open(page, b);
+    const mail = page.frameLocator("iframe");
+    await expect(mail.getByText("Come usare il codice")).toBeVisible();
+    await page.getByRole("button", { name: /^French/ }).click();
+    await expect(mail.getByRole("heading", { name: /^Bonjour Marco,/ })).toBeVisible();
+    await expect(mail.locator(".f-note")).toHaveCount(0);
+    await field(page, "note").fill("Ouvert jusqu'à 20 h\n<img src=x onerror=alert(1)>");
+    await expect(mail.locator(".f-note")).toContainText("<img src=x"); // text, not markup
+    await expect(mail.getByRole("img", { name: "Suaipe" })).toBeVisible();
+    await save(page).click();
+    await expect(page.getByText(/Saved: French/)).toBeVisible();
+    expect(b.rows("email_template").map((r) => r.note)).toEqual(["", "Ouvert jusqu'à 20 h\n<img src=x onerror=alert(1)>"]);
+  });
+
+  test("a database that has no place for the store's word yet: no such field, and the rest is saved", async ({ page }) => {
+    const b = backendWith({ email_template: [{ ...stored }] });
+    await open(page, b);
+    await field(page, "sender_name").fill("Shop B");
+    await expect(field(page, "note")).toHaveCount(0);
+    await save(page).click();
+    await expect(page.getByText(/Saved: Italian/)).toBeVisible();
+    expect(b.rows("email_template")[0]).toMatchObject({ sender_name: "Shop B" });
+    expect(b.rows("email_template")[0]).not.toHaveProperty("note");
   });
 
   test("a language without a row, or templates that could not be read, are never \"saved\"", async ({ page }) => {

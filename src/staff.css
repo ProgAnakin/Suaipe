@@ -428,15 +428,8 @@ section[aria-label^="Not"] .s-question:not(:has(>.s-check)){--inset:80px}
 .s-look>.s-cap{margin:12px 8px 0;text-align:center}
 .s-mail{border-radius:20px;overflow:clip;background:hsl(var(--card));overflow-wrap:anywhere}
 .s-inbox{padding:14px 20px 16px;font-size:15px;line-height:21px}
-.s-letter{background:#151d47;color:#f0f4ff;text-align:center;font-size:15px;line-height:21px}
-.s-letter>div{padding:20px 24px}.s-letter>div+div{border-top:1px solid #2a3a68}.s-letter>div:is(:first-child,:last-child){background:#101628}
-.s-letter p{color:#9db0d8}.s-letter h3{font-size:20px;line-height:26px;font-weight:600;margin:14px 0 8px}.s-letter h4{font-weight:600}.s-letter em{font-style:normal;color:#6ea3ff}
-.s-letter .s-stamp{display:inline-block;padding:5px 14px;border-radius:8px;background:linear-gradient(135deg,#3b82f6,#1e40af);font-size:13px;line-height:18px;letter-spacing:.14em}
-.s-letter .s-pct{font-size:44px;line-height:50px;font-weight:600;color:#5eead4}
-.s-letter .s-goods{display:grid;place-items:center;height:116px;margin-bottom:12px;border-radius:12px;background:#fff}.s-letter .s-goods .s-pic{width:100px;height:100px}.s-letter .s-tag{color:#6ea3ff;font-weight:600}
-.s-letter>.s-coupon{padding-block:24px}.s-coupon>div{display:flex;justify-content:space-between;gap:12px;padding:8px 14px;border-radius:12px 12px 0 0;background:#2563eb;text-align:left}.s-coupon b{font-weight:600}
-.s-coupon strong{display:block;padding:18px 0 4px;font-size:24px;line-height:30px;font-weight:600;background:#101628}.s-coupon p{padding-bottom:16px;border-radius:0 0 12px 12px;background:#101628}
-.s-mail .is-now{border-radius:4px;outline:2px solid hsl(var(--primary));outline-offset:1px}.s-letter .is-now{outline-color:#6ea3ff}
+.s-letter{display:block;width:100%;min-height:480px;border:0;border-top:1px solid hsl(var(--border));background:#edf2fb}
+.s-mail .is-now{border-radius:4px;outline:2px solid hsl(var(--primary));outline-offset:1px}
 @media (max-width:999px){.s-compose{grid-template-columns:minmax(0,1fr)}.s-email .s-view{display:inline-flex}.s-email.is-texts .s-look,.s-email.is-preview .s-texts{display:none}.s-look{max-width:480px;width:100%;margin:0 auto}}
 @media (max-width:599px){.s-texts{padding:20px}.s-email .s-tools>*{flex:1 1 100%}}
 
