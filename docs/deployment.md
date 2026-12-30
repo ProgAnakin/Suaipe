@@ -60,7 +60,7 @@ INSERT INTO public.store_roles (user_id, role)
 SELECT id, 'manager' FROM auth.users WHERE email = 'you@your-company.com';
 ```
 
-From then on, **/manager → Management → Roles** grants `manager`, `consulente_responsabile` (one store) and
+From then on, **/manager → More → Staff** grants `manager`, `consulente_responsabile` (one store) and
 `consulente` to everybody else.
 
 ## 4. Stores
@@ -73,7 +73,7 @@ VITE_STORES=[{"id":"store-a","name":"My Brand Store A","shortName":"Store A"},{"
 ```
 
 Without it the built-in list applies. Remember to replace the demo products that the migrations seed
-(**/manager → Management → Global catalogue**) and the quiz cards (**Quiz Cards**).
+(**/manager → Products → All stores**, in the menu of the title) and the quiz questions (**More → Quiz questions**).
 
 ## 5. Edge Functions
 
@@ -104,7 +104,7 @@ supabase secrets set \
 **Database webhook** (Database → Webhooks → *Create*): table `quiz_sessions`, event **Insert**, type
 *Supabase Edge Functions* → `on-session-created`, with the HTTP header `x-webhook-secret: <the same value>`.
 
-Then edit the e-mail wording (**/manager → Management → Email**): the sender name and the "consultant name"
+Then edit the e-mail wording (**/manager → More → E-mail**): the *Sender* and the *Signature*
 that appears in the footer both start as `Suaipe` — make them yours. The wording is read at send time, so
 the next e-mail already uses it.
 
@@ -135,7 +135,7 @@ in the CSP, or the kiosk will not reach it.
    keep the iPad powered (the app holds a wake lock), and Auto-Lock off. In Settings → Apps → Safari → **AutoFill**, turn
    *Use Contact Info* off: the form asks the browser not to suggest anybody's details, the setting makes sure of it.
 4. Do one full visit with your own address: the e-mail should arrive within a minute, the lead should show
-   in **/manager → Sessions & Codes** with its code, and **Mark as used** should work.
+   in **/manager → Customers** with its code, and **Mark as used** should work.
 
 ## 8. Require the authenticator code in the database too
 
@@ -172,5 +172,5 @@ The kiosk is unaffected either way (claims, funnel events and catalogue reads ne
   (it used to succeed and publish a blank page).
 - `docs/runbook.md` has the triage for the usual incidents; `supabase/tests/run.sh` is the regression net for
   any change to a policy or an RPC.
-- Retention: **/manager → Sessions & Codes → Delete > 7d old** removes old leads (a store responsible can only
+- Retention: **/manager → Customers → ⋯ → Delete old sign-ups** removes old leads (a store responsible can only
   delete their own store's). Decide your retention period with your data-protection officer.

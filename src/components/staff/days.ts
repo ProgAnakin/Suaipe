@@ -3,7 +3,7 @@
 const sameDay = (a: Date, b: Date) => a.toDateString() === b.toDateString();
 
 /** Today / Yesterday / Tomorrow / 28 December. */
-export function dayLabel(at: string | number): string {
+function dayLabel(at: string | number): string {
   const d = new Date(at), now = new Date();
   for (const [shift, word] of [[0, "Today"], [-1, "Yesterday"], [1, "Tomorrow"]] as const) {
     const day = new Date(now);

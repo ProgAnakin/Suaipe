@@ -5,7 +5,7 @@ import type { AuditLogEntry } from "./managerDashboardUtils";
 
 /**
  * Loads the manager_audit_log into memory whenever the caller flips
- * `enabled` to true (typically when the History tab is opened). Returns
+ * `enabled` to true (typically when History is opened). Returns
  * the rows + loading/error flags and a manual refetch.
  */
 export const useAuditLog = (enabled: boolean) => {

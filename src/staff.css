@@ -381,7 +381,7 @@ span.s-stand svg{width:72px;height:72px;stroke-width:1.2}
 
 /* ── 22. customers: the list and the ticket beside it ── */
 .s-split{display:grid;gap:40px;align-items:start}
-@media (min-width:1000px){.s-split{grid-template-columns:420px minmax(0,560px);justify-content:space-between}.s-beside{position:sticky;top:76px;max-height:calc(100dvh - 88px);overflow-y:auto;margin:0 -12px;padding:0 12px 24px;scrollbar-width:none}}
+@media (min-width:1000px){.s-split{grid-template-columns:minmax(400px,9fr) minmax(0,11fr);gap:32px}.s-beside{position:sticky;top:76px;max-height:calc(100dvh - 88px);overflow-y:auto;margin:0 -12px;padding:0 12px 24px;scrollbar-width:none}}
 .s-split .s-tools{margin-bottom:16px;gap:8px}.s-split .s-tools>.s-search{flex:1}.s-split .s-tools .s-icon{margin-right:-12px}
 @media (max-width:599px){.s-split .s-tools{flex-wrap:nowrap}.s-split .s-tools>.s-search{flex:1 1 0}}
 .s-note{display:flex;align-items:center;gap:12px;margin:-6px 0 10px;font-size:15px;line-height:20px}.s-note>:first-child{flex:1}.s-note .s-state{white-space:normal}.s-note .s-btn{margin-right:-10px;font-size:15px;min-height:44px}

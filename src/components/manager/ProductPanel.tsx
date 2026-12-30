@@ -5,7 +5,7 @@ import { splitProductName } from "@/lib/productText";
 import { youtubeId } from "@/lib/validators";
 import { DISCOUNT_OPTIONS, formatUpdatedAt, type DiscountOption } from "./managerDashboardUtils";
 
-export interface ProductPanelProps {
+interface ProductPanelProps {
   product: Product;
   storeName: string;
   on: boolean;

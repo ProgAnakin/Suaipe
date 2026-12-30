@@ -332,7 +332,7 @@ export const useProductCatalog = (storeId: string) => {
     return true;
   }, [storeId]);
 
-  /** Refresh, and coming back from Management: the products themselves may have changed, not only this store's settings */
+  /** Refresh, and coming back from "All stores": the products themselves may have changed, not only this store's settings */
   const refetch = useCallback(async () => {
     const ok = await Promise.all([fetchSettings(), fetchCustomProducts()]);
     return ok.every(Boolean);

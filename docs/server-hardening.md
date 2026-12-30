@@ -76,8 +76,8 @@ must break nothing), `mfa.sql` checks `aal1` against `aal2` table by table, and 
 adds a staff-only `SECURITY DEFINER` function that does not call `private.require_mfa()`.
 
 **Not proven here:** the behaviour against a real Supabase Auth session. Turn it on in a Supabase *branch* (or at a quiet
-hour) and walk through: sign in on `/stats` → enter the code → `/manager` → Sessions & Codes (check that live updates
-still arrive — the realtime channel must carry the `aal2` token) → mark a code as used → Management → Roles.
+hour) and walk through: sign in on `/stats` → enter the code → `/manager` → Customers (check that live updates
+still arrive — the realtime channel must carry the `aal2` token) → mark a code as used → More → Staff.
 
 ### B. The cooldown bypass
 

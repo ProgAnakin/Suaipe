@@ -37,7 +37,7 @@ arrived (including spam folder).
 
 **Triage order:**
 
-0. **Try the button first.** `/manager` → Sessions & Codes → filter *Failed* or *No email* → **Resend e-mail** (sessions up to 24 hours old).
+0. **Try the button first.** `/manager` → Customers → *Filter* → *Not sent, no code* or *Not sent, code ready* → open the customer → **Send the e-mail again** (sign-ups up to 24 hours old). When there are any, the page says so above the list, with **Show**.
    It repeats the webhook's call with the same code, waits for the answer and names the reason if it cannot send. An e-mail known
    to be sent is never repeated; only if the provider took it and its answer was lost can a resend, five minutes later, bring a second
    copy — with the same code.
@@ -164,9 +164,9 @@ lockout message.
 
 ---
 
-## 4. /manager dashboard shows empty data or "forbidden"
+## 4. /manager shows empty data or "forbidden"
 
-**Symptom:** signed-in user reaches /manager but tabs are empty or show 403.
+**Symptom:** signed-in user reaches /manager but the pages are empty or show 403.
 
 **Triage:**
 
@@ -177,8 +177,8 @@ lockout message.
      join auth.users u on u.id = sr.user_id
     where u.email = '<their-email>';
    ```
-   If no row, they have no permissions. Insert one via **/manager → Management →
-   Roles** (signed in as another manager) or via SQL in the SQL Editor. The very
+   If no row, they have no permissions. Insert one via **/manager → More →
+   Staff** (signed in as another manager) or via SQL in the SQL Editor. The very
    first manager has to be created in SQL — see `docs/deployment.md`, step 3.
 
 2. **A store responsible sees nothing in History?** Expected — they only see audit
@@ -186,7 +186,7 @@ lockout message.
    before the `store_id` column was added (migration `20260429000004`), their
    `store_id` is NULL and consulenti can't see them. Managers still see all.
 
-3. **"forbidden: caller is not a manager":** The Roles tab uses
+3. **"forbidden: caller is not a manager":** The Staff page uses
    `*_store_roles_admin` RPCs that explicitly require the `manager` role.
    Consulenti can't manage other users by design.
 
@@ -201,7 +201,7 @@ intentionally rendered as raw HTML. If a manager pasted text containing
 `<` that wasn't a real tag, the email client renders the rest of the body
 incorrectly.
 
-**Fix:** /manager → Management → Email → pick the affected language → either
+**Fix:** /manager → More → E-mail → pick the affected language → either
 remove the stray `<`/`>` characters or wrap them in HTML entities (`&lt;`,
 `&gt;`). Save. The next email uses the new template (no deploy needed).
 
@@ -213,7 +213,7 @@ remove the stray `<`/`>` characters or wrap them in HTML entities (`&lt;`,
 
 **Fix:**
 
-- Old leads: **/manager → Sessions & Codes → Delete > 7d old** (a manager deletes every store's,
+- Old leads: **/manager → Customers → ⋯ → Delete old sign-ups** (a manager deletes every store's,
   a store responsible only their own store's). The button calls `purge_sessions_older_than`,
   which checks the signed-in user's role — so it cannot be called from the SQL Editor, which
   runs as the database owner with no user. From the SQL Editor delete directly:

@@ -59,12 +59,12 @@ language, and optionally copies the lead to a Google Sheet.
    - `already_sent`, or `in_progress` (another delivery of the event is sending it; a reservation older than 5 minutes is considered
      abandoned);
    - `rate_limited`: the address already got one in the last hour, case-insensitive. The code is still saved on the lead (staff see
-     it in /manager → Sessions & Codes). The kiosk checks the same rule before the quiz starts (`check_email_cooldown`), so a
+     it in /manager → Customers). The kiosk checks the same rule before the quiz starts (`check_email_cooldown`), so a
      customer is told up front. Addresses in `WHITELIST_EMAILS` bypass this limit only;
    - `expired`: the lead is older than the 24 hours the e-mail promises; `unknown_session`: it was deleted meanwhile.
 7. If the reservation itself fails (for instance the migration is missing) it answers `500` and **sends nothing**.
 8. Reads the editable `email_template` row for the customer's language **at send time** (a manager's edit
-   in /manager → Management → Email is live for the next e-mail — no redeploy) and the store/product FAQ.
+   in /manager → More → E-mail is live for the next e-mail — no redeploy) and the store/product FAQ.
 9. Sends through Brevo. `email_sent = true` is written only after Brevo accepts the message. A Brevo
    error releases the reservation, returns `{ ok: false }` (`500`) and logs the provider's reply server-side only.
 10. Copies the lead to the Sheet (fire-and-forget; never delays or fails the e-mail). Values that begin
@@ -97,7 +97,7 @@ language, and optionally copies the lead to a Google Sheet.
 | `{ "ok": true }` | rejected silently (bad secret/origin/store) |
 | `{ "ok": true, "skipped": "already_sent" }` | the database said no: also `in_progress`, `rate_limited`, `expired`, `unknown_session` |
 | `{ "ok": true, "skipped": "unknown product" }` | product not in the catalogue |
-| `{ "ok": false }` / `{ "ok": false, "error": "reservation failed" }` (`500`) | Brevo refused / the database could not be asked. Nobody retries by itself: **Resend e-mail** in `/manager` does (`resend_session_email`, migration `20261225000001`) |
+| `{ "ok": false }` / `{ "ok": false, "error": "reservation failed" }` (`500`) | Brevo refused / the database could not be asked. Nobody retries by itself: **Send the e-mail again** in `/manager` → Customers does (`resend_session_email`, migration `20261225000001`) |
 
 The database enforces the rest (`20261011000001_security_hardening.sql`): `quiz_sessions` only lets a
 browser insert client-owned columns (no code, no discount, no `email_sent`, no `created_at` of its own), accepts at most 5 rows per

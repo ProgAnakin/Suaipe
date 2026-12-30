@@ -63,12 +63,13 @@ shared, so a change of behaviour goes into the hooks and a change of appearance 
 ## Admin areas (lazy-loaded, never in the kiosk bundle)
 
 - **`/manager`** — no login of its own: it sends anyone who is not signed in **and** at
-  TOTP level `aal2` to `/stats`. Tabs: Catalog, Sessions & Codes,
-  History (audit), Management(→ Global catalog, Quiz Cards, Email, Roles, Guide).
-  Role-gated: `manager` sees all + Management; `consulente_responsabile` is
-  locked to its own store, no Management.
+  TOTP level `aal2` to `/stats`. One bar for every staff page (`src/components/staff/StaffShell.tsx`): **Products · Customers · Stats · Guides · More**
+  (Quiz questions, E-mail, Staff, History); the place is in the address (`/manager?p=customers`). The title of Products picks a store or **All stores** (the catalogue itself).
+  Role-gated: `manager` sees everything; `consulente_responsabile` is locked to its own store and has History in place of More.
 - **`/stats`** — login + TOTP MFA (an account with no factor is walked through enrolment).
-  Funnel, product leaderboard, match histogram, hourly distribution, GDPR CSV export.
+  Sign-ups per day, stores, products, where people stop, hours, match, GDPR CSV export. **Opens on the last 7 days** (`?period=all` = everything).
+- **How they look**: one light look for all of them, `src/staff.css` + `src/components/staff/`, in force only while an element with class `.staff` is in the document —
+  the kiosk does not change by a pixel (`e2e/staff-frame.spec.ts` compares it). Rules, tokens and parts: `docs/design/staff/README.md`. No `window.confirm`: `useAsk`.
 - **`/consulente`** — login + TOTP + role. Read-only product training guides (IT/EN).
 - MFA is enforced in the **UI**, and in the **database** behind a switch that ships OFF
   (`app_config.require_mfa`, migration `20261011000003`; `docs/server-hardening.md` §A, `docs/deployment.md` step 8).
@@ -124,9 +125,9 @@ Roles: `manager` / `consulente_responsabile` / `consulente`. RPCs are
    OR-ed: one leftover `USING (true)` voids the rest.
 4. **Production = `main`.** Dev branches: `claude/*`, `feat/*`, `fix/*` (CI runs on these).
 5. **Email content is DB-driven** (`email_template`, one row per language). Editing
-   it in Manager → Email changes the **next** email immediately — no redeploy. Code
+   it in Manager → More → E-mail changes the **next** email immediately — no redeploy. Code
    holds only fallback defaults (`EmailTemplateTab.tsx` + `on-session-created`).
-   In the UI: "Sender name" = `sender_name`; "Consultant name" = `footer_store_name`.
+   In the UI: "Sender" = `sender_name`; "Signature" = `footer_store_name`.
 6. **PII is protected by access control, NOT app-layer encryption.** AES/email-hash
    scaffolding was removed in migration `20260530000001` (see ADR 003). `email/nome/
    cognome` are plaintext, readable only by role-scoped authenticated staff.
@@ -194,9 +195,9 @@ Roles: `manager` / `consulente_responsabile` / `consulente`. RPCs are
 ```bash
 npm run dev         # Vite dev server (http://localhost:8080)
 npm run typecheck   # tsc --noEmit (tsconfig.app.json)
-npm run lint        # eslint (3 known react-refresh warnings, 0 errors)
+npm run lint        # eslint (2 known react-refresh warnings, 0 errors)
 npm test            # vitest (457 unit tests)
-npm run test:e2e    # Playwright — all projects (148 browser tests, in-memory backend; E2E_LOOK=2 = on the new look)
+npm run test:e2e    # Playwright — all projects (164 browser tests, in-memory backend; E2E_LOOK=2 = on the new look)
 npm run test:e2e:smoke       # only the ipad-landscape smoke project (what CI requires)
 npm run test:e2e:resilience  # kiosk resilience / layout / chaos + staff areas
 # e2e/ipad/ = the kiosk in Safari on Apple's iPad Simulator (GitHub Mac, .github/workflows/ipad-simulator.yml, advisory; screenshots in the log and artifacts).
@@ -227,7 +228,7 @@ When piping a gate into `tail`/`head`, use `set -o pipefail` — otherwise a fai
 
 ```
 src/pages/            Index (kiosk), Manager, Stats, Consulente, ResetPassword, Privacy
-src/components/        Attract/Welcome/Quiz/SwipeCard/MatchResult/Success + manager/ stats/ consulente/
+src/components/        Attract/Welcome/Quiz/SwipeCard/MatchResult/Success + staff/ (frame + parts) manager/ stats/ consulente/
 src/data/             products.ts (algorithm + fallback), questions.ts, quiz-cards.ts, stores.ts
 src/hooks/            kiosk hooks (useWelcomeForm, useQuiz, useSwipeAnswer, useResultActions = the logic of the screens; wake lock, inactivity, kiosk mode, bg music, sound, …)
 src/i18n/             translations.ts (5 langs) + LanguageContext
@@ -237,9 +238,10 @@ supabase/functions/   on-session-created, verify-pin, relay-to-sheets, _shared/ 
 supabase/migrations/  versioned SQL (RLS, RPCs, schema) — apply manually; must apply to an EMPTY database
 supabase/tests/       run.sh + security.sql + supabase-shim.sql — the database attack suite
 e2e/                  Playwright: support/ (mock backend, kiosk + staff drivers), kiosk-resilience, kiosk-layout,
-                      kiosk-chaos (seeded random actions + soak), kiosk-vitrine + kiosk-legible (the new look; no word under a card or a product), admin-areas, docs-screenshots;
+                      kiosk-chaos (seeded random actions + soak), kiosk-vitrine + kiosk-legible (the new look; no word under a card or a product),
+                      admin-areas + manager-truth + staff-frame (the staff pages), docs-screenshots;
                       ipad/ (its own config): real iPadOS Safari — it paints some CSS unlike WebKit on Linux, see docs/design/vitrine
-docs/                 deployment.md (go-live) · runbook.md · edge-functions.md · server-hardening.md · qa/ · adr/
+docs/                 design/ (vitrine = the kiosk, staff = the staff pages) · deployment.md (go-live) · runbook.md · edge-functions.md · server-hardening.md · qa/ · adr/
 video/                LinkedIn product film (Remotion) — ISOLATED project: own package.json/node_modules, never imported
                       by src/, excluded from the app's eslint. Real-app capture + synthesised soundtrack + AI-generated in-store
                       hand stills (hands only, tools/people); see video/README.md, ADR 007

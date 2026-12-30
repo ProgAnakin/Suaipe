@@ -6,7 +6,7 @@ export type FunnelEvent = "quiz_started" | "result_shown" | "claimed";
 const RETRY_AFTER_MS = [1_000, 4_000];
 
 /**
- * One step of a visit, for the funnel in /stats and "Not claimed" in /manager. Never blocks the customer and never
+ * One step of a visit, for the funnel in /stats and the totals of /manager. Never blocks the customer and never
  * throws. A hiccup is retried: a `claimed` that got lost made a customer who took the offer count as one who walked away.
  * Safe to repeat: the database keeps one row per (visit, step) and answers 23505 to a second one.
  */

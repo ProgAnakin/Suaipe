@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Check, Pic, Right, Switch } from "@/components/staff/parts";
 import { splitProductName } from "@/lib/productText";
 
-export interface ProductRowProps {
+interface ProductRowProps {
   id: string;
   name: string;
   image: string | null;
