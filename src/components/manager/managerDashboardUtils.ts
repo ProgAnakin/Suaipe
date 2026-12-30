@@ -3,7 +3,6 @@
 // state and rendering. Nothing here touches React or component state.
 
 import { STORES } from "@/data/stores";
-import type { FaqData } from "./FaqModal";
 
 // ── Per-product override maps (product_id → value) ───────────────────────────
 /** product_id → active boolean, loaded from Supabase */
@@ -20,6 +19,19 @@ export type DiscountMap = Record<string, number>;
 export type FaqMap = Record<string, FaqData>;
 /** product_id → updated_at ISO string */
 export type UpdatedAtMap = Record<string, string>;
+
+/** The three questions and answers a store may put in its e-mail instead of the catalogue's. */
+export interface FaqData {
+  q1: string; a1: string;
+  q2: string; a2: string;
+  q3: string; a3: string;
+}
+
+/** The questions the e-mail uses today when the store has none of its own: writing one replaces them all, so they are shown to be edited. */
+export const faqOfProduct = (faq: Array<{ q: string; a: string }> = []): FaqData => {
+  const at = (i: number) => faq[i] ?? { q: "", a: "" };
+  return { q1: at(0).q, a1: at(0).a, q2: at(1).q, a2: at(1).a, q3: at(2).q, a3: at(2).a };
+};
 
 /** The discount percentages a manager can assign per product per store. */
 export const DISCOUNT_OPTIONS = [5, 8, 10] as const;

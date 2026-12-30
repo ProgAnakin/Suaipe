@@ -1,7 +1,10 @@
+import { splitProductName } from "@/lib/productText";
 import { downloadTextFile, toCsv } from "@/lib/csv";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Ban, Pencil, Check, Download, RotateCcw, Search, User, X } from "lucide-react";
+import { Ellipsis } from "lucide-react";
 import type { Product } from "@/data/products";
+import { Menu, MenuItem } from "@/components/staff/Layer";
+import { Bones, None, Search, Seg, Warn } from "@/components/staff/parts";
 import { auditStoreName, type AuditLogEntry } from "./managerDashboardUtils";
 
 interface AuditLogTabProps {
@@ -17,7 +20,7 @@ const SHOWN_AT_ONCE = 200;
 
 type ActionFilter = "all" | "activated" | "deactivated";
 
-/** Today / Yesterday / dd/mm/yyyy — the bucket an entry is grouped under. */
+/** Today / Yesterday / 28 December — the bucket an entry is grouped under. */
 function dayLabel(iso: string): string {
   const d = new Date(iso);
   const today = new Date();
@@ -27,19 +30,19 @@ function dayLabel(iso: string): string {
     a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
   if (sameDay(d, today)) return "Today";
   if (sameDay(d, yest)) return "Yesterday";
-  return d.toLocaleDateString("it-IT", { day: "2-digit", month: "2-digit", year: "numeric" });
+  return d.toLocaleDateString("en-GB", { day: "numeric", month: "long", ...(d.getFullYear() !== today.getFullYear() && { year: "numeric" }) });
 }
 
 function timeOnly(iso: string): string {
-  return new Date(iso).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
+  return new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
 }
 
 /** a deleted card is logged with new_active = false too, but nobody paused it */
 const isPause = (e: AuditLogEntry) => e.new_active === false && e.action !== "quiz_card_delete";
-/** only a toggle switches something on or off; the other quiz-card entries say what they were */
+/** only a toggle switches something on or off; the other entries of the quiz say what they were */
 const actionLabel = (e: AuditLogEntry) =>
-  ({ quiz_card_edit: "Card edited", quiz_card_reorder: "Cards reordered", quiz_card_delete: "Card deleted" } as Record<string, string>)[e.action ?? ""]
-    ?? (e.new_active === true ? "Activated" : e.new_active === false ? "Paused" : "Changed");
+  ({ quiz_card_edit: "Question edited", quiz_card_reorder: "Questions reordered", quiz_card_delete: "Question deleted" } as Record<string, string>)[e.action ?? ""]
+    ?? (e.new_active === true ? "Turned on" : e.new_active === false ? "Paused" : "Changed");
 
 export const AuditLogTab = ({
   loading,
@@ -62,7 +65,7 @@ export const AuditLogTab = ({
       if (!id) return "—";
       if (id.startsWith("quiz_card:")) {
         const rest = id.slice("quiz_card:".length);
-        return rest === "batch" ? "Quiz cards (batch)" : `Quiz card ${rest}`;
+        return rest === "batch" ? "Several quiz questions" : `Quiz question ${rest}`;
       }
       return nameById.get(id) ?? id;
     },
@@ -120,163 +123,55 @@ export const AuditLogTab = ({
     downloadTextFile(`suaipe-catalog-history-${new Date().toISOString().slice(0, 10)}.csv`, toCsv([headers, ...rows]));
   };
 
-  const chips: { key: ActionFilter; label: string; count: number }[] = [
-    { key: "all", label: "All", count: summary.total },
-    { key: "activated", label: "Activated", count: summary.activated },
-    { key: "deactivated", label: "Deactivated", count: summary.deactivated },
-  ];
-
   const hasEntries = !loading && !error && entries.length > 0;
 
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
+    <>
+      <div className="s-top">
         <div>
-          <h2 className="text-sm font-semibold text-foreground">Catalog change history</h2>
-          <p className="text-xs text-muted-foreground">Who activated or paused which product, and when.</p>
-        </div>
-        <div className="flex gap-2">
-          {hasEntries && (
-            <button
-              onClick={exportCsv}
-              className="flex items-center gap-1 rounded-xl border border-border bg-card px-3 py-1.5 text-xs text-muted-foreground active:scale-95"
-            >
-              <Download className="h-3 w-3" /> Export CSV
-            </button>
-          )}
-          <button
-            onClick={onRefresh}
-            className="flex items-center gap-1 rounded-xl border border-border bg-card px-3 py-1.5 text-xs text-muted-foreground active:scale-95"
-          >
-            <RotateCcw className="h-3 w-3" /> Refresh
-          </button>
+          <h1 className="s-title">History</h1>
+          <p className="s-sub">{hasEntries
+            ? `${summary.total} changes by ${summary.editors} ${summary.editors === 1 ? "person" : "people"}: ${summary.activated} times on, ${summary.deactivated} paused.`
+            : "Who turned a product or a question on or off, and when."}</p>
         </div>
       </div>
 
-      {/* Summary cards */}
+      {error && <Warn title="The history could not be loaded" action={<button type="button" className="s-btn is-quiet" onClick={onRefresh}>Try again</button>}>Check the connection.</Warn>}
+
       {hasEntries && (
-        <div className="grid grid-cols-4 gap-2">
-          <div className="rounded-xl border border-border bg-card px-3 py-2.5 text-center">
-            <p className="text-lg font-bold text-foreground">{summary.total}</p>
-            <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Changes</p>
-          </div>
-          <div className="rounded-xl border border-green-500/20 bg-green-500/5 px-3 py-2.5 text-center">
-            <p className="text-lg font-bold text-green-400">{summary.activated}</p>
-            <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Activated</p>
-          </div>
-          <div className="rounded-xl border border-destructive/20 bg-destructive/5 px-3 py-2.5 text-center">
-            <p className="text-lg font-bold text-destructive">{summary.deactivated}</p>
-            <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Paused</p>
-          </div>
-          <div className="rounded-xl border border-border bg-card px-3 py-2.5 text-center">
-            <p className="text-lg font-bold text-foreground">{summary.editors}</p>
-            <p className="text-[10px] uppercase tracking-wide text-muted-foreground">Editors</p>
-          </div>
+        <div className="s-tools">
+          <Search value={search} onChange={setSearch} placeholder="Product, person or store" />
+          <Seg label="Show" value={filter} onChange={setFilter} options={[{ value: "all", word: "All" }, { value: "activated", word: "Turned on" }, { value: "deactivated", word: "Paused" }]} />
+          <span className="s-sp" />
+          <Menu label="More about the history" className="s-icon" align="end" word={<Ellipsis aria-hidden />}>
+            <MenuItem onSelect={onRefresh}>Refresh</MenuItem>
+            <MenuItem hint={`${filtered.length} changes, as shown here`} onSelect={exportCsv}>Export (CSV)</MenuItem>
+          </Menu>
         </div>
       )}
 
-      {/* Search + action filter */}
-      {hasEntries && (
-        <div className="space-y-2">
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <input
-              type="text"
-              placeholder="Search by product, editor or store…"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="w-full rounded-xl border border-border bg-card py-2.5 pl-9 pr-9 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
-            />
-            {search && (
-              <button
-                onClick={() => setSearch("")}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            )}
-          </div>
-          <div className="flex flex-wrap gap-1.5">
-            {chips.map((c) => (
-              <button
-                key={c.key}
-                onClick={() => setFilter(c.key)}
-                className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-                  filter === c.key ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
-                }`}
-              >
-                {c.label} ({c.count})
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Body */}
-      {loading ? (
-        <div className="py-16 text-center text-sm text-muted-foreground">Loading history…</div>
-      ) : error || entries.length === 0 ? (
-        <div className="rounded-2xl border border-border bg-muted/20 py-12 text-center">
-          <p className="mb-2 text-2xl">📋</p>
-          <p className="text-sm font-medium text-foreground">{error ? "The history could not be loaded" : "No history available"}</p>
-          <p className="mt-1 text-xs text-muted-foreground">{error ? "Press Refresh to try again." : "Future changes will appear here."}</p>
-        </div>
+      {loading ? <Bones label="Loading history" /> : error ? null : entries.length === 0 ? (
+        <div className="s-group"><None art title="Nothing has changed yet">The next changes appear here.</None></div>
       ) : filtered.length === 0 ? (
-        <div className="rounded-2xl border border-border bg-muted/20 py-12 text-center">
-          <p className="text-sm font-medium text-foreground">No changes match your filters</p>
-          <button
-            onClick={() => { setSearch(""); setFilter("all"); }}
-            className="mt-2 text-xs text-primary hover:underline"
-          >
-            Clear filters
-          </button>
-        </div>
+        <div className="s-group"><None title="No change matches" action={<button type="button" className="s-btn is-quiet" onClick={() => { setSearch(""); setFilter("all"); }}>Show all</button>} /></div>
       ) : (
-        <div className="space-y-4">
+        <>
           {groups.map(([label, items]) => (
-            <div key={label} className="space-y-2">
-              <p className="px-1 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground/70">
-                {label} · {items.length}
-              </p>
-              {items.map((entry) => {
-                const isActivated = entry.new_active === true;
-                return (
-                  <div
-                    key={entry.id}
-                    className="flex items-center gap-3 rounded-xl border border-border bg-card px-4 py-3"
-                  >
-                    <span
-                      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${
-                        isActivated ? "bg-green-500/10 text-green-400" : isPause(entry) ? "bg-destructive/10 text-destructive" : "bg-muted/40 text-muted-foreground"
-                      }`}
-                    >
-                      {isActivated ? <Check className="h-4 w-4" /> : isPause(entry) ? <Ban className="h-4 w-4" /> : <Pencil className="h-4 w-4" />}
-                    </span>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold text-foreground">{entityLabel(entry.product_id)}</p>
-                      <p className="text-xs text-muted-foreground">
-                        {actionLabel(entry)}
-                        {entry.store_id && <span className="ml-1.5">· {auditStoreName(entry.store_id)}</span>}
-                      </p>
-                      <p className="mt-0.5 flex items-center gap-1 text-[11px] text-muted-foreground/70">
-                        <User className="h-3 w-3 shrink-0" />
-                        <span className="truncate">{entry.user_email ?? "System"}</span>
-                      </p>
-                    </div>
-                    <p className="shrink-0 text-[10px] text-muted-foreground/60">{timeOnly(entry.created_at)}</p>
-                  </div>
-                );
-              })}
-            </div>
+            <section key={label} className="s-block">
+              <h2 className="s-head">{label} <span className="s-sub">{items.length}</span></h2>
+              <ul className="s-group s-log">
+                {items.map((e) => (
+                  <li key={e.id} className="s-row">
+                    <span className="s-main"><span className="s-strong">{splitProductName(entityLabel(e.product_id)).title}</span><span className="s-sub">{actionLabel(e)}{e.store_id && ` in ${auditStoreName(e.store_id)}`}</span><span className="s-sub s-only-phone">{e.user_email ?? "System"}</span></span>
+                    <span className="s-end-col"><span>{timeOnly(e.created_at)}</span><span className="s-sub s-only-wide">{e.user_email ?? "System"}</span></span>
+                  </li>
+                ))}
+              </ul>
+            </section>
           ))}
-          {filtered.length > shown && (
-            <button onClick={() => setShown((n) => n + SHOWN_AT_ONCE)}
-              className="min-h-[44px] w-full rounded-xl border border-border bg-card text-xs font-semibold text-foreground/70 active:scale-[0.99]">
-              Show older changes ({filtered.length - shown} more)
-            </button>
-          )}
-        </div>
+          {filtered.length > shown && <button type="button" className="s-btn mt-6" onClick={() => setShown((n) => n + SHOWN_AT_ONCE)}>Show older changes ({filtered.length - shown} more)</button>}
+        </>
       )}
-    </div>
+    </>
   );
 };

@@ -90,3 +90,19 @@ export const Pic = ({ src, className = "" }: { src: string | null | undefined; c
 
 /** The arrow on the left always means one step back. */
 export { ChevronLeft as Left, ChevronRight as Right } from "lucide-react";
+
+interface ChoicesProps<T extends string> { label: string; value: T | null; onChange: (value: T) => void; options: ReadonlyArray<{ value: T; word: ReactNode; hint?: ReactNode }>; hideLabel?: boolean }
+
+/** One of a few that need a sentence each. */
+export const Choices = <T extends string>({ label, value, onChange, options, hideLabel }: ChoicesProps<T>) => (
+  <div className="s-field" role="radiogroup" aria-label={label}>
+    {!hideLabel && <span className="s-label">{label}</span>}
+    <div className="s-choices">
+      {options.map((o) => (
+        <button key={o.value} type="button" role="radio" aria-checked={o.value === value} onClick={() => onChange(o.value)}>
+          <span className="s-main"><span>{o.word}</span>{o.hint && <span className="s-sub">{o.hint}</span>}</span><Tick aria-hidden />
+        </button>
+      ))}
+    </div>
+  </div>
+);

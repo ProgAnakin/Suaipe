@@ -6,9 +6,9 @@ interface KeybindingHandlers {
 }
 
 /**
- * Wires the two global keyboard shortcuts the catalog supports:
- * Ctrl/⌘+S to refresh, Esc to close whatever's open (bulk selection,
- * confirm banner, modals, inline editors). Events fired while the user
+ * Wires the two global keyboard shortcuts the product lists support:
+ * Ctrl/⌘+S to refresh, Esc to leave the panel or the selection.
+ * Events fired while the user
  * is typing in an input / textarea / select are ignored.
  */
 export const useManagerKeybindings = ({ onRefresh, onEscape }: KeybindingHandlers) => {
@@ -20,7 +20,7 @@ export const useManagerKeybindings = ({ onRefresh, onEscape }: KeybindingHandler
         e.preventDefault();
         onRefresh();
       }
-      if (e.key === "Escape") onEscape();
+      if (e.key === "Escape" && !e.defaultPrevented) onEscape(); // (a layer on top has already closed itself)
     };
     window.addEventListener("keydown", handler);
     return () => window.removeEventListener("keydown", handler);

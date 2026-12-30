@@ -8,9 +8,8 @@ import { MAX_IMAGE_BYTES, prepareProductImage } from "@/lib/imageProcessing";
 import { isValidPrice, isValidVideoUrl, videoAddress, withCurrency } from "./managerDashboardUtils";
 import type {
   SettingsMap, PriceMap, ImageMap, VideoMap, DiscountMap, FaqMap, UpdatedAtMap,
-  DiscountOption,
+  DiscountOption, FaqData,
 } from "./managerDashboardUtils";
-import type { FaqData } from "./FaqModal";
 
 const ACCEPTED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 
@@ -179,7 +178,7 @@ export const useProductCatalog = (storeId: string) => {
   const savePriceOverride = useCallback(async (productId: string, price: string) => {
     const trimmed = withCurrency(price);
     if (!isValidPrice(trimmed)) {
-      setPriceError("Invalid format (e.g. €49.00)");
+      setPriceError("Write it like 49,00.");
       return false;
     }
     setPriceError(null);
@@ -196,7 +195,7 @@ export const useProductCatalog = (storeId: string) => {
   const saveVideoUrl = useCallback(async (productId: string, url: string) => {
     const trimmed = videoAddress(url) ?? "";
     if (!isValidVideoUrl(url)) {
-      setVideoError("Invalid URL — use YouTube or Vimeo");
+      setVideoError("This is not a YouTube or Vimeo address.");
       return false;
     }
     setVideoError(null);
@@ -223,7 +222,10 @@ export const useProductCatalog = (storeId: string) => {
       faq_q2: faq.q2 || null, faq_a2: faq.a2 || null,
       faq_q3: faq.q3 || null, faq_a3: faq.a3 || null,
     })) return false;
-    setFaqOverrides((prev) => ({ ...prev, [productId]: faq }));
+    setFaqOverrides((prev) => {
+      if (!faq.q1 && !faq.q2 && !faq.q3) { const n = { ...prev }; delete n[productId]; return n; } // the catalogue's are used again
+      return { ...prev, [productId]: faq };
+    });
     return true;
   }, [saveSettings]);
 
