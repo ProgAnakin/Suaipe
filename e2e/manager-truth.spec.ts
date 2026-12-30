@@ -140,7 +140,7 @@ test.describe("a store's catalogue", () => {
   test("Send to store replaces what is customised here and leaves the rest of the other store alone", async ({ page }) => {
     const b = backendWith({ product_settings: [
       setting(aurae, "milano", { price_override: "€70,00" }),
-      setting(aurae, "lisboa", { price_override: "€95,00", image_url: "https://placeholder.supabase.co/lis.jpg", faq_q1: "Q", faq_a1: "A", active: false }),
+      setting(aurae, "lisboa", { price_override: "€95,00", discount_percent: 10, image_url: "https://placeholder.supabase.co/lis.jpg", faq_q1: "Q", faq_a1: "A", active: false }),
     ] });
     await openCatalog(page, b);
     const send = async () => {
@@ -154,7 +154,7 @@ test.describe("a store's catalogue", () => {
     expect(row(b, aurae, "lisboa")!.price_override).toBe("€95,00");
     await send();
     await expect(page.getByText(/1 product sent to/)).toBeVisible();
-    expect(row(b, aurae, "lisboa")).toMatchObject({ price_override: "€70,00", image_url: "https://placeholder.supabase.co/lis.jpg", faq_q1: "Q", active: true });
+    expect(row(b, aurae, "lisboa")).toMatchObject({ price_override: "€70,00", discount_percent: 10, image_url: "https://placeholder.supabase.co/lis.jpg", faq_q1: "Q", active: true });
   });
 
   test("the history gets its entry", async ({ page }) => {
@@ -344,7 +344,7 @@ test.describe("sessions and codes", () => {
       return n as unknown as Row[];
     });
     await open(page, b);
-    for (let i = 2; i <= 7; i++) { await page.getByRole("button", { name: "Next" }).click(); await expect(page.getByText(`${i} / 7`).first()).toBeVisible(); }
+    for (let i = 2; i <= 7; i++) { await page.getByRole("button", { name: "Next", exact: true }).click(); await expect(page.getByText(`${i} / 7`).first()).toBeVisible(); }
     await page.getByRole("button", { name: /Delete > 7d old/ }).click();
     await page.getByRole("button", { name: "Delete", exact: true }).click();
     await expect(page.getByText(/sessions deleted/)).toBeVisible();
@@ -406,6 +406,14 @@ test.describe("quiz cards", () => {
     b.fail(CARDS, REFUSED, { method: "PATCH" });
     await hide(page).click();
     await expect(page.getByText(/^Not saved/).first()).toBeVisible();
+    await expect(page.getByText("8 / 8 active")).toBeVisible();
+    // …and the way Row-Level Security really refuses an UPDATE: no error, no row
+    b.clearFaults();
+    b.fail(CARDS, { kind: "status", status: 200, body: [] }, { method: "PATCH" });
+    const tried = b.calls(CARDS, "PATCH").length;
+    await hide(page).click();
+    await expect.poll(() => b.calls(CARDS, "PATCH").length).toBeGreaterThan(tried);
+    await page.waitForTimeout(500);
     await expect(page.getByText("8 / 8 active")).toBeVisible();
     for (const box of await page.locator('input[type="checkbox"]').all()) await box.check();
     await page.getByRole("button", { name: /Deactivate/ }).click();

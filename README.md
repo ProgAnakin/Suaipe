@@ -6,7 +6,7 @@
 
 [![CI](https://github.com/ProgAnakin/Suaipe/actions/workflows/ci.yml/badge.svg)](https://github.com/ProgAnakin/Suaipe/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/badge/version-2.0.1-0A48D8)](./CHANGELOG.md)
-[![Tests](https://img.shields.io/badge/tests-453%20unit%20%C2%B7%20142%20browser%20%C2%B7%20235%20SQL-0A48D8)](#-quality)
+[![Tests](https://img.shields.io/badge/tests-457%20unit%20%C2%B7%20148%20browser%20%C2%B7%20235%20SQL-0A48D8)](#-quality)
 [![Languages](https://img.shields.io/badge/languages-IT%20EN%20PT%20ES%20FR-4CCAFF)](./src/i18n/translations.ts)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black)](https://react.dev/)
@@ -282,8 +282,8 @@ npm run dev               # http://localhost:8080
 | Layer | What runs | Where |
 |---|---|---|
 | **Types, lint, build** | `tsc`, ESLint, Vite production build, `npm audit` on production dependencies | every push (GitHub Actions) |
-| **Unit: 453 tests** | matching algorithm, validators, CSV / pagination / search-filter helpers, i18n completeness, hooks, the Edge-Function helpers | every push |
-| **Browser: 142 tests** | the **real kiosk** driven end to end against an in-memory backend that can misbehave: dropped and lost responses, hangs, offline, corrupt device storage, hostile input, 5 languages × the whole visit, up to 20 screen sizes × every screen, in both looks, seeded random-tap chaos, a 12-visit soak; and the staff areas with 2,500 leads | smoke on every push; the brute-force suite as its own (advisory) job |
+| **Unit: 457 tests** | matching algorithm, validators, CSV / pagination / search-filter helpers, i18n completeness, hooks, the Edge-Function helpers | every push |
+| **Browser: 148 tests** | the **real kiosk** driven end to end against an in-memory backend that can misbehave: dropped and lost responses, hangs, offline, corrupt device storage, hostile input, 5 languages × the whole visit, up to 20 screen sizes × every screen, in both looks, seeded random-tap chaos, a 12-visit soak; and the staff areas with 2,500 leads | smoke on every push; the brute-force suite as its own (advisory) job |
 | **SQL: 235 checks** | all 66 migrations applied to an empty PostgreSQL, then every role attacks the schema (forged discounts, mass deletion, PIN guessing, cross-store reads…) — the whole suite three times: as shipped, with the second factor enforced, and on a database that had drifted — plus 65 checks of the aal1/aal2 gate | every push |
 
 The browser suite runs on **WebKit** (the engine of a real iPad) in CI. Where WebKit cannot be installed, `E2E_BROWSER=chromium npm run test:e2e` runs the same specs on Chromium with iPad emulation.

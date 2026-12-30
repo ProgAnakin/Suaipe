@@ -310,7 +310,8 @@ export const useProductCatalog = (storeId: string) => {
         price_override:   src?.price_override   ?? own?.price_override   ?? null,
         image_url:        src?.image_url        ?? own?.image_url        ?? null,
         video_url:        src?.video_url        ?? own?.video_url        ?? null,
-        discount_percent: src?.discount_percent ?? own?.discount_percent ?? 5,
+        // the column is never empty: 5 is also what a product has whose discount nobody chose
+        discount_percent: src && src.discount_percent !== 5 ? src.discount_percent : own?.discount_percent ?? 5,
         faq_q1: faq?.faq_q1 ?? null, faq_a1: faq?.faq_a1 ?? null,
         faq_q2: faq?.faq_q2 ?? null, faq_a2: faq?.faq_a2 ?? null,
         faq_q3: faq?.faq_q3 ?? null, faq_a3: faq?.faq_a3 ?? null,

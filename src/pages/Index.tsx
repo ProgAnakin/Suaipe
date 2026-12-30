@@ -294,11 +294,10 @@ const Index = () => {
       console.error("[suaipe] startup data refresh failed:", err);
       if (!snapshotRef.current) setSettingsLoadFailed(true);
     } finally {
-      // Whatever happened, the kiosk must not wait on the loading screen any longer.
-      setSettingsLoaded(true);
       lastLoadAtRef.current = Date.now();
       loadingRef.current = false;
       if (storeId !== (getStoredStoreId() ?? DEFAULT_STORE_ID)) void refreshStartupData();
+      else setSettingsLoaded(true); // whatever happened, the kiosk must not wait on the loading screen any longer
     }
   }, [applySnapshot]);
 
@@ -532,6 +531,11 @@ const Index = () => {
     setNewLook(usesNewLook(storeId));
     if ((storeId ?? DEFAULT_STORE_ID) === dataStoreRef.current) return;
     dataStoreRef.current = storeId ?? DEFAULT_STORE_ID;
+    // Until the new store answers (or if it does not): what this iPad kept of it, else the catalogue's own prices — never the other store's.
+    const cached = readCache<StartupSnapshot>(`startup_${dataStoreRef.current}`);
+    if (isStartupSnapshot(cached)) applySnapshot(cached);
+    else if (snapshotRef.current) applySnapshot({ ...snapshotRef.current, settingsData: [] });
+    setSettingsLoaded(false); // a quick START waits for the answer
     void refreshStartupData();
   };
 

@@ -92,6 +92,7 @@ export function useWelcomeForm(onStart: (user: UserInfo) => void) {
     if (!COOLDOWN_BYPASS_EMAILS.has(normalizedEmail)) {
       setChecking(true);
       const asked = latest.current;
+      let unanswered = false;
       try {
         // The server rate-limits e-mails anyway: on a network that never answers, let the visitor in.
         const { data } = await withTimeout(
@@ -116,11 +117,13 @@ export function useWelcomeForm(onStart: (user: UserInfo) => void) {
             return;
           }
         }
-        sessionStorage.setItem(ssKey, String(Date.now()));
+        unanswered = true;
       }
       setChecking(false);
       // corrected (or the consent withdrawn) while we were asking: that START was for something else
       if (latest.current !== asked) return;
+      // noted only now that this address does start: a START that was dropped above must not lock the visitor out for an hour
+      if (unanswered) sessionStorage.setItem(`wb_cooldown_${normalizedEmail}`, String(Date.now()));
     }
     play("start");
     onStart({

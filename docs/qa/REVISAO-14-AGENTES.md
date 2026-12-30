@@ -6,8 +6,9 @@ um retirou código morto e um último, juiz e mentor, reavaliou tudo depois das 
 **Regras do ataque:** tudo aconteceu em cópias descartáveis — o esquema real em PostgreSQL vazio, o código real das funções, o quiosque real
 num navegador. Na produção só houve leitura de configuração: nenhum ataque, nenhum dado de cliente lido.
 
-**Como ler:** *corrigido* quer dizer que há um teste automático que falha sem a correção (ou, onde está dito, uma medição). O que ficou
-aberto está em [Riscos que continuam](#riscos-que-continuam), não escondido no meio da lista.
+**Como ler:** *corrigido* quer dizer que o erro foi reproduzido e deixou de acontecer. Quase tudo tem um teste automático que falha sem a correção; o juiz desfez
+as correções uma a uma para conferir, e as exceções estão em [Sem teste automático](#sem-teste-automático). O que ficou aberto está em
+[Riscos que continuam](#riscos-que-continuam), não escondido no meio da lista.
 
 ## Segurança: cinco tentativas de invasão
 
@@ -66,13 +67,20 @@ que mudou zero linhas. O painel mostrava "salvo". Agora toda gravação confere 
 
 ## Código morto
 
-Cerca de 1.200 linhas e 10 dependências a menos, em dez passos separados, cada um com a prova de que ninguém usava o que saiu: um segundo sistema de
+Cerca de 1.200 linhas e 7 dependências a menos, em dez passos separados, cada um com a prova de que ninguém usava o que saiu: um segundo sistema de
 avisos que nunca aparecia, componentes de uma biblioteca de interface que a app não usa, cores, animações e funções órfãs, e desenhos repetidos em dois
 arquivos. O que uma ferramenta chama de "morto" mas é montado em tempo de execução ficou.
 
 ## Verificações
 
-@@NUMBERS@@
+Rodadas na versão com as correções do juiz: 457 testes de unidade; 147 de navegador no visual das lojas (e 141 no visual novo, antes do acréscimo dos últimos testes);
+235 verificações do banco, três vezes, com 66 migrações aplicadas a um banco vazio; instalação do zero, tipos, lint e build; 0 vulnerabilidades conhecidas nas
+dependências de produção. A busca de chaves percorreu as 2.638 versões de arquivos de texto dos 651 commits do repositório.
+
+### Sem teste automático
+
+O bloqueio da correção de e-mail durante o envio; a recuperação de senha com o segundo fator (só o link vencido tem teste); o tamanho do código no e-mail visto no telefone;
+o e-mail nos programas de verdade (Gmail, Outlook, Apple Mail).
 
 ## Riscos que continuam
 
@@ -84,8 +92,26 @@ arquivos. O que uma ferramenta chama de "morto" mas é montado em tempo de execu
 3. **PIN da equipe:** use seis dígitos ou mais e troque-o **nos dois lugares** ([`runbook.md`](../runbook.md) §3).
 4. **O caixa não está ligado ao sistema:** a validade e o uso do código são conferidos por uma pessoa.
 5. **iPad de verdade.** Os testes usam o motor do Safari e o simulador da Apple. Falta o aparelho físico, com a loja aberta.
-6. Fotos enviadas pelo gerente não ficam guardadas para um reinício sem internet; aparece a imagem do tema no lugar.
+6. **O e-mail diz que o código vale para o produto recomendado "ou qualquer outro"** e não diz a porcentagem. É a regra de hoje, mas o desconto é escolhido por
+   produto: o dono precisa decidir se é isso mesmo que quer.
+7. Os contatos ficam guardados até alguém os apagar; a cópia na planilha não é apagada pelo app.
+8. O funil pode ser falsificado por um programa (300 eventos por minuto, para todas as lojas). Nenhum contato se perde.
+9. Fotos enviadas pelo gerente não ficam guardadas para um reinício sem internet; aparece a imagem do tema no lugar.
 
 ## Parecer do juiz
 
-@@JUDGE@@
+**Publicar com condições.** O resultado é melhor e mais seguro do que o que está no ar, sem nada crítico ou alto em aberto. O juiz encontrou cinco erros que as
+próprias correções tinham criado ou resolvido pela metade; todos foram corrigidos e testados:
+
+- com wifi ruim, quem corrigia o nome durante a verificação lia "tente em uma hora" sem ter jogado;
+- a busca por uma versão nova não acontecia numa loja movimentada (0 vezes em 8 horas simuladas; agora, 31);
+- trocar de loja sem conseguir ler a nova mantinha os preços da antiga;
+- "Enviar para outra loja" ainda trocava 10 % por 5 % no destino;
+- um teste de navegador estava errado.
+
+**Ordem de publicação:** 1. a migração `20261227000001`, colada no SQL Editor (nunca `db push`); 2. o site; 3. `on-session-created`, com uma visita de teste
+logo a seguir; 4. `relay-to-sheets`. `verify-pin` não mudou. As funções estão hoje com "Verify JWT" ligado: manter. Depois, em cada iPad, abrir, esperar um minuto, fechar e abrir.
+
+**Conselhos do mentor, por valor:** fechar o ciclo no caixa (quantos códigos viram venda); ligar o segundo fator no banco; escolher um prazo para apagar contatos e cumpri-lo;
+um dia numa loja com o visual novo e, se ganhar, apagar o antigo; um aviso diário para uma pessoa só. **Não** juntar tudo isso numa publicação só, nem criar app nativo,
+novos papéis ou recomendação por IA antes de medir vendas.

@@ -12,6 +12,8 @@ const QUIET_MS = 30 * 1000;
  */
 export function useAppUpdate(onAttract: boolean): void {
   const ready = useRef(false);
+  /** kept across visits: in a busy shop no attract screen stands for a quarter of an hour on end (the page load itself was a look) */
+  const lookedAt = useRef(Date.now());
 
   useEffect(() => {
     const sw = navigator.serviceWorker;
@@ -26,11 +28,14 @@ export function useAppUpdate(onAttract: boolean): void {
     if (!onAttract || !navigator.serviceWorker) return;
     let touchedAt = Date.now();
     const onTouch = () => { touchedAt = Date.now(); };
-    const look = () => { if (navigator.onLine) void navigator.serviceWorker.getRegistration().then((r) => r?.update()).catch(() => { /* next time */ }); };
+    const look = () => {
+      if (!navigator.onLine || Date.now() - lookedAt.current < CHECK_EVERY_MS) return;
+      lookedAt.current = Date.now();
+      void navigator.serviceWorker.getRegistration().then((r) => r?.update()).catch(() => { /* next time */ });
+    };
     const apply = () => { if (ready.current && Date.now() - touchedAt >= QUIET_MS) window.location.reload(); };
     window.addEventListener("pointerdown", onTouch, true);
-    const looking = setInterval(look, CHECK_EVERY_MS);
-    const applying = setInterval(apply, 5000);
-    return () => { window.removeEventListener("pointerdown", onTouch, true); clearInterval(looking); clearInterval(applying); };
+    const tick = setInterval(() => { look(); apply(); }, 5000);
+    return () => { window.removeEventListener("pointerdown", onTouch, true); clearInterval(tick); };
   }, [onAttract]);
 }

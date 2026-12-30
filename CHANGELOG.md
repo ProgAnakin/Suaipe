@@ -37,8 +37,8 @@ database before reading the warning in [`docs/deployment.md`](docs/deployment.md
 
 ### Review of 27 December 2026 (fourteen agents; [`docs/qa/REVISAO-14-AGENTES.md`](docs/qa/REVISAO-14-AGENTES.md), in Portuguese)
 
-**To apply, after the steps above:** `20261227000001_review_of_27_december.sql` (safe to run twice, works with the previous front end), then redeploy the
-three Edge Functions. The dashboards of this version work without it.
+**To apply, after the steps above:** `20261227000001_review_of_27_december.sql` (safe to run twice, works with the previous front end), then redeploy
+`on-session-created` and `relay-to-sheets` (`verify-pin` did not change). The dashboards of this version work without it.
 
 - **Kiosk.** Hurried swipes no longer end on an empty screen. An address corrected while it is being checked is respected. A lead survives a full iPad, a clock
   that runs fast, a quota answer and a flood of requests. The staff's change of store reads that store's prices.
@@ -53,7 +53,7 @@ three Edge Functions. The dashboards of this version work without it.
 - **E-mail.** The code fits a phone; a failed read is retried instead of sending the wrong discount; a customer's name cannot carry a link; no barcode, no claim
   of encryption, and a link to the privacy notice in the customer's language.
 - **Keys.** The guard sees through quotes; a test refuses a private key in any tracked file; `relay-to-sheets` checks the caller's role.
-- About 1,200 lines and ten dependencies that nothing used are gone.
+- About 1,200 lines and seven dependencies that nothing used are gone.
 
 ### Added — "Vitrine", the redesigned kiosk (switched off)
 - A new look for every customer screen, the notices and the staff overlay: a bright showroom built from the logo's glass, one real product on a podium,

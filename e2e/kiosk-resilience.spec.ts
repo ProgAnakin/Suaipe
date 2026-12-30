@@ -3,7 +3,7 @@ import { AVAILABLE_TAGS } from "../src/data/products";
 import { questions } from "../src/data/questions";
 import { NETWORK_TIMEOUT_MS, RESULT_INACTIVITY_TIMEOUT_MS } from "../src/config/timings";
 import { MockBackend, seedTables } from "./support/mock-backend";
-import { STORE_ID, VISITOR, appErrors, boot, claimButton, installTimeSkew, skewTime, type Booted, consentBox, emailInput, fillWelcome, firstNameInput, noButton, playToResult, restartButton, screenText, startButton, startGame, tapToStart, yesButton, attractCta, BROKEN_TEXT, answerAll, T } from "./support/kiosk";
+import { STORE_ID, VISITOR, appErrors, boot, claimButton, installTimeSkew, skewTime, type Booted, consentBox, emailInput, fillWelcome, firstNameInput, noButton, playToResult, restartButton, screenText, startButton, startGame, tapToStart, yesButton, attractCta, BROKEN_TEXT, answerAll, labelRe, T } from "./support/kiosk";
 
 // The REAL kiosk, driven end to end against an in-memory backend that can be told to misbehave.
 // Every test documents one way the real world fails — flaky wifi, a half-down backend, a double
@@ -95,6 +95,19 @@ test.describe("journey", () => {
     await expect(firstNameInput(page, t)).toHaveValue("");
     await expect(emailInput(page, t)).toHaveValue("");
     await expect(consentBox(page)).not.toBeChecked();
+  });
+
+  test("a slow finger on \"Start over\" starts over: the previous person's name does not stay", async ({ page }) => {
+    await speedUpInactivity(page);
+    const { t } = await boot(page);
+    await tapToStart(page, t);
+    await fillWelcome(page, t);
+    await startInactivityNow(page);
+    const again = page.getByRole("dialog", { name: t.inactivity.title }).getByRole("button", { name: t.inactivity.restart });
+    await page.evaluate(() => { (window as unknown as { __fastInactivity?: boolean }).__fastInactivity = false; }); // an ordinary countdown would hide the fault
+    await again.hover();
+    await page.mouse.down(); await page.waitForTimeout(600); await page.mouse.up();
+    await expect(attractCta(page, t)).toBeVisible({ timeout: T(5_000) });
   });
 
   test("a second visitor after a restart gets a new funnel key", async ({ page }) => {
@@ -402,6 +415,27 @@ test.describe("welcome form", () => {
     await expect.poll(() => backend.rows("quiz_sessions").map((r) => r.email)).toEqual([VISITOR.email]);
   });
 
+  test("a START dropped because the form changed does not lock the visitor out when the check gets no answer", async ({ page }) => {
+    const backend = new MockBackend();
+    backend.fail("/rest/v1/rpc/check_email_cooldown", { kind: "delay", ms: 1_500 }, { times: 1 }).fail("/rest/v1/rpc/check_email_cooldown", { kind: "abort" });
+    await page.addInitScript(() => { // the first answer is lost on its way: the kiosk waited and then heard nothing
+      const real = window.fetch.bind(window);
+      window.fetch = async (input, init) => {
+        const answer = await real(input, init);
+        if (String(input instanceof Request ? input.url : input).includes("check_email_cooldown")) throw new TypeError("lost");
+        return answer;
+      };
+    });
+    const { t } = await boot(page, { backend });
+    await tapToStart(page, t);
+    await fillWelcome(page, t, { ...VISITOR, first: "Marc" });
+    await startButton(page, t).click();
+    await firstNameInput(page, t).fill(VISITOR.first);
+    await expect(startButton(page, t)).toBeEnabled({ timeout: T(5_000) });
+    await page.waitForTimeout(2_000);
+    await startGame(page, t);
+  });
+
   test("an address that is in cooldown is told so and stays on the form", async ({ page }) => {
     const backend = new MockBackend();
     backend.rpc.set("check_email_cooldown", () => [{ in_cooldown: true, hours_remaining: 0.4 }]);
@@ -510,6 +544,13 @@ test.describe("welcome form", () => {
     expect(row.cognome.length).toBeLessThanOrEqual(100);
   });
 
+  test("a book pasted into the address does not freeze the form", async ({ page }) => {
+    const { t } = await boot(page);
+    await tapToStart(page, t);
+    await emailInput(page, t).fill("a@".repeat(50_000));
+    expect((await emailInput(page, t).inputValue()).length).toBeLessThanOrEqual(255);
+  });
+
   test("an e-mail address longer than any real one is refused with a message", async ({ page }) => {
     const { backend, t } = await boot(page);
     await tapToStart(page, t);
@@ -520,6 +561,49 @@ test.describe("welcome form", () => {
     await expect(yesButton(page, t)).toHaveCount(0);
     expect(backend.calls("rpc/check_email_cooldown")).toHaveLength(0);
     expect(backend.rows("quiz_funnel_events")).toHaveLength(0);
+  });
+});
+
+test.describe("staff move the iPad to another store", () => {
+  const twoStores = () => {
+    const tables = seedTables();
+    tables.product_settings = tables.custom_products.flatMap((p) => [
+      { product_id: p.id, store_id: "milano", active: true, price_override: "€11,00", discount_percent: 5 },
+      { product_id: p.id, store_id: "lisboa", active: true, price_override: "€22,00", discount_percent: 10 }]);
+    const backend = new MockBackend(tables);
+    backend.functions.set("verify-pin", () => ({ body: { valid: true, locked_seconds: 0 } }));
+    return backend;
+  };
+  const moveAndVisit = async (page: Page, t: Booted["t"], backend: MockBackend, wait: number) => {
+    await page.getByRole("button", { name: /Milano/ }).last().click();
+    for (const d of "1234") await page.getByRole("button", { name: `Digit ${d}`, exact: true }).click();
+    await page.getByRole("button", { name: t.admin.pinStep.confirm, exact: true }).click();
+    await page.getByRole("button", { name: /Lisboa/ }).last().click();
+    await page.getByRole("button", { name: labelRe(t.admin.storeStep.saveAndReturn) }).click();
+    await page.waitForTimeout(wait);
+    await fillWelcome(page, t); await startGame(page, t); await answerAll(page, t);
+    await claimButton(page, t).click();
+    await expect.poll(() => backend.rows("quiz_sessions").length, { timeout: T(15_000) }).toBe(1);
+    return backend.rows("quiz_sessions")[0];
+  };
+
+  test("while the old store's data is still on its way: the next customer sees the new store's price", async ({ page }) => {
+    const backend = twoStores();
+    backend.fail("product_settings", { kind: "delay", ms: 4_000 }, { times: 1 });
+    const { t } = await boot(page, { backend });
+    await tapToStart(page, t);
+    expect(await moveAndVisit(page, t, backend, 4_500)).toMatchObject({ store_id: "lisboa", product_price: "€22,00", discount_percent: 10 });
+  });
+
+  test("and the new store cannot be read: the catalogue's own price, never the old store's", async ({ page }) => {
+    const backend = twoStores();
+    const { t } = await boot(page, { backend });
+    await tapToStart(page, t);
+    await expect.poll(() => page.evaluate(() => localStorage.getItem("wm_cache_startup_milano"))).not.toBeNull();
+    backend.fail("product_settings", { kind: "status", status: 500 });
+    const lead = await moveAndVisit(page, t, backend, 1_000);
+    expect(lead.store_id).toBe("lisboa");
+    expect(lead.product_price).not.toBe("€11,00");
   });
 });
 
