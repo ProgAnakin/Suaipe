@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 import { MockBackend } from "./support/mock-backend";
-import { HERO_ANSWERS, demoLeads, demoTables } from "./support/demo-data";
+import { HERO_ANSWERS, demoLeads, demoTables, demoVisits } from "./support/demo-data";
 import { answerAll, attractCta, boot, claimButton, fillWelcome, restartButton, startGame, tapToStart } from "./support/kiosk";
 import { signInAs } from "./support/staff";
 
@@ -48,8 +48,7 @@ for (const lang of LANGS) test(`marketing ${lang}`, async ({ browser }) => {
     const staff = await browser.newPage({ viewport: { width: 1024, height: 1195 }, deviceScaleFactor: 1.3, baseURL: "http://127.0.0.1:4180", serviceWorkers: "block" });
     const tables = demoTables();
     tables.quiz_sessions = demoLeads(118);
-    const visits = (type: string, n: number) => Array.from({ length: n }, () => ({ funnel_key: crypto.randomUUID(), event_type: type, store_id: "store-a", created_at: new Date().toISOString() }));
-    tables.quiz_funnel_events = [...visits("quiz_started", 240), ...visits("result_shown", 176), ...visits("claimed", 118)];
+    tables.quiz_funnel_events = demoVisits(tables.quiz_sessions);
     const backend = new MockBackend(tables);
     await signInAs(staff, backend, "manager");
     await boot(staff, { backend, storeId: "store-a", lang, path: "/stats" });

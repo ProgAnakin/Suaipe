@@ -6,7 +6,7 @@
 
 [![CI](https://github.com/ProgAnakin/Suaipe/actions/workflows/ci.yml/badge.svg)](https://github.com/ProgAnakin/Suaipe/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/badge/version-2.0.1-0A48D8)](./CHANGELOG.md)
-[![Tests](https://img.shields.io/badge/tests-457%20unit%20%C2%B7%20148%20browser%20%C2%B7%20235%20SQL-0A48D8)](#-quality)
+[![Tests](https://img.shields.io/badge/tests-462%20unit%20%C2%B7%20164%20browser%20%C2%B7%20235%20SQL-0A48D8)](#-quality)
 [![Languages](https://img.shields.io/badge/languages-IT%20EN%20PT%20ES%20FR-4CCAFF)](./src/i18n/translations.ts)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black)](https://react.dev/)
@@ -98,16 +98,27 @@ Turned on its side, the iPad gets layouts drawn for it, not the same ones squeez
 
 ### For the people who run the shop
 
+One light look for every staff page, drawn from the same logo and as quiet as the kiosk is lively: one bar, five places, the title is the filter.
+
+<p align="center"><img src="docs/screenshots/manager.png" width="100%" alt="Customers: the list, and one customer's code open beside it, valid until tomorrow"/></p>
+<p align="center"><b>Customers</b> · is this code good? One look, one button</p>
+
 <table align="center">
   <tr>
-    <td width="33%"><img src="docs/screenshots/manager.png" width="100%" alt="Manager: sessions and codes"/></td>
-    <td width="33%"><img src="docs/screenshots/stats.png" width="100%" alt="Stats"/></td>
-    <td width="33%"><img src="docs/screenshots/consulente.png" width="100%" alt="Consultant product guide"/></td>
+    <td width="50%"><img src="docs/screenshots/products.png" width="100%" alt="Products of one store, with a product open"/></td>
+    <td width="50%"><img src="docs/screenshots/stats.png" width="100%" alt="Stats: sign-ups of the last 7 days"/></td>
   </tr>
   <tr>
-    <td align="center"><b>Manager</b><br/>leads, codes, catalogue, e-mail texts</td>
-    <td align="center"><b>Stats</b><br/>funnel, products, hours, export</td>
-    <td align="center"><b>Consultants</b><br/>a sales guide per product</td>
+    <td align="center"><b>Products</b><br/>sold out? Switch it off, in this store only</td>
+    <td align="center"><b>Stats</b><br/>one answer first, the rest below</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/email.png" width="100%" alt="E-mail: the texts beside the message the customer receives"/></td>
+    <td width="50%"><img src="docs/screenshots/consulente.png" width="100%" alt="A sales guide for the consultants"/></td>
+  </tr>
+  <tr>
+    <td align="center"><b>E-mail</b><br/>written beside what the customer reads</td>
+    <td align="center"><b>Guides</b><br/>how to sell each product</td>
   </tr>
 </table>
 
@@ -161,8 +172,8 @@ flowchart LR
   end
 
   subgraph Staff["🖥️ Staff areas — login + TOTP"]
-    MG["/manager<br/>catalogue · sessions & codes · history · management"]
-    ST["/stats<br/>funnel · products · CSV export"]
+    MG["/manager<br/>products · customers and codes · guides · more"]
+    ST["/stats<br/>sign-ups · where people stop · CSV export"]
     CO["/consulente<br/>product guides"]
   end
 
@@ -203,20 +214,21 @@ flowchart LR
 - **Synthesised soundtrack** — generative Web Audio, no audio files
 
 ### Manager (`/manager`)
-- **Sessions & Codes** — every lead with its code and e-mail status; filter by status, date, product, match; search; mark a code as used; export **all** leads to CSV; purge old leads (a store responsible can only purge their own store)
-- **Catalogue** — products, per-store overrides (active, price, photo, video, discount, FAQ), bulk actions, price import/export by CSV, send a product set to another store
-- **Management** — global catalogue, quiz cards (at most eight active), e-mail template, roles, consultant guides
-- **History** — audit trail of catalogue changes
-- **Roles** — `manager` (every store) · `consulente_responsabile` (their own store, no Management) · `consulente` (training only)
+- **Products** — of one store (in the quiz or paused, price, photo, video, code discount, questions in the e-mail) or of all stores; bulk actions with Undo, prices by CSV, a product set sent to another store
+- **Customers** — every sign-up with its code: valid, used or expired at a glance; search by code or name; filters; mark a code as used; send the e-mail again; export to CSV; delete old sign-ups (a store responsible: only their own store's)
+- **Guides** — what the consultants read
+- **More** — quiz questions (at most eight active), the e-mail's texts per language beside a preview, staff, and the history of changes
+- **Roles** — `manager` (every store) · `consulente_responsabile` (their own store: Products, Customers, Stats, History) · `consulente` (guides only)
+- Nothing typed is lost in silence, a save the database refuses says so, and what cannot be undone asks first, naming the store
 
 ### Stats (`/stats`)
-- Funnel `started → result shown → claimed` and claim rate, **for the selected store and dates**
-- Product ranking, match distribution, hourly and weekly activity, e-mail delivery, code usage
-- GDPR-aware CSV export
+- Sign-ups per day, by store and by product; opens on the last seven days
+- Where people stop: `started → saw a product → asked for the code`, **for the selected store and dates**
+- Hours, match, e-mails sent, codes used; GDPR-aware CSV export
 
 ### Consultants (`/consulente`)
 - Read-only guides per product: what the customer sees, a description, two selling insights and the manager's advice, in Italian or English
-- *Files & manuals* is a placeholder in the interface; the table exists (`product_guide_files`) but the upload UI is not built.
+- Files and manuals per product are not built: the table exists (`product_guide_files`), the pages do not show it
 
 ---
 
@@ -282,8 +294,8 @@ npm run dev               # http://localhost:8080
 | Layer | What runs | Where |
 |---|---|---|
 | **Types, lint, build** | `tsc`, ESLint, Vite production build, `npm audit` on production dependencies | every push (GitHub Actions) |
-| **Unit: 457 tests** | matching algorithm, validators, CSV / pagination / search-filter helpers, i18n completeness, hooks, the Edge-Function helpers | every push |
-| **Browser: 148 tests** | the **real kiosk** driven end to end against an in-memory backend that can misbehave: dropped and lost responses, hangs, offline, corrupt device storage, hostile input, 5 languages × the whole visit, up to 20 screen sizes × every screen, in both looks, seeded random-tap chaos, a 12-visit soak; and the staff areas with 2,500 leads | smoke on every push; the brute-force suite as its own (advisory) job |
+| **Unit: 462 tests** | matching algorithm, validators, CSV / pagination / search-filter helpers, i18n completeness, hooks, the Edge-Function helpers | every push |
+| **Browser: 164 tests** | the **real kiosk** driven end to end against an in-memory backend that can misbehave: dropped and lost responses, hangs, offline, corrupt device storage, hostile input, 5 languages × the whole visit, up to 20 screen sizes × every screen, in both looks, seeded random-tap chaos, a 12-visit soak; and the staff areas with 2,500 leads | smoke on every push; the brute-force suite as its own (advisory) job |
 | **SQL: 235 checks** | all 66 migrations applied to an empty PostgreSQL, then every role attacks the schema (forged discounts, mass deletion, PIN guessing, cross-store reads…) — the whole suite three times: as shipped, with the second factor enforced, and on a database that had drifted — plus 65 checks of the aal1/aal2 gate | every push |
 
 The browser suite runs on **WebKit** (the engine of a real iPad) in CI. Where WebKit cannot be installed, `E2E_BROWSER=chromium npm run test:e2e` runs the same specs on Chromium with iPad emulation.
@@ -294,7 +306,7 @@ The browser suite runs on **WebKit** (the engine of a real iPad) in CI. Where We
 
 - **Product copy is single-language.** Names, descriptions and FAQs live once in `custom_products`; the interface, the quiz cards and the e-mail template are per-language.
 - **Offline, the e-mail waits.** A lead claimed without a connection is kept on the iPad for up to seven days and delivered when the network is back; the code goes out then, not before.
-- **A code is valid for 24 hours, by convention.** The e-mail says so and the Manager marks older codes as expired, but the till is not connected: the shop checks the code by hand.
+- **A code is valid for 24 hours, by convention.** The e-mail says so and the Customers page shows older codes as expired, but the till is not connected: the shop checks the code by hand.
 - **Bundled demo catalogue.** `src/data/products.ts` is a fallback used only when the catalogue can be read neither from the database nor from the cache at start-up (and as the matcher's test fixture). The live catalogue is `custom_products`.
 - Dev-tooling dependencies still carry advisories (`npm audit`); none ships to users.
 
@@ -320,7 +332,7 @@ The browser suite runs on **WebKit** (the engine of a real iPad) in CI. Where We
 ```
 src/
 ├── pages/            Index (the kiosk orchestrator), Manager, Stats, Consulente, ResetPassword, Privacy
-├── components/       kiosk screens · kiosk/ (the new look) · manager/ · stats/ · consulente/ · ui/ (shadcn)
+├── components/       kiosk screens · kiosk/ (the new look) · staff/ (frame and parts of the staff pages) · manager/ · stats/ · consulente/ · ui/ (shadcn)
 ├── data/             products.ts (matching algorithm + fallback), questions.ts, quiz-cards.ts, stores.ts
 ├── hooks/            wake lock, inactivity reset, kiosk mode, background music, sounds, online status …
 ├── i18n/             translations (5 languages) + language context
@@ -362,7 +374,7 @@ Every table has Row-Level Security; the functions the browser may call are liste
 
 | Route | Access | Purpose |
 |---|---|---|
-| `/manager` | login + TOTP, by role | catalogue, sessions & codes, history, management |
+| `/manager` | login + TOTP, by role | products, customers and codes, guides, quiz questions, e-mail, staff, history |
 | `/stats` | login + TOTP | the sign-in page for every staff area, and the dashboard |
 | `/consulente` | own sign-in + TOTP, any staff role | read-only product guides |
 | `/reset-password` | the e-mailed recovery link | set a new password |
@@ -381,6 +393,7 @@ Staff can also reach these from the kiosk: tap the **logo six times** (or the **
 | [`docs/server-hardening.md`](./docs/server-hardening.md) | the hardening log |
 | [`docs/qa/QA-REPORT.md`](./docs/qa/QA-REPORT.md) | what was attacked, what broke, what was fixed |
 | [`docs/design/vitrine`](./docs/design/vitrine/README.md) | the look: rules, pictures, 3D sources, how to switch it on |
+| [`docs/design/staff`](./docs/design/staff/README.md) | the staff pages: rules, colours, parts |
 | [`docs/marketing`](./docs/marketing/README.md) | pictures for social media, in three languages |
 | [`docs/adr/`](./docs/adr/) | architecture decision records |
 | [`CHANGELOG.md`](./CHANGELOG.md) · [`CONTRIBUTING.md`](./CONTRIBUTING.md) | history · how to contribute |

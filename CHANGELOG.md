@@ -55,6 +55,16 @@ database before reading the warning in [`docs/deployment.md`](docs/deployment.md
 - **Keys.** The guard sees through quotes; a test refuses a private key in any tracked file; `relay-to-sheets` checks the caller's role.
 - About 1,200 lines and seven dependencies that nothing used are gone.
 
+### Changed — the staff pages, one light look (rules: [`docs/design/staff`](docs/design/staff/README.md))
+- `/manager`, `/stats`, `/consulente`, the sign-in and the password pages share one frame: Products · Customers · Stats · Guides · More, at the top on an iPad and at the bottom on
+  a phone. The place is in the address, so Back and a reload stay where they were. The title is the filter ("Products in Milano", "Last 7 days").
+- **Customers.** A code opens as a ticket that says Valid, Used, Expired or No code; "Mark as used" is only there. A manager sees all stores in one list.
+- **Products.** Price, switch and discount are in the row or beside it. A paused product stays where it is, with Undo. All stores is the catalogue itself; archiving is in the product's form.
+- **Stats opens on the last 7 days** (`?period=all` for everything), with one number first. The export says what it contains.
+- **E-mail, quiz questions, guides.** Written beside what the reader sees; text that is not saved asks before it is left; one Save keeps every language that changed.
+- The browser's own confirm boxes are gone: a question names the store, and only where there is no Undo.
+- Nothing changed in the database, and the kiosk does not change by a pixel (a test compares it).
+
 ### Added — "Vitrine", the redesigned kiosk (switched off)
 - A new look for every customer screen, the notices and the staff overlay: a bright showroom built from the logo's glass, one real product on a podium,
   thick question cards that follow the finger, a glass object per topic. Same flow, same data, same guarantees. Rules, pictures and 3D sources:

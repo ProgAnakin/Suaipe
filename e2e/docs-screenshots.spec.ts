@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { MockBackend } from "./support/mock-backend";
-import { HERO_ANSWERS, demoGuides, demoLeads, demoTables } from "./support/demo-data";
+import { HERO_ANSWERS, demoGuides, demoLeads, demoTables, demoVisits } from "./support/demo-data";
 import { answerAll, attractCta, boot, claimButton, consentBox, fillWelcome, restartButton, startGame, tapToStart } from "./support/kiosk";
 import { openPlace, signInAs } from "./support/staff";
 
@@ -115,11 +115,34 @@ test("manager: customers and their codes", async ({ page }) => {
   await shot(page, "manager", { alsoPublic: true }); // the manifest's "wide" install screenshot too
 });
 
+// the staff pages lying down, as they are used at the counter
+const staffPage = async (page: Page, tables = demoTables(), path = "/manager") => {
+  const backend = new MockBackend(tables);
+  await signInAs(page, backend, "manager");
+  await boot(page, { backend, storeId: "store-a", lang: "en" });
+  await page.setViewportSize({ width: 1366, height: 1024 });
+  await page.goto(path, { waitUntil: "domcontentloaded" });
+};
+
+test("manager: a store's products, one of them open", async ({ page }) => {
+  await staffPage(page);
+  await page.getByText("Brevia GoPress").first().click({ timeout: 20_000 });
+  await expect(page.getByText("The kiosk may suggest it")).toBeVisible();
+  await settle(page, 1_200);
+  await shot(page, "products");
+});
+
+test("manager: the e-mail beside what the customer receives", async ({ page }) => {
+  await staffPage(page, demoTables(), "/manager?p=email");
+  await expect(page.getByRole("heading", { name: "E-mail" }).first()).toBeVisible({ timeout: 20_000 });
+  await settle(page, 1_800);
+  await shot(page, "email");
+});
+
 test("stats: the dashboard", async ({ page }) => {
   const tables = demoTables();
   tables.quiz_sessions = demoLeads(118);
-  const ev = (store: string, type: string, n: number) => Array.from({ length: n }, () => ({ funnel_key: crypto.randomUUID(), event_type: type, store_id: store, created_at: new Date().toISOString() }));
-  tables.quiz_funnel_events = [...ev("store-a", "quiz_started", 140), ...ev("store-a", "result_shown", 104), ...ev("store-a", "claimed", 66), ...ev("store-b", "quiz_started", 101), ...ev("store-b", "result_shown", 72), ...ev("store-b", "claimed", 52)];
+  tables.quiz_funnel_events = demoVisits(tables.quiz_sessions);
   const backend = new MockBackend(tables);
   await signInAs(page, backend, "manager");
   await boot(page, { backend, storeId: "store-a", lang: "en" });

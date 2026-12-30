@@ -60,6 +60,7 @@ export function demoTables(lang: "en" | "pt" | "it" = "en"): Record<string, Row[
   return t;
 }
 
+/** Sign-ups of a shop that is open from 10 to 20, busier from 16 on, going back from the last open minute (take the pictures in the evening: "Today" is then a whole day). */
 export function demoLeads(n: number): Row[] {
   let seed = 20261011;
   const rand = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
@@ -68,9 +69,17 @@ export function demoLeads(n: number): Row[] {
   const weights = [0.2, 0.15, 0.13, 0.11, 0.1, 0.09, 0.08, 0.06, 0.05, 0.03];
   const pick = () => { const r = rand(); let acc = 0; for (let i = 0; i < ids.length; i++) { acc += weights[i]; if (r < acc) return ids[i]; } return ids[0]; };
   const now = Date.now();
+  const at = new Date(now - 4 * 60_000);
+  const visit = () => {
+    const h = at.getHours();
+    at.setMinutes(at.getMinutes() - Math.round((h >= 16 && h < 19 ? 24 : h < 12 ? 52 : 38) * (0.4 + rand() * 1.2)));
+    if (at.getHours() >= 20) at.setHours(19, 40 + Math.floor(rand() * 20));
+    if (at.getHours() < 10) { at.setDate(at.getDate() - 1); at.setHours(19, 25 + Math.floor(rand() * 35)); }
+    return new Date(at);
+  };
   return Array.from({ length: n }, (_, i) => {
     const [first, last] = PEOPLE[i % PEOPLE.length];
-    const created = new Date(now - (i * 1.36 + rand() * 1.1) * 3_600_000 - 4 * 60_000);
+    const created = visit();
     const old = now - created.getTime() > 30 * 3_600_000;
     const product = pick();
     return {
@@ -84,6 +93,13 @@ export function demoLeads(n: number): Row[] {
       code_redeemed: old ? rand() < 0.42 : rand() < 0.08, code_redeemed_at: null,
     };
   });
+}
+
+/** The visits behind those sign-ups, and the ones that stopped before: the funnel and the sign-ups agree in every period and store. */
+export function demoVisits(leads: Row[]): Row[] {
+  const steps = ["quiz_started", "result_shown", "claimed"];
+  const visit = (lead: Row, n: number, who: string) => steps.slice(0, n).map((event_type) => ({ funnel_key: `${lead.id}-${who}`, event_type, store_id: lead.store_id, created_at: lead.created_at }));
+  return leads.flatMap((l, i) => [...visit(l, 3, "a"), ...(i % 2 ? visit(l, 2, "b") : []), ...(i % 9 < 5 ? visit(l, 1, "c") : [])]);
 }
 
 export function demoGuides(): Row[] {
