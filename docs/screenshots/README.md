@@ -19,11 +19,13 @@ real database, and no real customer, store or city appears.
 | `attract.jpg` | the idle attract screen | 1024 × 1366 |
 | `welcome.jpg` | language, name, e-mail and the GDPR consent | 1024 × 1366 |
 | `quiz.jpg` | a swipe card (question 5 of 8) | 1024 × 1366 |
-| `result.jpg` | the match: 98 %, one product, the claim button | 1024 × 1366 |
+| `result.jpg` | the match: one product, the reasons, the claim button | 1024 × 1366 |
 | `success.jpg` | the confirmation after the claim | 1024 × 1366 |
 | `manager.png` | `/manager` → Sessions & Codes (the README crop) | 840 × 1024 |
 | `stats.png` | `/stats`: KPIs, claim rate, product ranking | 840 × 1024 |
 | `consulente.png` | `/consulente`: a product guide for the sales staff | 840 × 1024 |
+
+`vitrine/` holds the same screens in the new look. The short films are in [`../media`](../media) (`npm run docs:films`).
 
 `public/screenshots/` holds the four images the PWA manifest offers in the browser's install dialog
 (`attract`, `quiz`, `result` and the full-window `manager`); the same command refreshes them.

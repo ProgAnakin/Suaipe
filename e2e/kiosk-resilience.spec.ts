@@ -391,7 +391,7 @@ test.describe("welcome form", () => {
     const { t, backend } = await boot(page);
     backend.fail("/rest/v1/rpc/check_email_cooldown", { kind: "delay", ms: 1_500 });
     await tapToStart(page, t);
-    await fillWelcome(page, t, { email: "marco.rosi@example.com" });
+    await fillWelcome(page, t, { ...VISITOR, email: "marco.rosi@example.com" });
     await startButton(page, t).click();
     await emailInput(page, t).fill(VISITOR.email);
     await page.waitForTimeout(2_500);

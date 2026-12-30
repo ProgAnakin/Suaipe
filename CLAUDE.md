@@ -165,8 +165,8 @@ Roles: `manager` / `consulente_responsabile` / `consulente`. RPCs are
     `sheetsSafe`, `escapeLike`, store-id regex) must equal `_shared/discountCode.ts` /
     `src/lib/validators.ts`; `src/__tests__/discountCode.test.ts` fails when they drift. `src/__tests__/onSessionCreated.test.ts` runs the
     real source of that function against stand-ins (database, Brevo) — extend it with every change.
-    There is no Deno in this repo's dev setup, so `verifyPin.test.ts` does the same for `verify-pin`. `relay-to-sheets` is untested
-    until deployed — keep changes small and re-read them.
+    There is no Deno in this repo's dev setup, so `verifyPin.test.ts` does the same for `verify-pin`. `relayToSheets.test.ts` covers
+    `relay-to-sheets`. None of the three is type-checked until deployed — keep changes small and re-read them.
 17. **Uploads fail closed.** `src/lib/imageProcessing.ts` rejects (never falls back to the original) a file that is empty,
     over 5 MB, of another type than it claims (headers of PNG/GIF/JPEG/WebP are read), a pixel bomb (> 64 MP), slow to decode
     or not re-encodable; callers show the message. `prepareProductImage` keeps a cut-out transparent (trimmed PNG) and saves everything else as JPEG: the file
@@ -181,20 +181,30 @@ Roles: `manager` / `consulente_responsabile` / `consulente`. RPCs are
     counters are per (address, caller) — never count them per address alone (anyone with the anon key could lock a staff
     member out); training guides need a `store_roles` row; no API role has CREATE on `public`.
 
+21. **An UPDATE or DELETE that Row-Level Security refuses returns NO error, only zero rows.** Every write of the staff areas ends in `.select("id")` and
+    checks the rows; `e2e/manager-truth.spec.ts` holds a case per control. Keep a request counter ("latest answer wins") on every list with a filter.
+22. **`src/components/manager/RoleGate.tsx` is the door** of /manager and /stats (role from `get_my_store_role`). The store viewed in /manager
+    (`wb_manager_store`) is not the store of the device's kiosk (`wb_store_id`).
+23. **A code is valid 24 h, one constant** (`CODE_TTL_MS`): the e-mail says so in five languages.
+24. **The page reloads itself on the attract screen** when a new service worker took over (`src/hooks/useAppUpdate.ts`): a bad release reaches the shops in
+    ~15 minutes. Never clear a kiosk's site data to update it — that deletes the leads waiting on it (`docs/runbook.md` §8).
+
 ## Dev commands
 
 ```bash
 npm run dev         # Vite dev server (http://localhost:8080)
 npm run typecheck   # tsc --noEmit (tsconfig.app.json)
 npm run lint        # eslint (3 known react-refresh warnings, 0 errors)
-npm test            # vitest (405 unit tests)
-npm run test:e2e    # Playwright — all projects (113 browser tests, in-memory backend; E2E_LOOK=2 = on the new look)
+npm test            # vitest (453 unit tests)
+npm run test:e2e    # Playwright — all projects (142 browser tests, in-memory backend; E2E_LOOK=2 = on the new look)
 npm run test:e2e:smoke       # only the ipad-landscape smoke project (what CI requires)
 npm run test:e2e:resilience  # kiosk resilience / layout / chaos + staff areas
 # e2e/ipad/ = the kiosk in Safari on Apple's iPad Simulator (GitHub Mac, .github/workflows/ipad-simulator.yml, advisory; screenshots in the log and artifacts).
 #   Rehearse on Chromium: build with VITE_SUPABASE_URL=http://127.0.0.1:4317, then `npx playwright test -c playwright.ipad.config.ts`
-npm run test:sql    # migrations from zero + 213 checks (148 attacks, run with the 2nd factor off, on, and on a drifted database; 65 aal1/aal2) on a DISPOSABLE PostgreSQL
+npm run test:sql    # migrations from zero + 235 checks (170 attacks, run with the 2nd factor off, on, and on a drifted database; 65 aal1/aal2) on a DISPOSABLE PostgreSQL
 npm run docs:screenshots     # regenerate docs/screenshots from the running app (neutral sample data)
+npm run docs:films           # the README's short films (docs/media) — needs ffmpeg
+npm run docs:marketing       # the social-media pictures in it/en/pt (docs/marketing)
 npm run build       # production build (needs VITE_SUPABASE_URL + VITE_SUPABASE_PUBLISHABLE_KEY)
 ```
 

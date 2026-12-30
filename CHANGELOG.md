@@ -35,6 +35,26 @@ database before reading the warning in [`docs/deployment.md`](docs/deployment.md
 4. Check the secrets listed in [`docs/deployment.md`](docs/deployment.md) (`WEBHOOK_SECRET` is required;
    `STAFF_PIN` should have six digits or more).
 
+### Review of 27 December 2026 (fourteen agents; [`docs/qa/REVISAO-14-AGENTES.md`](docs/qa/REVISAO-14-AGENTES.md), in Portuguese)
+
+**To apply, after the steps above:** `20261227000001_review_of_27_december.sql` (safe to run twice, works with the previous front end), then redeploy the
+three Edge Functions. The dashboards of this version work without it.
+
+- **Kiosk.** Hurried swipes no longer end on an empty screen. An address corrected while it is being checked is respected. A lead survives a full iPad, a clock
+  that runs fast, a quota answer and a flood of requests. The staff's change of store reads that store's prices.
+- **A new version reaches an iPad that is never closed**, while its attract screen is idle. A build without the Supabase settings stops instead of
+  publishing a blank page; a rollback no longer leaves the staff area broken; each iPad downloads 2.8 MB instead of 8.1.
+- **Staff areas tell the truth.** The database refuses a write without an error, only with zero rows: every save, toggle, order and deletion now checks. A guide
+  that failed to load is never opened empty; undo and bulk actions stay with their store; an account without a role reads "No access". Log out works offline
+  and ends this device's session only. Password recovery asks for the second factor. Looking at another store no longer moves the device's kiosk.
+- **The validity of a code is 24 hours**, as the e-mail always said; the per-device setting is gone.
+- **Database.** The history signs and dates its own entries; a used code cannot be un-used; the last manager cannot demote themselves; deleting a product
+  clears its settings.
+- **E-mail.** The code fits a phone; a failed read is retried instead of sending the wrong discount; a customer's name cannot carry a link; no barcode, no claim
+  of encryption, and a link to the privacy notice in the customer's language.
+- **Keys.** The guard sees through quotes; a test refuses a private key in any tracked file; `relay-to-sheets` checks the caller's role.
+- About 1,200 lines and ten dependencies that nothing used are gone.
+
 ### Added — "Vitrine", the redesigned kiosk (switched off)
 - A new look for every customer screen, the notices and the staff overlay: a bright showroom built from the logo's glass, one real product on a podium,
   thick question cards that follow the finger, a glass object per topic. Same flow, same data, same guarantees. Rules, pictures and 3D sources:

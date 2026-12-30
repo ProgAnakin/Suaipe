@@ -9,6 +9,9 @@ Reference material for the Suaipe codebase.
 | [`runbook.md`](./runbook.md) | Operational triage for the usual incidents (e-mail not delivered, kiosk stuck, PIN lockout, empty dashboards, retention) |
 | [`server-hardening.md`](./server-hardening.md) | What was hardened on the Supabase side, the deploy order, what is still open, and the SQL to verify production |
 | [`qa/QA-REPORT.md`](./qa/QA-REPORT.md) | The pre-sale test pass — how the app was attacked, what broke, what was fixed, the residual risks |
+| [`qa/REVISAO-14-AGENTES.md`](./qa/REVISAO-14-AGENTES.md) | The review of 27 December 2026: five bug hunters, two on the manager's tools, five attackers, a clean-up and a judge (Portuguese) |
+| [`design/vitrine/`](./design/vitrine/README.md) | The rules, pictures and 3D sources of the new kiosk look |
+| [`marketing/`](./marketing/README.md) | Social-media pictures in Italian, English and Portuguese, and how to regenerate them |
 | [`adr/`](./adr/) | Architecture Decision Records — the *why* behind the key technical choices |
 | [`screenshots/`](./screenshots/) | The screenshots used by the top-level `README.md` (regenerate with `npm run docs:screenshots`) |
 
