@@ -1,23 +1,14 @@
 import { useState, useEffect } from "react";
-import { motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import { endStaffSession } from "@/lib/staffSession";
 import { supabase } from "@/integrations/supabase/client";
 import { ManagerDashboard } from "@/components/manager/ManagerDashboard";
 import { RoleGate } from "@/components/manager/RoleGate";
+import { StaffLoading } from "@/components/staff/StaffDoor";
 
 // ─── Manager — auth guard ─────────────────────────────────────────────────────
 // Verifies the Supabase session: no session, or one without the second factor, goes to /stats (the login).
 // Then the role (RoleGate).
-
-const AdminSpinner = () => (
-  <div className="flex min-h-screen items-center justify-center bg-background">
-    <div className="flex flex-col items-center gap-3">
-      <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
-      <div className="text-muted-foreground text-sm">Loading…</div>
-    </div>
-  </div>
-);
 
 const Manager = () => {
   const navigate = useNavigate();
@@ -41,16 +32,12 @@ const Manager = () => {
     return () => listener.subscription.unsubscribe();
   }, [navigate]);
 
-  if (!authed) return <AdminSpinner />;
+  if (!authed) return <StaffLoading />;
 
   const toStats = () => navigate("/stats", { replace: true });
   return (
     <RoleGate onSignOut={async () => { await endStaffSession(); toStats(); }}>
-      {(role) => (
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-          <ManagerDashboard userRole={role} onLogout={toStats} />
-        </motion.div>
-      )}
+      {(role) => <ManagerDashboard userRole={role} onLogout={toStats} />}
     </RoleGate>
   );
 };

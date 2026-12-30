@@ -6,7 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { getStoreById } from "@/data/stores";
 import { useIdleLogout } from "@/hooks/useIdleLogout";
 import { StatCard } from "./StatCard";
-import { MfaSetupModal } from "./MfaSetupModal";
+import { SecondFactorSheet } from "./SecondFactor";
 import { GdprExportConfirm } from "./GdprExportConfirm";
 import { DashboardFilterPanel } from "./DashboardFilterPanel";
 import { DashboardHeader } from "./DashboardHeader";
@@ -266,10 +266,7 @@ export const Dashboard = ({ onLogout }: DashboardProps) => {
 
       <AnimatePresence>
         {showMfaModal && (
-          <MfaSetupModal
-            onClose={() => setShowMfaModal(false)}
-            onEnabled={() => setHasMfa(true)}
-          />
+          <SecondFactorSheet onClose={() => setShowMfaModal(false)} />
         )}
       </AnimatePresence>
 

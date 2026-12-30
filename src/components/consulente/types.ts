@@ -21,12 +21,18 @@ export interface ProductGuide {
 // Resolves every guide field for the chosen language, falling back to the
 // Italian value when the English field was left blank by the manager.
 export function localisedGuide(g: ProductGuide, lang: GuideLang) {
-  const pick = (it: string, en: string) =>
-    lang === "en" ? (en.trim() || it) : it;
+  let italian = false;
+  const pick = (it: string, en: string) => {
+    if (lang === "it" || en.trim()) return lang === "it" ? it : en;
+    if (it.trim()) italian = true;
+    return it;
+  };
   return {
     description:   pick(g.description_it,    g.description_en),
     insight1:      pick(g.insight_1_it,      g.insight_1_en),
     insight2:      pick(g.insight_2_it,      g.insight_2_en),
     managerAdvice: pick(g.manager_advice_it, g.manager_advice_en),
+    /** Some of it is Italian although English was asked for. */
+    get italian() { return italian; },
   };
 }

@@ -1,7 +1,8 @@
 import { useState, useEffect, lazy, Suspense } from "react";
 import { useNavigate } from "react-router-dom";
-import { motion } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
+import { DoorError, StaffDoor } from "@/components/staff/StaffDoor";
+import { PasswordField } from "@/components/staff/PasswordField";
 
 const MfaVerifyForm = lazy(() => import("@/components/stats/MfaVerifyForm").then((m) => ({ default: m.MfaVerifyForm })));
 const LINK_CHECK_MS = 10_000;
@@ -56,51 +57,17 @@ const ResetPassword = () => {
   if (needsCode) return <Suspense fallback={null}><MfaVerifyForm onVerified={() => { setNeedsCode(false); void handleReset(); }} onCancel={() => setNeedsCode(false)} /></Suspense>;
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-background px-8">
-      <motion.div
-        className="w-full max-w-sm space-y-5 text-center"
-        initial={{ opacity: 0, y: 30 }}
-        animate={{ opacity: 1, y: 0 }}
-      >
-        <div className="text-5xl">🔑</div>
-        <h1 className="text-2xl font-bold text-foreground">New password</h1>
-        <p className="text-sm text-muted-foreground">
-          {ready ? "Choose a new password for your account." : expired ? "This link is no longer valid. Ask for a new one from the login page." : "Checking your link…"}
-        </p>
-
-        {ready && (
-          <div className="space-y-3 text-left">
-            <input
-              type="password"
-              placeholder="New password (min. 6 characters)"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="w-full rounded-2xl border border-border bg-card px-5 py-4 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
-            />
-            <input
-              type="password"
-              placeholder="Confirm password"
-              value={confirm}
-              onChange={(e) => setConfirm(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && handleReset()}
-              className="w-full rounded-2xl border border-border bg-card px-5 py-4 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary"
-            />
-
-            {error && (
-              <p className="text-center text-sm text-destructive">{error}</p>
-            )}
-
-            <button
-              onClick={handleReset}
-              disabled={loading || !password || !confirm}
-              className="gradient-primary shadow-glow w-full rounded-2xl px-8 py-4 text-lg font-bold text-primary-foreground active:scale-95 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              {loading ? "Saving…" : "Save password"}
-            </button>
-          </div>
-        )}
-      </motion.div>
-    </div>
+    <StaffDoor title="New password" open={ready ? 11 : 18}
+      lead={ready ? "Choose a new password for your account." : expired ? "This link is no longer valid. Ask whoever gave you this account for a new one." : "Checking your link…"}>
+      {ready && (
+        <form className="contents" onSubmit={(e) => { e.preventDefault(); void handleReset(); }}>
+          <PasswordField label="New password (at least 6 characters)" value={password} autoComplete="new-password" onChange={(e) => setPassword(e.target.value)} />
+          <PasswordField label="The same again" value={confirm} autoComplete="new-password" onChange={(e) => setConfirm(e.target.value)} />
+          <DoorError>{error}</DoorError>
+          <button type="submit" className="s-btn is-main" disabled={loading || !password || !confirm}>{loading ? "Saving…" : "Save password"}</button>
+        </form>
+      )}
+    </StaffDoor>
   );
 };
 

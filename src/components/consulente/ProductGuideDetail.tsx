@@ -1,156 +1,61 @@
-import { ChevronLeft, Eye, FileText, Lightbulb, MessageSquareQuote, Paperclip, Video } from "lucide-react";
-import type { ProductGuide, GuideLang } from "./types";
-import { localisedGuide } from "./types";
+import { useState } from "react";
+import { ChevronLeft, Play } from "lucide-react";
+import { Sheet } from "@/components/staff/Layer";
+import { Pic } from "@/components/staff/parts";
+import { splitProductName } from "@/lib/productText";
 import { isHttpUrl, youtubeId } from "@/lib/validators";
+import type { GuideLang, ProductGuide } from "./types";
+import { localisedGuide } from "./types";
+import { LangSeg } from "./LangSeg";
 
 interface ProductGuideDetailProps {
   guide: ProductGuide;
   lang: GuideLang;
-  /** The catalog description shown to the customer below the product photo
-   *  on their match result — pulled live from src/data/products.ts or
-   *  custom_products. Not editable here; it mirrors what the customer reads. */
+  onLang: (lang: GuideLang) => void;
+  image: string;
+  /** What the customer reads on the kiosk: the text of the catalogue, live. */
   customerDescription: string;
   onBack: () => void;
 }
 
-// Renders one content section. Body text is plain text authored in /manager —
-// newlines are preserved; empty sections show a soft hint.
-const Section = ({
-  icon, title, body, accent = "sky",
-}: {
-  icon: React.ReactNode;
-  title: string;
-  body: string;
-  accent?: "sky" | "amber";
-}) => {
-  const ring = accent === "amber" ? "bg-amber-500/15 text-amber-400" : "bg-sky-500/15 text-sky-400";
-  return (
-    <div className="rounded-2xl border border-border bg-card p-4">
-      <div className="mb-2 flex items-center gap-2">
-        <span className={`flex h-7 w-7 items-center justify-center rounded-lg ${ring}`}>{icon}</span>
-        <h3 className="text-sm font-bold text-foreground">{title}</h3>
-      </div>
-      {body.trim() ? (
-        <p className="whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">{body}</p>
-      ) : (
-        <p className="text-xs italic text-muted-foreground/60">Not filled in yet.</p>
-      )}
-    </div>
-  );
-};
-
-export const ProductGuideDetail = ({ guide, lang, customerDescription, onBack }: ProductGuideDetailProps) => {
-  const { description, insight1, insight2, managerAdvice } = localisedGuide(guide, lang);
-  const videoLink = guide.video_url.trim();
-  const videoId = videoLink ? youtubeId(videoLink) : null;
-  const isHttpLink = isHttpUrl(videoLink);
+/** Read in seconds, before or during a sale: first what to say, then how, then the rest. */
+export const ProductGuideDetail = ({ guide, lang, onLang, image, customerDescription, onBack }: ProductGuideDetailProps) => {
+  const [watching, setWatching] = useState(false);
+  const { description, insight1, insight2, managerAdvice, italian } = localisedGuide(guide, lang);
+  const { title, kind } = splitProductName(guide.product_name);
+  const link = guide.video_url.trim(), video = link ? youtubeId(link) : null;
+  const sells = [insight1, insight2].filter((t) => t.trim());
+  const watch = <><Play aria-hidden fill="currentColor" /> Watch the video</>;
+  const empty = sells.length === 0 && !managerAdvice.trim() && !description.trim();
 
   return (
-    <div className="space-y-4">
-      <button
-        onClick={onBack}
-        className="flex items-center gap-1 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
-      >
-        <ChevronLeft className="h-4 w-4" />
-        Back to all products
-      </button>
-
-      <div>
-        <h2 className="text-lg font-bold text-foreground">{guide.product_name}</h2>
-        <p className="text-xs text-muted-foreground">
-          Updated {new Date(guide.updated_at).toLocaleDateString()}
-        </p>
+    <div className="staff s-leaf s-guide">
+      <div className="s-pane">
+        <button type="button" className="s-back" onClick={onBack}><ChevronLeft aria-hidden /> Guides</button>
+        <div className="s-name"><h1 className="s-title">{title}</h1>{kind && <p className="mt-1">{kind}</p>}</div>
+        <Pic src={image} className="s-stand" />
+        {link && <div className="s-watch">
+          {video ? <button type="button" className="s-btn" onClick={() => setWatching(true)}>{watch}</button>
+            : isHttpUrl(link) ? <a className="s-btn" href={link} target="_blank" rel="noopener noreferrer">{watch}</a>
+            : <p className="s-sub">The link to the video is not valid.</p>}
+        </div>}
       </div>
-
-      {/* What the customer sees — the exact catalog text shown below the product
-          photo on the match result. Read-only, mirrored live from the catalog. */}
-      <div className="rounded-2xl border border-sky-500/30 bg-sky-500/5 p-4">
-        <div className="mb-2 flex items-center gap-2">
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-sky-500/15 text-sky-400">
-            <Eye className="h-4 w-4" />
-          </span>
-          <div className="min-w-0">
-            <h3 className="text-sm font-bold text-foreground">What the customer sees</h3>
-            <p className="text-[10px] text-muted-foreground">
-              Text shown under the product photo on the customer's match result
-            </p>
-          </div>
-        </div>
-        {customerDescription.trim() ? (
-          <p className="text-sm italic leading-relaxed text-muted-foreground">
-            “{customerDescription}”
-          </p>
-        ) : (
-          <p className="text-xs italic text-muted-foreground/60">
-            No catalog description found for this product.
-          </p>
-        )}
-      </div>
-
-      {/* Product video — the manager's 30-second explainer link */}
-      {videoLink && (
-        <div className="rounded-2xl border border-border bg-card p-4">
-          <div className="mb-2 flex items-center gap-2">
-            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-sky-500/15 text-sky-400">
-              <Video className="h-4 w-4" />
-            </span>
-            <h3 className="text-sm font-bold text-foreground">Product video</h3>
-          </div>
-          {videoId ? (
-            <div className="aspect-video overflow-hidden rounded-xl border border-border">
-              <iframe
-                src={`https://www.youtube-nocookie.com/embed/${videoId}`}
-                title="Product video"
-                className="h-full w-full"
-                allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                allowFullScreen
-              />
-            </div>
-          ) : isHttpLink ? (
-            <a
-              href={videoLink}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-sm font-medium text-sky-400 underline"
-            >
-              Open video ↗
-            </a>
-          ) : (
-            <p className="text-xs italic text-muted-foreground/60">Invalid video link.</p>
-          )}
-        </div>
+      <main className="s-paper">
+        <div className="s-lang"><LangSeg lang={lang} onLang={onLang} /></div>
+        {italian && <p className="s-sub mb-4">Not translated yet: some of it is shown in Italian.</p>}
+        {empty && <p className="s-head">Nothing written yet. Ask your manager.</p>}
+        {sells.length > 0 && <section lang={lang}><h2 className="s-label">What sells it</h2><ul className="s-say">{sells.map((t) => <li key={t}>{t}</li>)}</ul></section>}
+        {managerAdvice.trim() && <section className="s-advice"><h2 className="s-label">Manager's advice</h2><p className="s-strong">{managerAdvice}</p></section>}
+        {description.trim() && <section className="s-read"><h2 className="s-label">About the product</h2><p>{description}</p></section>}
+        {customerDescription.trim() && <section className="s-read"><h2 className="s-label">What the customer reads on the kiosk</h2><p>{customerDescription}</p></section>}
+        <p className="s-cap mt-8">Updated {new Date(guide.updated_at).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}</p>
+      </main>
+      {watching && (
+        <Sheet title={title} onClose={() => setWatching(false)} short width={860}>
+          <iframe src={`https://www.youtube-nocookie.com/embed/${video}`} title="Product video" className="aspect-video w-full rounded-xl border-0"
+            allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen />
+        </Sheet>
       )}
-
-      {/* 1. Description */}
-      <Section icon={<FileText className="h-4 w-4" />} title="Product description" body={description} />
-
-      {/* 2. Two consultant insights */}
-      <Section icon={<Lightbulb className="h-4 w-4" />} title="Insight 1" body={insight1} />
-      <Section icon={<Lightbulb className="h-4 w-4" />} title="Insight 2" body={insight2} />
-
-      {/* 3. Manager's advice */}
-      <Section
-        icon={<MessageSquareQuote className="h-4 w-4" />}
-        title="Manager's advice"
-        body={managerAdvice}
-        accent="amber"
-      />
-
-      {/* 4. Files & manuals — STANDBY (structure ready, feature not yet active) */}
-      <div className="rounded-2xl border border-dashed border-border bg-muted/20 p-4">
-        <div className="flex items-center gap-2">
-          <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-muted/50 text-muted-foreground">
-            <Paperclip className="h-4 w-4" />
-          </span>
-          <h3 className="text-sm font-bold text-muted-foreground">Files &amp; manuals</h3>
-          <span className="ml-auto rounded-full bg-muted/60 px-2 py-0.5 text-[10px] font-semibold uppercase text-muted-foreground">
-            Coming soon
-          </span>
-        </div>
-        <p className="mt-2 text-xs text-muted-foreground/70">
-          Downloadable spec sheets and manuals uploaded by the manager will appear here.
-        </p>
-      </div>
     </div>
   );
 };

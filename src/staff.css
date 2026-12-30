@@ -1,0 +1,313 @@
+/* The staff areas' look: the kiosk's "Vitrine" with the show switched off. White plaster on a pale blue wall, night type, one blue
+   (docs/design/staff/README.md). Everything hangs on ONE class, .staff, on the root element of a staff page: while it is in the document the light
+   tokens are in force (also for what React puts at the end of <body>); without it, not one value of the customers' screens changes.
+   Outfit is declared in components/kiosk/kiosk.css. */
+
+/* ── 1. tokens. html:has(.staff) = (0,1,1), stronger than :root = (0,1,0), whatever the order of the files ── */
+html:has(.staff){
+  /* the names Tailwind already uses (bg-background, text-muted-foreground, border-border, …) */
+  --background:218.6 63.6% 95.7%;      /* #EDF2FB the wall: between the kiosk's #F4F7FC and #DCE7F7, light enough to stay calm, dark enough for white groups without an outline */
+  --foreground:225.4 84.8% 18%;        /* #071A55 night   16.3:1 on white, 14.1 on the wall */
+  --card:0 0% 100%;                    --card-foreground:225.4 84.8% 18%;
+  --popover:0 0% 100%;                 --popover-foreground:225.4 84.8% 18%;
+  --primary:221.9 91.2% 44.3%;         /* #0A48D8 blue     7.2 / 6.2 */
+  --primary-foreground:0 0% 100%;
+  --secondary:215.6 62.8% 91.6%;       /* #DCE7F7 */       --secondary-foreground:225.4 84.8% 18%;
+  --muted:217.5 57.1% 97.3%;           /* #F4F7FC */       --muted-foreground:224.2 42.7% 34.9%; /* #33477F 8.9 / 7.7 */
+  --accent:215.6 62.8% 91.6%;          --accent-foreground:225.4 84.8% 18%;
+  --destructive:3.2 71.3% 41%;         /* #B3261E red      6.5 / 5.7 */
+  --destructive-foreground:0 0% 100%;
+  --success:152.5 81.4% 23.1%;         /* #0B6B3F green    6.6 / 5.7 */
+  --success-foreground:0 0% 100%;
+  --warning:32.6 100% 27.1%;           /* #8A4B00 amber    6.8 / 5.9   */
+  --border:215.6 62.8% 91.6%;          /* #DCE7F7 the hairline between two rows: decoration only */
+  --input:221.7 32.7% 58.6%;           /* #7388B8 the edge of what can be filled in: 3.5 / 3.1 */
+  --ring:225.4 84.8% 18%;
+  --radius:.75rem;
+  --font-display:Outfit,system-ui,sans-serif;
+  color-scheme:light;
+  /* measures */
+  --m:44px;--row:64px;--ease:cubic-bezier(.2,.8,.2,1);
+  --lift:0 24px 64px rgba(7,26,85,.24);
+}
+@media (max-width:599px){html:has(.staff){--m:20px}}
+html:has(.s-bar){scrollbar-gutter:stable}              /* a menu that locks the page does not shift it on a laptop */
+html:has(.staff),html:has(.staff) body{background:hsl(var(--background))}
+html:has(.staff) body{padding:0}                       /* the safe areas belong to the bars */
+html:has(.s-lock) body{overflow:hidden}
+
+/* ── 2. type: five sizes, three weights ── */
+.staff{min-height:100dvh;color:hsl(var(--foreground));font:500 17px/24px var(--font-display);-webkit-user-select:text;user-select:text;-webkit-font-smoothing:antialiased}
+:where(.staff *,.staff *::before,.staff *::after){box-sizing:border-box}
+:where(.staff :is(h1,h2,h3,p,ul,ol,dl,dd,figure)){margin:0;padding:0;list-style:none}
+:where(.staff :is(button,input,textarea,select)){font:inherit;color:inherit;letter-spacing:inherit;margin:0}
+:where(.staff button){border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation;text-align:inherit}
+:where(.staff svg){width:20px;height:20px;flex:none;display:block}
+.s-title{font-size:34px;line-height:40px;font-weight:600;letter-spacing:-.025em;text-wrap:balance}
+.s-head{font-size:22px;line-height:30px;font-weight:600;letter-spacing:-.015em}
+.s-sub{font-size:15px;line-height:21px;color:hsl(var(--muted-foreground));text-wrap:pretty}
+.s-cap{font-size:13px;line-height:18px;color:hsl(var(--muted-foreground))}
+.s-strong{font-weight:600}
+.s-num{font-variant-numeric:tabular-nums} /* only for right-aligned columns: Outfit's tabular 1 has a foot, ugly in a price, a code or a big number */
+@media (max-width:599px){.s-title{font-size:28px;line-height:34px}.s-head{font-size:20px;line-height:27px}}
+.staff :focus-visible{outline:3px solid hsl(var(--ring));outline-offset:2px;border-radius:10px}
+
+/* ── 3. the page ── */
+.s-page{max-width:1194px;margin:0 auto;padding:0 var(--m) 120px}
+.s-top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px 24px;margin:12px 0 24px;flex-wrap:wrap}
+.s-top>div:first-child{flex:1 1 320px;min-width:0}
+.s-top .s-sub{margin-top:4px;max-width:62ch}
+.s-actions{display:flex;gap:10px;align-items:center}
+.s-block{margin-top:32px}
+.s-block>.s-head{display:flex;align-items:baseline;gap:10px;margin:0 0 12px}
+.s-block>.s-head .s-sub{font-weight:500;letter-spacing:0}
+@media (max-width:599px){.s-top{margin-top:4px}}
+
+/* ── 4. group and row: the only container. A row becomes a table line when there is room (.s-cols) ── */
+.s-group{background:hsl(var(--card));border-radius:20px;overflow:hidden;overflow:clip}
+.s-row{position:relative;display:flex;align-items:center;gap:16px;width:100%;min-height:var(--row);padding:8px 20px;background:hsl(var(--card));transition:background .12s}
+.s-row+.s-row::before{content:"";position:absolute;top:0;left:var(--inset,20px);right:20px;height:1px;background:hsl(var(--border))}
+.s-row>.s-main,.s-open>.s-main{flex:1;min-width:0;display:grid;gap:2px;overflow-wrap:anywhere}
+.s-row .s-go{color:hsl(var(--input))}
+.s-row:is(button,.is-link):active,.s-row.is-pressed{background:hsl(var(--muted))}
+@media (hover:hover){.s-row:is(button,.is-link):hover{background:hsl(var(--muted))}}
+.s-row.is-lifted{z-index:2;border-radius:12px;box-shadow:var(--lift)}
+.s-row.is-lifted::before,.s-row.is-lifted+.s-row::before{display:none}
+.s-open{flex:1;min-width:0;min-height:44px;display:flex;align-items:center;gap:16px}
+.s-open::after{content:"";position:absolute;inset:0}            /* the whole row opens it … */
+.s-row>.s-switch,.s-row>.s-btn,.s-row>.s-check{position:relative;z-index:1} /* … except what has its own act */
+.s-col{display:none}
+@media (min-width:1000px){.s-cols .s-col{display:block;flex:none}.s-cols .s-fold{display:none}}
+
+/* ── 5. buttons: one primary per screen; the second is a surface; the quiet one is only blue words ── */
+.s-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 18px;border-radius:12px;background:hsl(var(--card));font-weight:600;font-size:17px;line-height:20px;white-space:nowrap;transition:transform .12s,background .12s,opacity .12s}
+.s-btn:active,.s-btn.is-pressed{transform:scale(.97)}
+.s-btn.is-main{background:hsl(var(--primary));color:hsl(var(--primary-foreground))}
+.s-btn.is-main.is-pressed,.s-btn.is-main:active{background:#083AB0}
+.s-btn.is-quiet{background:none;color:hsl(var(--primary));padding:0 10px}
+.s-btn.is-danger{background:none;color:hsl(var(--destructive));padding:0 10px}
+.s-btn.is-destroy{background:hsl(var(--destructive));color:#fff}
+.s-btn[disabled]{opacity:.45;cursor:default;transform:none}
+.s-btn[aria-busy=true]{opacity:1}
+.s-group .s-btn:not(.is-main,.is-quiet,.is-danger,.is-destroy),.s-sheet .s-btn:not(.is-main,.is-quiet,.is-danger,.is-destroy),.s-dialog .s-btn:not(.is-main,.is-quiet,.is-danger,.is-destroy){background:hsl(var(--secondary))}
+.s-icon{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;color:hsl(var(--muted-foreground))}
+.s-spin{animation:s-spin .9s linear infinite}@keyframes s-spin{to{transform:rotate(1turn)}}
+
+/* ── 6. segmented: a choice of 2–5 that changes what is below. The blue line under the chosen one is the kiosk's own language mark ── */
+.s-seg{display:inline-flex;max-width:100%;border-radius:12px;background:hsl(var(--secondary))}
+.s-seg button{position:relative;flex:1 1 auto;min-height:48px;min-width:56px;padding:0 18px;border-radius:12px;font-size:17px;isolation:isolate;line-height:20px;text-align:center;color:hsl(var(--muted-foreground));white-space:nowrap;transition:background .18s,color .18s}
+.s-seg [aria-pressed=true]::before,.s-seg [aria-selected=true]::before{content:"";position:absolute;z-index:-1;inset:3px;border-radius:9px;background:hsl(var(--card))}
+.s-seg [aria-pressed=true],.s-seg [aria-selected=true]{color:hsl(var(--foreground));font-weight:600}
+.s-seg [aria-pressed=true]::after,.s-seg [aria-selected=true]::after{content:"";position:absolute;left:18px;right:18px;bottom:8px;height:2px;border-radius:2px;background:hsl(var(--primary))}
+.s-seg .s-short{display:none}
+.s-seg .s-dot{position:absolute;top:9px;right:9px;width:7px;height:7px;border-radius:50%;background:hsl(var(--warning))}
+@media (max-width:599px){.s-seg{display:flex}.s-seg button{padding:0 8px;min-width:0}.s-seg .s-long{display:none}.s-seg .s-short{display:inline}
+  .s-seg [aria-pressed=true]::after,.s-seg [aria-selected=true]::after{left:14px;right:14px}}
+
+/* ── 7. switch: saves at once. 48×28 inside a 60×44 target ── */
+.s-switch{flex:none;display:grid;place-items:center;width:60px;height:44px;margin-right:-6px}
+.s-switch::before{content:"";grid-area:1/1;width:48px;height:28px;border-radius:14px;background:hsl(var(--input));transition:background .18s}
+.s-switch::after{content:"";grid-area:1/1;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(7,26,85,.3);transform:translateX(-10px);transition:transform .18s var(--ease)}
+.s-switch[aria-checked=true]::before{background:hsl(var(--primary))}
+.s-switch[aria-checked=true]::after{transform:translateX(10px)}
+.s-switch[disabled]{opacity:.45}
+.s-check{flex:none;display:grid;place-items:center;width:44px;height:44px;margin:0 -10px}
+.s-check i{display:grid;place-items:center;width:26px;height:26px;border-radius:9px;border:2px solid hsl(var(--input));background:#fff;color:#fff}
+.s-check svg{width:18px;height:18px;stroke-width:3;opacity:0}
+.s-check[aria-checked=true] i{background:hsl(var(--primary));border-color:hsl(var(--primary))}
+.s-check[aria-checked=true] svg{opacity:1}
+
+/* ── 8. field: label above, edge visible, the help or the error below. Search is the same field without a label ── */
+.s-field{display:grid;gap:6px;align-content:start}
+.s-field>label,.s-label{font-size:15px;line-height:20px;font-weight:600}
+.s-in{display:block;width:100%;min-height:48px;padding:11px 14px;border:1px solid hsl(var(--input));border-radius:12px;background:hsl(var(--card));font-size:17px;line-height:24px;appearance:none;-webkit-appearance:none}
+textarea.s-in{resize:none;field-sizing:content;min-height:48px}
+.s-in::placeholder{color:#5B6FA3;opacity:1}
+.staff .s-in:focus,.s-in.is-focus{outline:2px solid hsl(var(--primary));outline-offset:-1px;border-color:hsl(var(--primary));border-radius:12px}
+.s-in[aria-invalid=true]{border-color:hsl(var(--destructive));box-shadow:inset 0 0 0 1px hsl(var(--destructive))}
+.s-in[readonly],.s-in[disabled]{background:hsl(var(--muted));border-color:transparent;color:hsl(var(--muted-foreground))}
+.s-help{font-size:15px;line-height:20px;color:hsl(var(--muted-foreground));text-wrap:pretty}
+.s-help.is-bad{color:hsl(var(--destructive));font-weight:600}
+.s-pick{position:relative}.s-pick .s-in{padding-right:44px;cursor:pointer}.s-pick svg{position:absolute;right:13px;top:14px;color:hsl(var(--muted-foreground));pointer-events:none}
+.s-search{position:relative}.s-search .s-in{padding-left:46px}.s-search>svg{position:absolute;left:15px;top:14px;color:hsl(var(--muted-foreground))}
+
+/* ── 9. status word: only when something is not as usual, or when the state is the answer. Never without the word ── */
+.s-state{display:inline-flex;align-items:center;gap:7px;font-size:15px;line-height:20px;font-weight:600;white-space:nowrap}
+.s-state::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor}
+.s-state.is-ok{color:hsl(var(--success))}.s-state.is-wait{color:hsl(var(--warning))}.s-state.is-bad{color:hsl(var(--destructive))}.s-state.is-off{color:hsl(var(--muted-foreground))}
+.s-state.is-off::before{background:none;box-shadow:inset 0 0 0 2px currentColor}
+
+/* ── 10. what floats: sheet (work), dialog (a question), toast (an answer). The only shadows of the staff areas ── */
+.s-veil{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:24px 24px calc(24px + var(--keyboard-height,0px));background:rgba(7,26,85,.36)}
+.s-sheet{display:flex;flex-direction:column;width:min(100%,var(--w,560px));max-height:calc(100dvh - 48px - var(--keyboard-height,0px));border-radius:24px;background:hsl(var(--card));box-shadow:var(--lift);overflow:hidden}
+.s-sheet>header{flex:none;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid hsl(var(--border))}
+.s-sheet>header h2{text-align:center;font-size:18px;line-height:24px;font-weight:600}
+.s-sheet>header>:first-child{justify-self:start}.s-sheet>header>:last-child{justify-self:end}
+.s-sheet>.s-body{overflow-y:auto;overscroll-behavior:contain;padding:24px;display:grid;gap:22px;align-content:start}
+.s-dialog{width:min(100%,400px);padding:26px 24px 20px;border-radius:24px;background:hsl(var(--card));box-shadow:var(--lift);display:grid;gap:8px}
+.s-dialog .s-actions{margin-top:16px;display:grid;grid-template-columns:1fr 1fr}
+.s-toast{position:fixed;z-index:60;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;align-items:center;gap:8px;max-width:calc(100vw - 32px);width:max-content;min-height:56px;padding:8px 20px;border-radius:12px;background:hsl(var(--foreground));color:#fff;font-weight:500;box-shadow:var(--lift)}
+.s-toast svg{flex:none}
+.s-toast button{min-height:44px;margin:0 -10px 0 8px;padding:0 12px;font-weight:600;text-decoration:underline;text-underline-offset:4px;white-space:nowrap}
+.s-toast :focus-visible{outline-color:#fff}
+.s-savebar{position:fixed;z-index:40;left:0;right:0;bottom:0;background:hsl(var(--card));box-shadow:0 -1px 0 hsl(var(--border)),0 -12px 32px rgba(7,26,85,.08);padding-bottom:env(safe-area-inset-bottom,0px)}
+.s-savebar>div{max-width:1194px;margin:0 auto;padding:12px var(--m);display:flex;align-items:center;gap:10px;min-height:68px}
+.s-savebar p{flex:1;min-width:0}
+@media (max-width:599px){
+  .s-veil.is-sheet{padding:0 0 var(--keyboard-height,0px);align-items:end;place-items:end stretch}
+  .s-sheet{width:100%;max-height:calc(100dvh - 20px - var(--keyboard-height,0px));height:calc(100dvh - 20px - var(--keyboard-height,0px));border-radius:24px 24px 0 0}
+  .s-sheet.is-short{height:auto}
+  .s-sheet>.s-body{padding:20px 20px calc(28px + env(safe-area-inset-bottom,0px))}
+  .s-savebar p.s-sub{font-size:15px;line-height:19px}
+}
+
+/* ── 11. nothing yet, reading, not read ── */
+.s-none{display:grid;align-content:center;justify-items:center;gap:6px;padding:44px 24px;text-align:center}
+.s-none img{height:72px;margin-bottom:8px}.s-none .s-btn{margin-top:12px}
+.s-none .s-sub{max-width:40ch}
+.s-bone{height:14px;border-radius:7px;background:hsl(var(--secondary));animation:s-bone 1.4s ease-in-out infinite alternate}@keyframes s-bone{to{opacity:.45}}
+.s-warn{display:flex;gap:12px;align-items:flex-start;padding:14px 20px;border-radius:12px;background:hsl(var(--card));margin-bottom:20px}
+.s-warn>div{flex:1}.s-warn>.s-btn{margin:-10px -10px -10px 0}
+@media (max-width:599px){.s-warn{flex-wrap:wrap}.s-warn>div{flex:1 1 70%}.s-warn>.s-btn{margin:-6px 0 -8px 22px}}
+.s-warn>svg{margin-top:2px;color:hsl(var(--destructive))}.s-warn.is-wait>svg{color:hsl(var(--warning))}
+
+/* ── 12. motion: it says where a thing came from, 180–280 ms ── */
+@media (prefers-reduced-motion:no-preference){
+  .s-veil{animation:s-fade .18s ease-out}.s-sheet,.s-dialog{animation:s-rise .28s var(--ease)}.s-toast{animation:s-toast .28s var(--ease)}.s-savebar{animation:s-up .24s var(--ease)}
+  @keyframes s-fade{from{opacity:0}}@keyframes s-rise{from{opacity:0;transform:translateY(24px)}}@keyframes s-up{from{transform:translateY(100%)}}@keyframes s-toast{from{opacity:0;transform:translate(-50%,16px)}}
+}
+
+/* ── 13. the bar: one level of places. At the top from 700 px, at the bottom below ── */
+.s-bar{position:sticky;top:0;z-index:30;background:hsl(var(--background));padding-top:env(safe-area-inset-top,0px)}
+.s-bar>div{height:64px;max-width:1194px;margin:0 auto;padding:0 var(--m);display:flex;align-items:center;gap:4px}
+.s-bar img{height:30px;margin-right:18px}
+.s-bar nav{display:flex;gap:4px}
+.s-bar .s-sp{flex:1}
+.s-bar button{position:relative;height:64px;min-width:44px;padding:0 14px;font-size:17px;color:hsl(var(--muted-foreground));white-space:nowrap}
+.s-bar>div>button:last-child{margin-right:-14px}
+.s-bar :is([aria-current],.is-here){color:hsl(var(--foreground));font-weight:600}
+.s-bar nav :is([aria-current],.is-here)::after{content:"";position:absolute;left:14px;right:14px;bottom:12px;height:3px;border-radius:2px;background:hsl(var(--primary))}
+@media (hover:hover){.s-bar button:hover{color:hsl(var(--foreground))}}
+.s-tabs{display:none}
+@media (max-width:699px){.s-bar nav{display:none}.s-page.has-tabs{padding-bottom:calc(110px + env(safe-area-inset-bottom,0px))}
+  .s-tabs{position:fixed;z-index:30;inset:auto 0 0;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:hsl(var(--card));box-shadow:0 -1px 0 hsl(var(--border));padding-bottom:env(safe-area-inset-bottom,0px)}
+  .s-tabs button{position:relative;height:62px;min-width:0;display:grid;place-content:center;justify-items:center;gap:3px;font-size:13px;line-height:16px;color:hsl(var(--muted-foreground))}
+  .s-tabs :is([aria-current],.is-here){color:hsl(var(--primary));font-weight:600}
+  .s-tabs :is([aria-current],.is-here)::before{content:"";position:absolute;top:0;left:50%;width:28px;margin-left:-14px;height:3px;border-radius:0 0 3px 3px;background:currentColor}
+  html:has(.s-savebar) .s-tabs{visibility:hidden}} /* only one thing at the bottom of a phone */
+
+/* ── 14. a value that can be changed in place; the product's picture; the two display sizes ── */
+.s-value{min-height:44px;min-width:92px;padding:0 13px;border-radius:12px;background:#E7EEFA;font-weight:600;text-align:center;white-space:nowrap}
+.s-pic{width:52px;height:52px;flex:none;object-fit:contain}
+.s-pic.is-photo{border-radius:12px;object-fit:cover}
+span.s-pic{display:grid;place-items:center;color:hsl(var(--input))}
+.s-big{font-size:96px;line-height:96px;font-weight:600;letter-spacing:-.045em}
+.s-word{font-size:44px;line-height:52px;font-weight:600;letter-spacing:-.025em}
+@media (max-width:599px){.s-big{font-size:80px;line-height:80px}.s-word{font-size:38px;line-height:44px}}
+.s-row.is-on,.s-row.is-on+.s-row::before{background:hsl(var(--secondary))}
+.staff.is-layer{min-height:0}
+.staff{-webkit-touch-callout:default}
+.staff [tabindex="-1"]:focus{outline:none}
+
+/* ── 15. menu: the choices of one word in a title, or of "…" ── */
+.s-menu{position:fixed;z-index:51;min-width:240px;max-width:min(340px,calc(100vw - 24px));overflow-y:auto;overscroll-behavior:contain;padding:6px;border-radius:20px;background:hsl(var(--card));box-shadow:var(--lift)}
+.s-menu button{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:8px 14px;border-radius:14px}
+.s-menu button>span{flex:1;min-width:0;display:grid}
+.s-menu button svg{color:hsl(var(--primary))}
+.s-menu .is-danger{color:hsl(var(--destructive))}
+.s-menu hr{height:1px;border:0;margin:6px 14px;background:hsl(var(--border))}
+.s-menu .s-who{padding:10px 14px 8px}
+.s-menu button[disabled]{opacity:.45}
+@media (hover:hover){.s-menu button:not([disabled]):hover{background:hsl(var(--muted))}}
+.s-menu button:active{background:hsl(var(--secondary))}
+.s-pickword{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin:-2px 0;color:hsl(var(--primary));font-weight:600;text-align:left}
+.s-pickword svg{width:.72em;height:.72em;stroke-width:2.6}
+
+/* ── 16. the messages of sonner (toast.success, toast.error …) in the same clothes ── */
+html:has(.staff) [data-sonner-toaster]{--width:min(480px,calc(100vw - 32px))!important;font-family:var(--font-display);left:50%!important;right:auto!important;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom,0px))!important}
+html:has(.staff) [data-sonner-toast]{width:100%!important;min-height:56px;padding:12px 20px!important;gap:12px!important;border:0!important;border-radius:12px!important;background:hsl(var(--foreground))!important;color:#fff!important;font-size:17px!important;line-height:22px;font-weight:500;box-shadow:var(--lift)!important}
+html:has(.staff) [data-sonner-toast] [data-icon]{margin:0!important}
+@media (max-width:699px){html:has(.staff) [data-sonner-toaster]{bottom:calc(76px + env(safe-area-inset-bottom,0px))!important}.s-toast{bottom:calc(76px + env(safe-area-inset-bottom,0px))}}
+
+/* ── 17. the door and the guide: the thing on the wall, the words on a white leaf ── */
+.s-leaf{min-height:100dvh;display:grid;grid-template-columns:38% minmax(0,1fr)}
+.s-pane{position:sticky;top:0;height:100dvh;display:flex;flex-direction:column;padding:calc(10px + env(safe-area-inset-top,0px)) var(--m) 32px;overflow:hidden}
+.s-paper{background:hsl(var(--card));padding:calc(10px + env(safe-area-inset-top,0px)) 64px 64px;min-width:0}
+.s-back{display:inline-flex;align-items:center;gap:4px;align-self:flex-start;min-height:44px;margin-left:-7px;padding-right:10px;font-weight:600;position:relative;z-index:1}
+.s-halves{position:relative;margin:auto;width:min(240px,60%);aspect-ratio:1332/1423}
+.s-halves img{position:absolute;inset:0;width:100%;height:100%;transform:translateX(calc(var(--open)*var(--side)));transition:transform .7s var(--ease)}
+.s-door .s-paper{display:grid;align-content:center;padding-bottom:calc(24px + var(--keyboard-height,0px))}
+.s-form{width:100%;max-width:400px;margin:0 auto;display:grid;gap:18px}
+.s-form .s-lead{color:hsl(var(--muted-foreground));margin:-8px 0 6px;text-wrap:pretty}
+.s-form .s-in{min-height:56px;padding:15px 16px}
+.s-form .s-btn.is-main{min-height:56px;width:100%}
+.s-form .s-after{justify-self:start;margin:-4px 0 0 -10px}
+.s-secret{position:relative}.s-secret .s-in{padding-right:76px}.s-secret button{position:absolute;right:6px;top:6px;min-height:44px;padding:0 12px;color:hsl(var(--primary));font-weight:600;font-size:15px}
+.s-code{position:relative}
+.s-code input{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:24px;border:0}
+.s-code div{display:grid;grid-template-columns:repeat(3,1fr) 10px repeat(3,1fr);gap:8px}
+.s-code i{height:64px;display:grid;place-items:center;border:1px solid hsl(var(--input));border-radius:12px;font:600 28px/1 var(--font-display);background:hsl(var(--card))}
+.s-code input:focus~div .is-now{outline:3px solid hsl(var(--primary));outline-offset:-2px;border-color:transparent}
+.s-code input[aria-invalid=true]~div i{border-color:hsl(var(--destructive))}
+.s-qr{margin:auto;width:min(100%,300px);aspect-ratio:1;padding:20px;border-radius:20px;background:#fff}
+.s-steps{counter-reset:n;display:grid;gap:14px}
+.s-steps>li{counter-increment:n;position:relative;padding-left:34px;text-wrap:pretty}
+.s-steps>li::before{content:counter(n);position:absolute;left:0;color:hsl(var(--primary));font-weight:600}
+.s-key{display:flex;align-items:center;gap:8px;margin-top:8px;padding:6px 6px 6px 14px;border-radius:12px;background:hsl(var(--muted));overflow-wrap:anywhere;font-size:15px;line-height:20px;letter-spacing:.04em}
+.s-key>span{flex:1}
+.s-only-phone{display:none}
+@media (max-width:999px){
+  .s-leaf{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr}
+  .s-pane{position:relative;height:auto;padding-bottom:24px}
+  .s-paper{padding:32px var(--m) 64px}
+  .s-door .s-pane{height:330px}.s-door .s-paper{align-content:start;padding-top:44px}.s-halves{width:190px}
+  .s-door.has-qr .s-pane{height:auto}.s-qr{width:250px;padding:16px;margin:4px auto 8px}
+}
+@media (max-width:599px){
+  .s-door .s-pane{height:128px}.s-halves{position:absolute;right:36px;bottom:22px;width:76px}
+  .s-door .s-paper{padding-top:28px}.s-form{gap:16px}.s-code div{gap:6px;grid-template-columns:repeat(3,1fr) 4px repeat(3,1fr)}
+  .s-door.has-qr:not(.is-open) :is(.s-qr,.s-qrnote){display:none}.s-door.has-qr .s-pane{height:auto}
+  .s-only-phone{display:revert}.s-only-wide{display:none}
+}
+.s-late{animation:s-late .3s .25s both}@keyframes s-late{from{opacity:0}}
+
+/* ── 18. search and the acts of a list ── */
+.s-tools{display:flex;gap:10px;align-items:center;margin-bottom:24px}
+.s-tools>.s-search{flex:0 1 340px;min-width:0}
+.s-tools>.s-sp{flex:1}
+@media (max-width:599px){.s-tools{margin-bottom:16px;flex-wrap:wrap}.s-tools>.s-search{flex:1 1 160px}}
+
+/* ── 19. the consultant's shelf and guide ── */
+.s-shelf{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:28px 20px}
+.s-shelf button{display:block;width:100%;border-radius:20px}
+.s-shelf .s-shot{display:grid;place-items:center;height:184px;border-radius:20px;background:hsl(var(--card));transition:background .12s}
+.s-shelf .s-pic{width:auto;max-width:78%;height:136px}
+.s-shelf .s-main{display:grid;padding:12px 4px 0}
+@media (hover:hover){.s-shelf button:hover .s-shot{background:hsl(var(--muted))}}
+.s-shelf button:active .s-shot{background:hsl(var(--secondary))}
+.s-guide .s-pane>.s-name{margin-top:18px}
+.s-stand{flex:1;min-height:0;align-self:center;width:100%;max-width:320px;height:auto;max-height:320px;margin:auto 0}
+span.s-stand svg{width:72px;height:72px;stroke-width:1.2}
+.s-watch{align-self:center}
+.s-lang{display:flex;justify-content:flex-end;margin-bottom:20px}
+.s-guide .s-label{color:hsl(var(--muted-foreground))}
+.s-say li{padding:14px 0 18px;font-size:22px;line-height:30px;letter-spacing:-.01em;text-wrap:pretty;white-space:pre-wrap}
+.s-say li+li{border-top:1px solid hsl(var(--border))}
+.s-advice{margin:10px -24px 0;padding:18px 24px 22px;border-radius:20px;background:hsl(var(--background))}
+.s-advice p,.s-read p{margin-top:6px;white-space:pre-wrap;text-wrap:pretty}
+.s-read{margin-top:32px;max-width:64ch}
+@media (max-width:999px){
+  .s-shelf{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .s-guide .s-pane{display:grid;grid-template:"back back" 44px "name pic" auto "watch pic" 1fr/1fr 260px;column-gap:24px;min-height:330px}
+  .s-back{grid-area:back;justify-self:start}.s-name{grid-area:name}.s-guide .s-stand{grid-area:pic;height:240px;margin:0;align-self:end}.s-watch{grid-area:watch;align-self:start;margin-top:20px}
+  .s-guide .s-paper{position:relative;padding-top:28px}
+}
+@media (max-width:599px){
+  .s-shelf{display:block;border-radius:20px;background:hsl(var(--card));overflow:clip}
+  .s-shelf li+li button::before{content:"";position:absolute;top:0;left:88px;right:20px;height:1px;background:hsl(var(--border))}
+  .s-shelf button{position:relative;display:flex;align-items:center;gap:16px;min-height:76px;padding:8px 20px;border-radius:0}
+  .s-shelf .s-shot{width:52px;height:60px;border-radius:0;background:none!important}.s-shelf .s-pic{width:52px;max-width:none;height:52px}.s-shelf .s-main{padding:0;flex:1;text-align:left}
+  .s-guide .s-pane{grid-template-columns:1fr 112px;min-height:0;padding-bottom:18px;column-gap:14px}.s-guide .s-pane>.s-name{margin-top:8px}.s-guide .s-stand{height:124px}
+  .s-guide .s-lang{margin-bottom:12px}.s-advice{margin-inline:-8px;padding:16px 16px 18px}
+  .s-say li{font-size:20px;line-height:27px;padding:10px 0 14px}
+}
