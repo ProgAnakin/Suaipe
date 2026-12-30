@@ -52,7 +52,7 @@ The shop gets a contact, with consent, and numbers it can use.
 *Vitrine* is Portuguese and French for a shop window. The kiosk is a bright showroom, and the logo is its architecture: everything you can touch is made of the
 logo's blue glass, and everything that carries something is white.
 
-<img src="docs/media/look-logo.jpg" width="100%" alt="The logo is two halves of blue glass. It opens for a question, one half for No and one for Yes, and closes on the answer behind the product"/>
+<img src="docs/media/look-logo.jpg" width="100%" alt="The logo, an S of blue glass in two pieces that fit; the No and Yes buttons made of the same glass; and the S behind the product it recommends"/>
 
 The buttons are bars of the same glass, cut at the logo's angle. Colours, type, card and podium come from one small set of rules:
 

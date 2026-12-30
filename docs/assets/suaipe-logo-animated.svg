@@ -24,21 +24,21 @@
         84%      { transform: translate(0,14px) rotate(0deg) scale(.92); opacity:0; }
         92%,100% { transform: translate(0,0) rotate(0deg) scale(1); opacity:1; }
       }
-      .like  { animation: like 8.4s ease-out infinite; transform-origin: 158px 132px; }
+      .like  { opacity:0; animation: like 8.4s ease-out infinite; transform-origin: 158px 132px; }
       @keyframes like {
         0%,11%   { opacity:0; transform: scale(1.6) rotate(-14deg); }
         16%      { opacity:1; transform: scale(1)   rotate(-14deg); }
         30%      { opacity:1; transform: scale(1)   rotate(-14deg); }
         36%,100% { opacity:0; transform: scale(1)   rotate(-14deg); }
       }
-      .nope  { animation: nope 8.4s ease-out infinite; transform-origin: 282px 132px; }
+      .nope  { opacity:0; animation: nope 8.4s ease-out infinite; transform-origin: 282px 132px; }
       @keyframes nope {
         0%,57%   { opacity:0; transform: scale(1.6) rotate(14deg); }
         62%      { opacity:1; transform: scale(1)   rotate(14deg); }
         76%      { opacity:1; transform: scale(1)   rotate(14deg); }
         82%,100% { opacity:0; transform: scale(1)   rotate(14deg); }
       }
-      .hint  { animation: hint 8.4s ease-in-out infinite; }
+      .hint  { opacity:0; animation: hint 8.4s ease-in-out infinite; }
       @keyframes hint {
         0%,9%    { opacity:.0; }
         13%,28%  { opacity:.9; }
