@@ -286,4 +286,15 @@ describe("on-session-created: the customer's language, all of it", () => {
         expect(htmlContent).not.toContain("undefined");
       }
     });
+
+  it("the discount is for the product of the match, in every language: nothing promises it on another one", async () => {
+    const said = { it: "solo su questo prodotto", en: "for this product only", pt: "só para este produto", es: "solo para este producto", fr: "que pour ce produit" };
+    world.tables.email_template = Object.keys(said).map(template);
+    for (const language of Object.keys(said)) await deliver({ language });
+    world.mails.forEach((mail, i) => {
+      expect(mail.htmlContent).toContain(Object.values(said)[i]);
+      expect(mail.htmlContent).not.toMatch(/qualsiasi altro|any other|qualquer outro|cualquier otro|ou un autre/i);
+    });
+    expect(world.mails).toHaveLength(5);
+  });
 });

@@ -67,7 +67,7 @@ database before reading the warning in [`docs/deployment.md`](docs/deployment.md
 
 ### Changed — the customer's e-mail
 - A light page with the logo, in the colours of the app: greeting, product, the discount and its code, three steps, footer. About a quarter shorter; no emoji, no capitals, no
-  repeated instructions. It says the discount that is in the code. Works without pictures and stays light in dark mode where the program allows it.
+  repeated instructions. It says the discount that is in the code. The discount is for the recommended product only: "your match or any other" is gone from the five languages. Works without pictures and stays light in dark mode where the program allows it.
 - **Manager → E-mail shows the real e-mail**, made by the same code that sends it (`supabase/functions/on-session-created/email.ts`), in the language chosen; before, it was a drawing with
   English words in every language.
 - **A word from the store**: an optional text per language (opening hours, a thank-you). **To apply:** `20261230000001_email_note.sql`; until then the field is not shown.
