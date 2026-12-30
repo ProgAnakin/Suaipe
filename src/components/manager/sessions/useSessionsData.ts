@@ -8,9 +8,11 @@ import { fetchAllPages } from "@/lib/fetchAllPages";
 import { ilikeAny } from "@/lib/postgrestFilter";
 import { endOfLocalDayISO, startOfLocalDayISO } from "@/lib/dayRange";
 import {
+  canResendEmail,
   formatDate,
   isCodeExpired,
   RESEND_REFUSALS,
+  RESEND_WINDOW_MS,
   sessionProductName,
   Session,
   SessionKpi,
@@ -38,6 +40,8 @@ export function useSessionsData({ storeId, isGlobal }: UseSessionsDataOpts) {
   const [totalCount, setTotalCount]   = useState(0);
   const [loading, setLoading]         = useState(true);
   const [listError, setListError]     = useState(false);
+  /** the search the list on screen answers: a single result may only open itself for the words still in the field */
+  const [answerFor, setAnswerFor]     = useState("");
   /** the tiles have reads of their own: the list answering well must not hide that they could not be read */
   const [kpiError, setKpiError]       = useState(false);
   const [negadoError, setNegadoError] = useState(false);
@@ -49,7 +53,6 @@ export function useSessionsData({ storeId, isGlobal }: UseSessionsDataOpts) {
   const [search, setSearch]                 = useState("");
   const debouncedSearch                     = useDebounce(search, 300);
   const [statusFilter, setStatusFilter]     = useState<StatusFilter>("all");
-  const [showAdvanced, setShowAdvanced]     = useState(false);
   const [filterDateFrom, setFilterDateFrom] = useState("");
   const [filterDateTo, setFilterDateTo]     = useState("");
   const [filterProductId, setFilterProductId] = useState("");
@@ -69,13 +72,13 @@ export function useSessionsData({ storeId, isGlobal }: UseSessionsDataOpts) {
 
   // Options of the "product" filter: the live catalogue (what the store really sells), not the
   // bundled demo products.
-  const [productOptions, setProductOptions] = useState<{ id: string; name: string }[]>(
-    () => bundledProducts.map((p) => ({ id: p.id, name: p.name })),
+  const [productOptions, setProductOptions] = useState<{ id: string; name: string; image_url: string | null }[]>(
+    () => bundledProducts.map((p) => ({ id: p.id, name: p.name, image_url: p.image })),
   );
   useEffect(() => {
     let alive = true;
-    supabase.from("custom_products").select("id, name").order("name").then(({ data }) => {
-      if (alive && data && data.length > 0) setProductOptions(data as { id: string; name: string }[]);
+    supabase.from("custom_products").select("id, name, image_url").order("name").then(({ data }) => {
+      if (alive && data && data.length > 0) setProductOptions(data);
     });
     return () => { alive = false; };
   }, []);
@@ -130,7 +133,8 @@ export function useSessionsData({ storeId, isGlobal }: UseSessionsDataOpts) {
       if (statusFilter === "sent") query = query.eq("email_sent", true);
       else {
         query = query.eq("email_sent", false);
-        if (statusFilter === "processing") query = query.gte("created_at", processingCutoff);
+        if (statusFilter === "resend") query = query.lt("created_at", processingCutoff).gte("created_at", new Date(Date.now() - RESEND_WINDOW_MS).toISOString());
+        else if (statusFilter === "processing") query = query.gte("created_at", processingCutoff);
         else query = query.lt("created_at", processingCutoff).filter("discount_code", statusFilter === "no_email" ? "not.is" : "is", null);
       }
     }
@@ -147,6 +151,7 @@ export function useSessionsData({ storeId, isGlobal }: UseSessionsDataOpts) {
     if (error) { console.error("[suaipe] sessions fetch failed:", error.message); return; } // keep what is on screen, and say so
     setSessions((data ?? []) as Session[]);
     setTotalCount(count ?? 0);
+    setAnswerFor(debouncedSearch);
   }, [storeId, isGlobal, currentPage, debouncedSearch, statusFilter, filterDateFrom, filterDateTo, filterProductId, filterMatchMin, filterMatchMax]);
 
   const fetchNegado = useCallback(async () => {
@@ -197,7 +202,7 @@ export function useSessionsData({ storeId, isGlobal }: UseSessionsDataOpts) {
   }, []);
 
   const markRedeemed = useCallback(async (s: Session) => {
-    if (redeemingId) return;
+    if (redeemingId) return false;
     setRedeemingId(s.id);
     const { data: rowsUpdated, error } = await supabase.rpc("mark_code_redeemed", { p_session_id: s.id });
     if (!error && (rowsUpdated ?? 0) > 0) {
@@ -220,6 +225,7 @@ export function useSessionsData({ storeId, isGlobal }: UseSessionsDataOpts) {
       toast.error(`Error: ${error.message}`);
     }
     setRedeemingId(null);
+    return !error && (rowsUpdated ?? 0) > 0;
   }, [redeemingId, fetchSessions, fetchKpiData]);
 
   const resendEmail = useCallback(async (s: Session) => {
@@ -274,8 +280,8 @@ export function useSessionsData({ storeId, isGlobal }: UseSessionsDataOpts) {
     ]);
 
     downloadTextFile(`suaipe-sessions-${new Date().toISOString().slice(0, 10)}.csv`, toCsv([headers, ...csvRows], ";"));
-    if (truncated) toast.warning(`${rows.length} sessions exported — the export stops at ${rows.length}; narrow it by store or date for the rest.`);
-    else toast.success(`${rows.length} sessions exported to CSV.`);
+    if (truncated) toast.warning(`${rows.length} sign-ups exported — the export stops at ${rows.length}, there are more.`);
+    else toast.success(`${rows.length} sign-ups exported.`);
     setExporting(false);
   }, [storeId, isGlobal]);
 
@@ -288,7 +294,7 @@ export function useSessionsData({ storeId, isGlobal }: UseSessionsDataOpts) {
       .lt("created_at", new Date(Date.now() - 7 * 24 * 3_600_000).toISOString());
     if (!isGlobal) query = query.eq("store_id", storeId);
     const { count, error } = await query;
-    if (error) { setShowPurgeModal(false); toast.error(`Could not count the old sessions: ${error.message}`); return; }
+    if (error) { setShowPurgeModal(false); toast.error(`Could not count the old sign-ups: ${error.message}`); return; }
     setPurgePreviewCount(count ?? 0);
   }, [storeId, isGlobal]);
 
@@ -300,11 +306,11 @@ export function useSessionsData({ storeId, isGlobal }: UseSessionsDataOpts) {
     setPurging(false);
     setShowPurgeModal(false);
     if (error) {
-      toast.error(`Could not delete the old sessions: ${error.message}`);
+      toast.error(`Could not delete the old sign-ups: ${error.message}`);
       return;
     }
     const deleted = data ?? 0;
-    toast.success(`${deleted} sessions deleted successfully.`);
+    toast.success(`${deleted} sign-ups deleted.`);
     fetchSessions();
     fetchKpiData();
     fetchNegado();
@@ -328,6 +334,7 @@ export function useSessionsData({ storeId, isGlobal }: UseSessionsDataOpts) {
     }).length,
     // same precedence as getSessionStatus(): a session younger than 5 minutes is "processing",
     // never "failed" — the button and the list it opens must agree
+    resend:      kpiData.filter(canResendEmail).length,
     failed:      kpiData.filter((s) => {
       if (s.email_sent || s.discount_code) return false;
       return (Date.now() - new Date(s.created_at).getTime()) / 60_000 >= 5;
@@ -361,13 +368,12 @@ export function useSessionsData({ storeId, isGlobal }: UseSessionsDataOpts) {
 
   return {
     // data
-    sessions, totalCount, loading, loadError, negadoCount,
+    sessions, totalCount, loading, loadError, answerFor, negadoCount,
     // pagination
     currentPage, setCurrentPage, totalPages, safePage,
     // filters
     search, setSearch,
     statusFilter, setStatusFilter,
-    showAdvanced, setShowAdvanced,
     filterDateFrom, setFilterDateFrom,
     filterDateTo, setFilterDateTo,
     filterProductId, setFilterProductId,

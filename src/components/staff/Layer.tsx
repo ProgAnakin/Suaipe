@@ -72,6 +72,7 @@ export interface Question {
   text?: ReactNode;
   /** The word on the button that does it. */
   yes: string;
+  /** "" = nothing to choose, one button */
   no?: string;
   /** Red: it deletes, or customers feel it at once. */
   destroy?: boolean;
@@ -88,7 +89,7 @@ export const Dialog = ({ title, text, yes, no = "Cancel", destroy, onYes, onNo, 
           <h2 id={id} className="s-head">{title}</h2>
           <div id={`${id}t`} className="s-sub">{text}</div>
           <div className="s-actions">
-            <button type="button" data-first className="s-btn" onClick={onNo} disabled={!!busy}>{no}</button>
+            {no && <button type="button" data-first className="s-btn" onClick={onNo} disabled={!!busy}>{no}</button>}
             <button type="button" className={`s-btn ${destroy ? "is-destroy" : "is-main"}`} onClick={onYes} disabled={!!busy}>{busy ?? yes}</button>
           </div>
         </div>

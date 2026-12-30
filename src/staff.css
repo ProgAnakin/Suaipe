@@ -118,9 +118,9 @@ html:has(.s-lock) body{overflow:hidden}
 .s-check[aria-checked=true] svg{opacity:1}
 
 /* ── 8. field: label above, edge visible, the help or the error below. Search is the same field without a label ── */
-.s-field{display:grid;gap:6px;align-content:start}
+.s-field{display:grid;grid-template-columns:minmax(0,1fr);gap:6px;align-content:start}
 .s-field>label,.s-label{font-size:15px;line-height:20px;font-weight:600}
-.s-in{display:block;width:100%;min-height:48px;padding:11px 14px;border:1px solid hsl(var(--input));border-radius:12px;background:hsl(var(--card));font-size:17px;line-height:24px;appearance:none;-webkit-appearance:none}
+.s-in{display:block;width:100%;min-width:0;min-height:48px;padding:11px 14px;border:1px solid hsl(var(--input));border-radius:12px;background:hsl(var(--card));font-size:17px;line-height:24px;appearance:none;-webkit-appearance:none}
 textarea.s-in{resize:none;field-sizing:content;min-height:48px}
 .s-in::placeholder{color:#5B6FA3;opacity:1}
 .staff .s-in:focus,.s-in.is-focus{outline:2px solid hsl(var(--primary));outline-offset:-1px;border-color:hsl(var(--primary));border-radius:12px}
@@ -224,7 +224,7 @@ span.s-pic{display:grid;place-items:center;color:hsl(var(--input))}
 .s-pickword svg{width:.72em;height:.72em;stroke-width:2.6}
 
 /* ── 16. the messages of sonner (toast.success, toast.error …) in the same clothes ── */
-html:has(.staff) [data-sonner-toaster]{--width:min(480px,calc(100vw - 32px))!important;font-family:var(--font-display);left:50%!important;right:auto!important;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom,0px))!important}
+html:has(.staff) [data-sonner-toaster]{--width:min(480px,calc(100vw - 32px))!important;width:var(--width)!important;font-family:var(--font-display);left:50%!important;right:auto!important;transform:translateX(-50%);bottom:calc(24px + env(safe-area-inset-bottom,0px))!important}
 html:has(.staff) [data-sonner-toast]{width:100%!important;min-height:56px;padding:12px 20px!important;gap:12px!important;border:0!important;border-radius:12px!important;background:hsl(var(--foreground))!important;color:#fff!important;font-size:17px!important;line-height:22px;font-weight:500;box-shadow:var(--lift)!important}
 html:has(.staff) [data-sonner-toast] [data-icon]{margin:0!important}
 @media (max-width:699px){html:has(.staff) [data-sonner-toaster]{bottom:calc(76px + env(safe-area-inset-bottom,0px))!important}.s-toast{bottom:calc(76px + env(safe-area-inset-bottom,0px))}}
@@ -380,3 +380,26 @@ span.s-stand svg{width:72px;height:72px;stroke-width:1.2}
 .s-savebar .s-btn:not(.is-main,.is-quiet,.is-danger){background:hsl(var(--secondary))}
 .s-savebar .s-break{display:none}
 @media (max-width:699px){.s-savebar>div{flex-wrap:wrap}.s-savebar .s-break{display:block;flex:1 0 100%;height:0;margin:-5px 0}.s-savebar .s-break~.s-btn{flex:1 1 auto;padding:0 10px}}
+
+/* ── 22. customers: the list and the ticket beside it ── */
+.s-split{display:grid;gap:40px;align-items:start}
+@media (min-width:1000px){.s-split{grid-template-columns:420px minmax(0,560px);justify-content:space-between}.s-beside{position:sticky;top:76px;max-height:calc(100dvh - 88px);overflow-y:auto;margin:0 -12px;padding:0 12px 24px;scrollbar-width:none}}
+.s-split .s-tools{margin-bottom:16px;gap:8px}.s-split .s-tools>.s-search{flex:1}.s-split .s-tools .s-icon{margin-right:-12px}
+@media (max-width:599px){.s-split .s-tools{flex-wrap:nowrap}.s-split .s-tools>.s-search{flex:1 1 0}}
+.s-note{display:flex;align-items:center;gap:12px;margin:-6px 0 10px;font-size:15px;line-height:20px}.s-note>:first-child{flex:1}.s-note .s-state{white-space:normal}.s-note .s-btn{margin-right:-10px;font-size:15px;min-height:44px}
+.s-day+.s-day{margin-top:20px}.s-day h2{padding:0 20px 6px;font-size:15px;line-height:20px;font-weight:600;color:hsl(var(--muted-foreground))}
+.s-state.is-plain{color:hsl(var(--muted-foreground))}.s-state.is-plain::before{display:none}
+.s-pager{display:flex;align-items:center;gap:4px;margin:10px -12px 0 20px}.s-pager span{flex:1}.s-pager [disabled]{opacity:.35}
+.s-ticket{display:grid;gap:14px}
+.s-band{position:relative;display:flex;align-items:center;min-height:136px;padding:20px 24px;overflow:hidden}
+.s-band>div{flex:1}.s-band .s-pic{width:auto;max-width:150px;height:112px}
+.s-band.is-ok{background:#DDF3E6;color:hsl(var(--success))}.s-band.is-wait{background:#FCEBCB;color:hsl(var(--warning))}
+.s-band.is-bad{background:#FBE3E1;color:hsl(var(--destructive))}.s-band.is-off{background:hsl(var(--secondary))}
+.s-band.is-off .s-pic,.s-band.is-wait .s-pic{opacity:.55;filter:grayscale(1)}
+.s-stub{display:grid;gap:16px;padding:18px 24px 22px}
+.s-codeline{display:flex;align-items:center;gap:8px;justify-content:space-between;font-size:26px;line-height:34px;font-weight:600;letter-spacing:.01em;overflow-wrap:anywhere}.s-codeline .s-btn{margin-right:-10px}
+.s-facts>div{position:relative;display:flex;gap:16px;padding:13px 24px}
+.s-facts dt{flex:0 0 84px;color:hsl(var(--muted-foreground))}.s-facts dd{flex:1;min-width:0}
+.s-facts>div+div::before{content:"";position:absolute;top:0;left:24px;right:24px;height:1px;background:hsl(var(--border))}
+.s-sheet .s-ticket{margin:-24px -24px -8px;gap:0}.s-sheet .s-ticket .s-group{border-radius:0}.s-sheet .s-facts{border-top:1px solid hsl(var(--border))}
+@media (max-width:599px){.s-sheet .s-ticket{margin:-20px -20px 0}.s-band{padding-inline:20px}.s-stub{padding-inline:20px}.s-facts>div{padding-inline:20px}.s-codeline{font-size:22px}.s-band .s-pic{height:88px;max-width:110px}}

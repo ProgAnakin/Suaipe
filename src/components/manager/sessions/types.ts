@@ -1,4 +1,3 @@
-import { Mail, Clock, AlertCircle, XCircle } from "lucide-react";
 import { products } from "@/data/products";
 import { STORES } from "@/data/stores";
 
@@ -26,19 +25,17 @@ export type SessionKpi = Pick<
   "id" | "email_sent" | "discount_code" | "created_at" | "email_reserved_at" | "code_redeemed"
 >;
 
-export type StatusFilter = "all" | "sent" | "processing" | "no_email" | "failed";
+/** "resend" = what canResendEmail() says yes to */
+export type StatusFilter = "all" | "sent" | "processing" | "no_email" | "failed" | "resend";
+
+export const STATUS_WORDS: Record<Exclude<StatusFilter, "all">, string> = {
+  sent: "E-mail sent", processing: "Being sent now", no_email: "Not sent, code ready", failed: "Not sent, no code", resend: "E-mail that can be sent again",
+};
 
 // Single source of truth for the column list — keeps the paginated list and
 // CSV export in lockstep when the schema drifts.
 export const SESSION_SELECT =
   "id, email, nome, cognome, matched_product_id, product_name, match_percent, email_sent, discount_code, created_at, email_reserved_at, store_id, code_redeemed, code_redeemed_at";
-
-export const STATUS_META = {
-  sent:       { label: "SENT",       icon: Mail,        cls: "border-green-500/40 bg-green-500/10 text-green-400"       },
-  processing: { label: "PROCESSING", icon: Clock,       cls: "border-amber-500/40 bg-amber-500/10 text-amber-400"       },
-  no_email:   { label: "NO EMAIL",   icon: AlertCircle, cls: "border-orange-500/40 bg-orange-500/10 text-orange-400"    },
-  failed:     { label: "FAILED",     icon: XCircle,     cls: "border-destructive/40 bg-destructive/10 text-destructive" },
-} as const;
 
 function productName(id: string): string {
   return products.find((p) => p.id === id)?.name ?? id;
@@ -61,7 +58,7 @@ export function formatDate(iso: string): string {
   });
 }
 
-export function getSessionStatus(s: Session): "sent" | "processing" | "no_email" | "failed" {
+export function getSessionStatus(s: SessionKpi): "sent" | "processing" | "no_email" | "failed" {
   if (s.email_sent) return "sent";
   const ageMin = (Date.now() - new Date(s.created_at).getTime()) / 60_000;
   if (ageMin < 5) return "processing";
@@ -70,7 +67,7 @@ export function getSessionStatus(s: Session): "sent" | "processing" | "no_email"
 }
 
 /** What the customer's e-mail says, in every language. A per-device setting used to change only what this screen showed. */
-const CODE_TTL_MS = 24 * 3_600_000;
+export const CODE_TTL_MS = 24 * 3_600_000;
 
 /** The e-mail promises the code for 24 h "from receipt": one that was sent hours after the quiz counts from the sending. */
 export function codeValidFrom(s: Pick<Session, "email_sent" | "created_at" | "email_reserved_at">): number {
@@ -83,9 +80,9 @@ export function isCodeExpired(s: Pick<Session, "email_sent" | "created_at" | "em
 }
 
 /** The database refuses to send an e-mail for a lead older than this (private.session_email_obstacle). */
-const RESEND_WINDOW_MS = 24 * 3_600_000;
+export const RESEND_WINDOW_MS = 24 * 3_600_000;
 
-export function canResendEmail(s: Session): boolean {
+export function canResendEmail(s: SessionKpi): boolean {
   const status = getSessionStatus(s);
   return (status === "failed" || status === "no_email") && Date.now() - new Date(s.created_at).getTime() < RESEND_WINDOW_MS;
 }
@@ -95,8 +92,8 @@ export const RESEND_REFUSALS: Record<string, string> = {
   already_sent: "This e-mail has already been sent.",
   in_progress: "This e-mail is being sent right now — check again in a few minutes.",
   rate_limited: "This customer got another e-mail less than an hour ago. Try again later.",
-  expired: "This session is more than 24 hours old: its e-mail can no longer be sent.",
-  unknown_session: "This session no longer exists.",
+  expired: "This sign-up is more than 24 hours old: its e-mail can no longer be sent.",
+  unknown_session: "This sign-up no longer exists.",
   not_configured: "The e-mail webhook is missing or disabled in the database — see docs/runbook.md.",
 };
 
@@ -104,4 +101,10 @@ export function hoursUntilExpiry(s: Session): number | null {
   const msLeft = (codeValidFrom(s) + CODE_TTL_MS) - Date.now();
   if (msLeft <= 0) return null;
   return Math.ceil(msLeft / 3_600_000);
+}
+
+/** The discount written in the code itself (SUP-XXXXXXXX##), or null when there is nothing to promise. */
+export function codeDiscount(code: string | null): number | null {
+  const m = /^SUP-[0-9A-Z]{8}(\d{2})$/.exec(code ?? "");
+  return m && m[1] !== "00" ? Number(m[1]) : null;
 }

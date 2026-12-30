@@ -3,6 +3,7 @@ import { downloadTextFile, toCsv } from "@/lib/csv";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Ellipsis } from "lucide-react";
 import type { Product } from "@/data/products";
+import { byDay, timeOnly } from "@/components/staff/days";
 import { Menu, MenuItem } from "@/components/staff/Layer";
 import { Bones, None, Search, Seg, Warn } from "@/components/staff/parts";
 import { auditStoreName, type AuditLogEntry } from "./managerDashboardUtils";
@@ -19,23 +20,6 @@ interface AuditLogTabProps {
 const SHOWN_AT_ONCE = 200;
 
 type ActionFilter = "all" | "activated" | "deactivated";
-
-/** Today / Yesterday / 28 December — the bucket an entry is grouped under. */
-function dayLabel(iso: string): string {
-  const d = new Date(iso);
-  const today = new Date();
-  const yest = new Date();
-  yest.setDate(today.getDate() - 1);
-  const sameDay = (a: Date, b: Date) =>
-    a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
-  if (sameDay(d, today)) return "Today";
-  if (sameDay(d, yest)) return "Yesterday";
-  return d.toLocaleDateString("en-GB", { day: "numeric", month: "long", ...(d.getFullYear() !== today.getFullYear() && { year: "numeric" }) });
-}
-
-function timeOnly(iso: string): string {
-  return new Date(iso).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
-}
 
 /** a deleted card is logged with new_active = false too, but nobody paused it */
 const isPause = (e: AuditLogEntry) => e.new_active === false && e.action !== "quiz_card_delete";
@@ -98,17 +82,7 @@ export const AuditLogTab = ({
     });
   }, [entries, search, filter, entityLabel]);
 
-  // Group the filtered list into ordered [dayLabel, entries] buckets.
-  const groups = useMemo(() => {
-    const map = new Map<string, AuditLogEntry[]>();
-    for (const e of filtered.slice(0, shown)) {
-      const key = dayLabel(e.created_at);
-      const bucket = map.get(key);
-      if (bucket) bucket.push(e);
-      else map.set(key, [e]);
-    }
-    return Array.from(map.entries());
-  }, [filtered, shown]);
+  const groups = useMemo(() => byDay(filtered.slice(0, shown)), [filtered, shown]);
 
   const exportCsv = () => {
     const headers = ["Date", "Time", "Product", "Action", "By", "Store"];
