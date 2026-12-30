@@ -198,8 +198,8 @@ Roles: `manager` / `consulente_responsabile` / `consulente`. RPCs are
 npm run dev         # Vite dev server (http://localhost:8080)
 npm run typecheck   # tsc --noEmit (tsconfig.app.json)
 npm run lint        # eslint (2 known react-refresh warnings, 0 errors)
-npm test            # vitest (462 unit tests)
-npm run test:e2e    # Playwright — all projects (164 browser tests, in-memory backend; E2E_LOOK=2 = on the new look)
+npm test            # vitest (459 unit tests)
+npm run test:e2e    # Playwright — all projects (167 browser tests, in-memory backend; E2E_LOOK=2 = on the new look)
 npm run test:e2e:smoke       # only the ipad-landscape smoke project (what CI requires)
 npm run test:e2e:resilience  # kiosk resilience / layout / chaos + staff areas
 # e2e/ipad/ = the kiosk in Safari on Apple's iPad Simulator (GitHub Mac, .github/workflows/ipad-simulator.yml, advisory; screenshots in the log and artifacts).

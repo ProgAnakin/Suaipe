@@ -6,7 +6,7 @@
 
 [![CI](https://github.com/ProgAnakin/Suaipe/actions/workflows/ci.yml/badge.svg)](https://github.com/ProgAnakin/Suaipe/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/badge/version-2.0.1-0A48D8)](./CHANGELOG.md)
-[![Tests](https://img.shields.io/badge/tests-462%20unit%20%C2%B7%20164%20browser%20%C2%B7%20235%20SQL-0A48D8)](#-quality)
+[![Tests](https://img.shields.io/badge/tests-459%20unit%20%C2%B7%20167%20browser%20%C2%B7%20235%20SQL-0A48D8)](#-quality)
 [![Languages](https://img.shields.io/badge/languages-IT%20EN%20PT%20ES%20FR-4CCAFF)](./src/i18n/translations.ts)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black)](https://react.dev/)
@@ -29,12 +29,12 @@ The shop gets a contact, with consent, and numbers it can use.
 
 <table align="center">
   <tr>
-    <td width="33%"><img src="docs/media/attract.webp" width="100%" alt="The attract screen: the glass S opens and the shop's next product comes out of it"/></td>
+    <td width="33%"><img src="docs/media/attract.webp" width="100%" alt="The attract screen: the shop's next product comes out of the glass S"/></td>
     <td width="33%"><img src="docs/media/quiz.webp" width="100%" alt="The quiz: thick white cards swiped to yes or no, each with a glass object of its topic"/></td>
     <td width="33%"><img src="docs/media/match.webp" width="100%" alt="The match: the two halves of the S close behind the chosen product on its podium"/></td>
   </tr>
   <tr>
-    <td align="center"><b>It calls.</b><br/>The logo opens and the shop's own products come out of it.</td>
+    <td align="center"><b>It calls.</b><br/>The shop's own products come out of the logo.</td>
     <td align="center"><b>It asks.</b><br/>Eight cards, a swipe or a tap. The card follows the finger.</td>
     <td align="center"><b>It answers.</b><br/>The two halves close behind one product. That is the match.</td>
   </tr>
@@ -298,8 +298,8 @@ npm run dev               # http://localhost:8080
 | Layer | What runs | Where |
 |---|---|---|
 | **Types, lint, build** | `tsc`, ESLint, Vite production build, `npm audit` on production dependencies | every push (GitHub Actions) |
-| **Unit: 462 tests** | matching algorithm, validators, CSV / pagination / search-filter helpers, i18n completeness, hooks, the Edge-Function helpers | every push |
-| **Browser: 164 tests** | the **real kiosk** driven end to end against an in-memory backend that can misbehave: dropped and lost responses, hangs, offline, corrupt device storage, hostile input, 5 languages × the whole visit, up to 20 screen sizes × every screen, in both looks, seeded random-tap chaos, a 12-visit soak; and the staff areas with 2,500 leads | smoke on every push; the brute-force suite as its own (advisory) job |
+| **Unit: 459 tests** | matching algorithm, validators, CSV / pagination / search-filter helpers, i18n completeness, hooks, the Edge-Function helpers | every push |
+| **Browser: 167 tests** | the **real kiosk** driven end to end against an in-memory backend that can misbehave: dropped and lost responses, hangs, offline, corrupt device storage, hostile input, 5 languages × the whole visit, up to 20 screen sizes × every screen, in both looks, seeded random-tap chaos, a 12-visit soak; and the staff areas with 2,500 leads | smoke on every push; the brute-force suite as its own (advisory) job |
 | **SQL: 235 checks** | all 67 migrations applied to an empty PostgreSQL, then every role attacks the schema (forged discounts, mass deletion, PIN guessing, cross-store reads…) — the whole suite three times: as shipped, with the second factor enforced, and on a database that had drifted — plus 65 checks of the aal1/aal2 gate | every push |
 
 The browser suite runs on **WebKit** (the engine of a real iPad) in CI. Where WebKit cannot be installed, `E2E_BROWSER=chromium npm run test:e2e` runs the same specs on Chromium with iPad emulation.
