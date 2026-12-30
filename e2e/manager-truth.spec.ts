@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import fs from "node:fs";
 import { MockBackend, seedTables, type Row } from "./support/mock-backend";
 import { boot, T } from "./support/kiosk";
-import { sampleSessions, signInAs } from "./support/staff";
+import { choose, openPlace, sampleSessions, signInAs } from "./support/staff";
 
 // What the staff screens SAY against what the database HAS: a save that was refused is not shown as done, what belongs to one store never
 // reaches another, and the numbers are those of the filter on screen. Every case here was a real defect (docs/qa/REVISAO-14-AGENTES.md).
@@ -19,119 +19,151 @@ const setting = (product_id: string, store_id: string, over: Row = {}): Row =>
   ({ product_id, store_id, active: true, price_override: null, image_url: null, video_url: null, discount_percent: 5, updated_at: new Date().toISOString(), ...over });
 const backendWith = (over: Record<string, Row[]> = {}) => new MockBackend({ ...seedTables(), ...over });
 const row = (b: MockBackend, id = aurae, store = "milano") => b.rows("product_settings").find((r) => r.product_id === id && r.store_id === store);
-const card = (page: Page, name = AURAE) => page.locator("div.overflow-hidden.rounded-2xl").filter({ has: page.getByRole("heading", { name, exact: true }) });
-const line = (page: Page, name = AURAE) => page.locator("div.flex.items-center.gap-3.rounded-xl").filter({ hasText: name });
+/** a product's line in the list; what is beside it (or the sheet) once it is open */
+const line = (page: Page, name = AURAE) => page.locator("[data-product]").filter({ has: page.getByText(name, { exact: true }) });
+const panel = (page: Page, id = aurae) => page.locator(`[data-panel="${id}"]`);
+const inQuiz = (page: Page, name = AURAE) => line(page, name).getByRole("switch");
+const bar = (page: Page) => page.getByRole("region", { name: "Selected products" });
+const more = (page: Page, item: string) => choose(page, "More about these products", item);
 
 async function openCatalog(page: Page, b: MockBackend, role: "manager" | "consulente_responsabile" = "manager") {
   await signInAs(page, b, role, "milano");
   await boot(page, { backend: b, storeId: "milano", path: "/manager" });
-  await expect(page.getByRole("heading", { name: AURAE })).toBeVisible({ timeout: T(20_000) });
+  await expect(line(page)).toBeVisible({ timeout: T(20_000) });
 }
+const openProduct = async (page: Page, name = AURAE) => { await line(page, name).locator(".s-open").click(); };
 async function openGlobal(page: Page, b: MockBackend) {
   await openCatalog(page, b);
-  await page.getByRole("button", { name: /Management/ }).click();
+  await go(page, "All stores");
+  await expect(page.getByText("The catalogue every store starts from.")).toBeVisible();
   await expect(line(page)).toBeVisible();
 }
-const go = async (page: Page, from: string, to: RegExp) => {
-  await page.getByRole("button", { name: from, exact: true }).first().click();
-  await page.getByRole("button", { name: to }).click();
-};
-const chosenDiscount = (page: Page) => card(page).locator("button.rounded-full.bg-primary");
+const go = (page: Page, to: string) => choose(page, /choose the store$/, to);
+const chosenDiscount = (page: Page) => panel(page).getByRole("group", { name: "Code discount" }).locator("[aria-pressed=true]");
 
 test.describe("a store's catalogue", () => {
   test("a refused save is never shown as done: discount, price, video, FAQ, photo, its removal", async ({ page }) => {
     const b = backendWith({ product_settings: [setting(aurae, "milano", { image_url: "https://placeholder.supabase.co/x.jpg" })] });
     await openCatalog(page, b);
     b.fail(SETTINGS, REFUSED, { method: "POST" });
-    const c = card(page), sent = () => b.calls(SETTINGS, "POST").length;
+    const sent = () => b.calls(SETTINGS, "POST").length;
+    await openProduct(page);
+    const c = panel(page);
 
     await c.getByRole("button", { name: "10%" }).click();
     await expect.poll(sent).toBe(1);
     await expect(chosenDiscount(page)).toHaveText("5%");
     await expect(page.getByText(/Not saved/).first()).toBeVisible();
 
-    await c.getByRole("button", { name: /€89,00/ }).click();
+    await c.getByRole("button", { name: /^Price of/ }).click();
     const price = c.getByPlaceholder("€0,00");
     await price.fill("€59,00"); await price.press("Enter");
     await expect.poll(sent).toBe(2);
-    await expect(price).toBeVisible();
+    await expect(price).toHaveValue("€59,00");
     await price.press("Escape");
+    await expect(c.getByRole("button", { name: /^Price of/ })).toHaveText("€89,00");
 
     await c.getByRole("button", { name: /^Video/ }).click();
     const video = c.getByPlaceholder(/youtube\.com\/watch/);
     await video.fill("https://youtu.be/abc"); await video.press("Enter");
     await expect.poll(sent).toBe(3);
-    await expect(video).toBeVisible();
+    await expect(video).toHaveValue("https://youtu.be/abc");
     await video.press("Escape");
 
-    await c.getByRole("button", { name: /FAQ/ }).click();
-    await page.getByPlaceholder("Enter question 1…").fill("Mine?");
-    await page.getByRole("button", { name: /Save FAQ/ }).click();
+    await c.getByRole("button", { name: /Questions in the e-mail/ }).click();
+    const faq = page.getByRole("dialog", { name: "E-mail questions" });
+    await faq.getByLabel("Question 1").fill("Mine?");
+    await faq.getByRole("button", { name: "Save" }).click();
     await expect.poll(sent).toBe(4);
-    await expect(page.getByPlaceholder("Enter question 1…")).toHaveValue("Mine?");
-    await page.getByLabel("Close", { exact: true }).click();
+    await expect(faq.getByLabel("Question 1")).toHaveValue("Mine?");
+    await faq.getByRole("button", { name: "Cancel" }).click(); // what was typed is not thrown away without a question
+    const leave = page.getByRole("alertdialog");
+    await leave.getByRole("button", { name: "Stay" }).click();
+    await expect(faq.getByLabel("Question 1")).toHaveValue("Mine?");
+    await faq.getByRole("button", { name: "Cancel" }).click();
+    await leave.getByRole("button", { name: "Leave" }).click();
+    await expect(faq).toHaveCount(0);
 
-    await c.getByTitle("Remove the per-store image override").click();
+    const ownPhoto = c.getByRole("button", { name: "Back to the catalogue's photo" });
+    await ownPhoto.click();
     await expect.poll(sent).toBe(5);
-    await expect(c.getByTitle("Remove the per-store image override")).toBeVisible();
+    await expect(ownPhoto).toBeEnabled();
 
-    const other = page.locator("div.overflow-hidden.rounded-2xl").filter({ has: page.getByText("Store photo") }).first();
-    await other.locator("input[type=file]").setInputFiles(PHOTO);
+    await openProduct(page, "Brevia GoPress");
+    const file = page.locator('input[type=file][accept="image/*"]');
+    await file.setInputFiles(PHOTO);
     await expect.poll(sent, { timeout: T(9_000) }).toBe(6);
     await expect(page.getByText("Image uploaded.")).toHaveCount(0);
-    await expect(other.locator("input[type=file]")).toBeEnabled();
+    await expect(file).toBeEnabled();
+  });
+
+  test("the switch goes back when the save is refused; while it is asked, nothing says it is done", async ({ page }) => {
+    const b = backendWith();
+    await openCatalog(page, b);
+    b.fail(SETTINGS, REFUSED, { method: "POST" });
+    await inQuiz(page).click();
+    await expect.poll(() => b.calls(SETTINGS, "POST").length).toBe(1);
+    await expect(inQuiz(page)).toBeChecked();
+    await expect(page.getByText("Nothing was saved")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Undo" })).toHaveCount(0);
   });
 
   test("another store: no Undo, no selection, no late or failed answer of the one before", async ({ page }) => {
     const b = backendWith({ product_settings: [setting(aurae, "milano", { active: false, price_override: "€11,00" })] });
     await openCatalog(page, b);
-    await card(page).getByRole("button", { name: /Reactivate/ }).click();
-    await expect(page.getByRole("button", { name: /Undo/ })).toBeVisible();
-    await page.getByLabel(/Select all/).check();
-    await page.getByRole("button", { name: "Deactivate", exact: true }).first().click();
-    await expect(page.getByText(/You are about to/)).toBeVisible();
+    await inQuiz(page).click();
+    await expect(page.getByRole("button", { name: "Undo" })).toBeVisible();
+    await page.getByRole("button", { name: "Select", exact: true }).click();
+    await bar(page).getByRole("button", { name: /^Select all/ }).click();
+    await bar(page).getByRole("button", { name: "Pause" }).click();
+    await expect(page.getByText(/^Pause \d+ products in Milano\?$/)).toBeVisible();
 
     b.fail(SETTINGS, { kind: "status", status: 500 }, { method: "GET", times: 1 });
-    await go(page, "Milano", /Suaipe Lisboa/);
+    await go(page, "Lisboa");
     await expect(page.getByText(/could not be loaded/)).toBeVisible();
     await expect(page.getByText("€11,00")).toHaveCount(0);
-    await expect(page.getByRole("button", { name: /Undo/ })).toHaveCount(0);
-    await expect(page.getByText(/\d+ selected|You are about to/)).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Undo" })).toHaveCount(0);
+    await expect(bar(page)).toHaveCount(0);
 
     b.fail(SETTINGS, { kind: "delay", ms: 1_200 }, { method: "GET", times: 1 });
-    await go(page, "Lisboa", /Suaipe Dublino/);
-    await go(page, "Dublino", /Suaipe Milano/);
+    await go(page, "Dublino");
+    await go(page, "Milano");
     await page.waitForTimeout(1_800);
-    await expect(card(page)).toContainText("€11,00");
+    await expect(line(page)).toContainText("€11,00");
     expect(row(b, aurae, "lisboa")).toBeUndefined();
   });
 
   test("a bulk action does not reach the products that a search has hidden", async ({ page }) => {
     const b = backendWith();
     await openCatalog(page, b);
-    await page.getByLabel(/Select all/).check();
-    await page.getByPlaceholder("Search products…").fill("Aurae");
+    await page.getByRole("button", { name: "Select", exact: true }).click();
+    await bar(page).getByRole("button", { name: /^Select all/ }).click();
+    await page.getByPlaceholder("Search products").fill("Aurae");
     await expect(page.getByText("1 selected")).toBeVisible();
-    await page.getByRole("button", { name: "Deactivate", exact: true }).first().click();
-    await page.getByRole("button", { name: "Confirm" }).click();
+    await bar(page).getByRole("button", { name: "Pause" }).click();
+    await bar(page).getByRole("button", { name: "Cancel" }).click(); // Cancel writes nothing and keeps what was chosen
+    await expect(page.getByText("1 selected")).toBeVisible();
+    expect(b.calls(SETTINGS, "POST")).toHaveLength(0);
+    await bar(page).getByRole("button", { name: "Pause" }).click();
+    await bar(page).getByRole("button", { name: "Pause 1" }).click();
     await expect.poll(() => b.rows("product_settings").filter((r) => r.active === false).map((r) => r.product_id)).toEqual([aurae]);
   });
 
   test("the price file: exports this store's prices, changes only what differs, says what it refused", async ({ page }) => {
     const b = backendWith({ product_settings: [setting(aurae, "milano", { price_override: "€59,00" })] });
     await openCatalog(page, b);
-    const [file] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: /CSV Template/ }).click()]);
+    const [file] = await Promise.all([page.waitForEvent("download"), more(page, "Download the price list")]);
     const text = fs.readFileSync((await file.path())!, "utf8");
     expect(text).toContain("€59,00");
 
-    const upload = (body: string) => page.locator('input[accept=".csv"]').setInputFiles({ name: "p.csv", mimeType: "text/csv", buffer: Buffer.from(body) });
+    const upload = (body: string) => page.getByLabel("Price list file").setInputFiles({ name: "p.csv", mimeType: "text/csv", buffer: Buffer.from(body) });
     await upload(text); // unchanged
     await expect(page.getByText(/differs from the current/)).toBeVisible();
 
     await upload("product_id;price\naurae-pulse-pro;abc\nbrevia-gopress;99\nbrevia-gopress;98\nghost;€1");
-    await expect(page.getByText("Confirm price update")).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "Prices for Milano" })).toBeVisible();
     await expect(page.getByText(/3 lines ignored/)).toBeVisible();
-    await page.getByRole("button", { name: "Apply 1" }).click();
+    await page.getByRole("button", { name: "Save 1" }).click();
     await expect.poll(() => row(b, "brevia-gopress")?.price_override).toBe("€99");
     expect(row(b)!.price_override).toBe("€59,00");
     expect(b.rows("product_settings")).toHaveLength(2);
@@ -144,9 +176,13 @@ test.describe("a store's catalogue", () => {
     ] });
     await openCatalog(page, b);
     const send = async () => {
-      await card(page).getByRole("checkbox").check();
-      await page.getByRole("button", { name: /Send to store/ }).click();
-      await page.getByRole("dialog").getByRole("button", { name: /Lisboa/ }).click();
+      if (!await bar(page).count()) {
+        await page.getByRole("button", { name: "Select", exact: true }).click();
+        await line(page).getByRole("checkbox").click();
+      }
+      await bar(page).getByRole("button", { name: /Send to a store/ }).click();
+      await page.getByRole("dialog").getByRole("radio", { name: "Lisboa" }).click();
+      await page.getByRole("dialog").getByRole("button", { name: "Send" }).click();
     };
     b.fail(SETTINGS, { kind: "status", status: 500 }, { method: "GET", times: 1 });
     await send();
@@ -162,7 +198,7 @@ test.describe("a store's catalogue", () => {
     await openCatalog(page, b);
     await page.context().route(/\/auth\/v1\/user/, (r) => r.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*" }, contentType: "application/json",
       body: JSON.stringify({ id: "11111111-1111-4111-8111-111111111111", email: "manager@example.com", aud: "authenticated" }) }));
-    await card(page).getByRole("button", { name: /Deactivate/ }).click();
+    await inQuiz(page).click();
     await expect.poll(() => b.rows("manager_audit_log").length).toBe(1);
     expect(b.rows("manager_audit_log")[0]).toMatchObject({ product_id: aurae, store_id: "milano", old_active: true, new_active: false });
   });
@@ -170,51 +206,92 @@ test.describe("a store's catalogue", () => {
   test("a product hidden everywhere says so, and a store with nothing active is warned", async ({ page }) => {
     const b = backendWith({ product_global_status: [{ product_id: aurae, hidden: true }] });
     await openCatalog(page, b);
-    await expect(card(page).getByText("Hidden in all stores")).toBeVisible();
-    await expect(page.getByText(/9 of 10 products active/)).toBeVisible();
-    await page.getByLabel(/Select all/).check();
-    await page.getByRole("button", { name: "Deactivate", exact: true }).first().click();
-    await page.getByRole("button", { name: "Confirm" }).click();
+    await expect(page.getByRole("region", { name: "Hidden in all stores" }).locator(`[data-product="${aurae}"]`)).toBeVisible();
+    await expect(inQuiz(page)).toHaveCount(0); // a store cannot bring it back
+    await expect(page.getByText("9 of 10")).toBeVisible();
+    await page.getByRole("button", { name: "Select", exact: true }).click();
+    await bar(page).getByRole("button", { name: /^Select all/ }).click();
+    await bar(page).getByRole("button", { name: "Pause" }).click();
+    await bar(page).getByRole("button", { name: /^Pause \d+$/ }).click();
     await expect(page.getByText("No product is active in this store.")).toBeVisible({ timeout: T(10_000) });
   });
 
   test("a store responsible is not offered what the database refuses them", async ({ page }) => {
     await openCatalog(page, backendWith(), "consulente_responsabile");
-    await expect(page.getByText(/Store photo|^Photo$/)).toHaveCount(0);
-    await page.getByLabel(/Select all/).check();
-    await expect(page.getByRole("button", { name: "Activate", exact: true })).toBeVisible();
-    await expect(page.getByRole("button", { name: /Send to store/ })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /choose the store/ })).toHaveCount(0);
+    await openProduct(page);
+    await expect(panel(page).getByRole("button", { name: /^Video/ })).toBeVisible();
+    await expect(panel(page).getByRole("button", { name: /Change photo|Edit name/ })).toHaveCount(0);
+    await expect(page.locator('input[accept="image/*"]')).toHaveCount(0);
+    await page.getByRole("button", { name: "More about these products" }).click();
+    await expect(page.getByRole("menuitem", { name: "Refresh" })).toBeVisible();
+    await expect(page.getByRole("menuitem", { name: /Add a product/ })).toHaveCount(0);
+    await page.keyboard.press("Escape");
+    await page.getByRole("button", { name: "Select", exact: true }).click();
+    await line(page).getByRole("checkbox").click();
+    await expect(bar(page).getByRole("button", { name: "Activate", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Send to a store/ })).toHaveCount(0);
   });
 });
 
 test.describe("the global catalogue", () => {
   test("hide, archive and a failed read are never shown as done or as empty", async ({ page }) => {
     const b = backendWith();
-    page.on("dialog", (d) => d.accept());
     await openGlobal(page, b);
     b.fail(HIDDEN, REFUSED, { method: "POST" }).fail(PRODUCTS, REFUSED, { method: "PATCH" });
-    await line(page).getByTitle("Hide in all stores").click();
+    const shown = line(page).getByRole("switch"), sure = page.getByRole("alertdialog");
+    await shown.click();
+    await expect(sure).toContainText("in all stores");
+    await sure.getByRole("button", { name: "Cancel" }).click();
+    expect(b.calls(HIDDEN, "POST")).toHaveLength(0);
+    await shown.click();
+    await sure.getByRole("button", { name: "Hide" }).click();
     await expect(page.getByText(/NOT hidden/)).toBeVisible();
-    await expect(line(page).getByTitle("Hide in all stores")).toBeVisible();
-    await line(page).getByTitle("Archive").click();
+    await expect(shown).toBeChecked();
+    await openProduct(page);
+    await page.getByRole("button", { name: "Archive this product" }).click();
+    await sure.getByRole("button", { name: "Cancel" }).click();
+    expect(b.calls(PRODUCTS, "PATCH")).toHaveLength(0);
+    await page.getByRole("button", { name: "Archive this product" }).click();
+    await sure.getByRole("button", { name: /^Archive/ }).click();
     await expect(page.getByText(/NOT archived/)).toBeVisible();
     await expect(page.getByText("Product archived.")).toHaveCount(0);
+    await page.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
     b.clearFaults();
     b.fail(PRODUCTS, { kind: "status", status: 500 }, { method: "GET" });
-    await page.getByRole("button", { name: /Refresh catalog/ }).click();
+    await choose(page, "More about the catalogue", "Refresh");
     await expect(page.getByText(/could not be loaded/)).toBeVisible({ timeout: T(15_000) });
-    await expect(page.getByText("No custom products")).toHaveCount(0);
+    await expect(page.getByText("The catalogue is empty")).toHaveCount(0);
+  });
+
+  test("deleting for good asks, names what goes, and says how many really went", async ({ page }) => {
+    const b = backendWith();
+    await openGlobal(page, b);
+    await page.getByRole("button", { name: "Select", exact: true }).click();
+    await line(page).getByRole("checkbox").click();
+    const remove = bar(page).getByRole("button", { name: "Delete for good" }), sure = page.getByRole("alertdialog");
+    await remove.click();
+    await expect(sure).toContainText(AURAE);
+    await sure.getByRole("button", { name: "Cancel" }).click();
+    expect(b.calls(PRODUCTS, "DELETE")).toHaveLength(0);
+    // the way Row-Level Security refuses a DELETE: no error, no row
+    b.fail(PRODUCTS, { kind: "status", status: 200, body: [] }, { method: "DELETE" });
+    await remove.click();
+    await sure.getByRole("button", { name: "Delete" }).click();
+    await expect(page.getByText("Nothing was deleted. Try again.")).toBeVisible();
+    await expect(line(page)).toBeVisible();
+    await expect(page.getByText(/permanently deleted/)).toHaveCount(0);
   });
 
   test("an edit saves only what was changed: a colleague's price and archiving survive it", async ({ page }) => {
     const b = backendWith();
     await openGlobal(page, b);
-    await line(page).getByRole("button").nth(2).click(); // the pencil
-    await expect(page.getByText("Edit product")).toBeVisible();
+    await openProduct(page);
+    await expect(page.getByRole("dialog", { name: "Edit product" })).toBeVisible();
     Object.assign(b.rows("custom_products").find((r) => r.id === aurae)!, { price: "€120,00", status: "archived" });
-    await page.getByPlaceholder("Short product description…").fill("A new description.");
-    await page.getByRole("button", { name: "Update", exact: true }).click();
-    await expect(page.getByText("Product updated.")).toBeVisible();
+    await page.getByLabel("Description").fill("A new description.");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(page.getByText("Saved for every store.")).toBeVisible();
     expect(b.rows("custom_products").find((r) => r.id === aurae)).toMatchObject({ description: "A new description.", price: "€120,00", status: "archived" });
   });
 });
@@ -223,34 +300,76 @@ test.describe("/stats", () => {
   const openStats = async (page: Page, b: MockBackend, query = "") => {
     await signInAs(page, b, "manager");
     await boot(page, { backend: b, storeId: "milano", path: `/stats${query}` });
-    await expect(page.getByText("Total sessions")).toBeVisible({ timeout: T(20_000) });
+    await expect(total(page)).toBeVisible({ timeout: T(20_000) });
   };
-  const total = (page: Page) => page.getByText("Total sessions").locator("..");
+  const total = (page: Page) => page.locator(".s-answer .s-big");
+  const since = (rows: Row[], days: number) => {
+    const start = new Date(); start.setHours(0, 0, 0, 0); start.setDate(start.getDate() - days);
+    return String(rows.filter((r) => Date.parse(r.created_at) >= start.getTime()).length);
+  };
 
   test("Today / 7 days / 30 days show that period, both ends of it", async ({ page }) => {
     const rows = sampleSessions(200, { days: 100 });
     const b = backendWith({ quiz_sessions: rows });
-    await openStats(page, b);
-    await expect(total(page)).toContainText("200");
-    await page.getByRole("button", { name: /Filter/ }).first().click();
-    for (const [label, days] of [["7 days", 6], ["30 days", 29]] as const) {
-      const start = new Date(); start.setHours(0, 0, 0, 0); start.setDate(start.getDate() - days);
-      await page.getByRole("button", { name: label, exact: true }).click();
-      await expect(total(page)).toContainText(String(rows.filter((r) => Date.parse(r.created_at) >= start.getTime()).length));
+    await openStats(page, b); // an address without dates: the last 7 days
+    await expect(total(page)).toHaveText(since(rows, 6));
+    await expect(page.getByRole("button", { name: "Last 7 days: choose the days" })).toBeVisible();
+    for (const [label, days] of [["Last 30 days", 29], ["Last 7 days", 6]] as const) {
+      await choose(page, /choose the days$/, label);
+      await expect(total(page)).toHaveText(since(rows, days));
       expect(new URL(page.url()).searchParams.get("from")).not.toBeNull();
       expect(new URL(page.url()).searchParams.get("to")).not.toBeNull();
     }
+    await choose(page, /choose the days$/, "All time");
+    await expect(total(page)).toHaveText("200");
+    await page.reload(); // the address remembers it
+    await expect(total(page)).toHaveText("200", { timeout: T(20_000) });
+    await choose(page, /choose the days$/, /Choose the days/);
+    await page.getByLabel("From", { exact: true }).fill("2026-02-02");
+    await page.getByLabel("To", { exact: true }).fill("2026-02-01");
+    await page.getByRole("button", { name: "Done" }).click();
+    await expect(page.getByText("The end date is before the start date")).toBeVisible();
+    await expect(total(page)).toHaveCount(0);
+  });
+
+  test("Export asks first, says of what, and Cancel writes no file; the list of people goes back to the numbers", async ({ page }) => {
+    const b = backendWith({ quiz_sessions: sampleSessions(60, { days: 5 }) });
+    await openStats(page, b, "?store=milano");
+    let files = 0;
+    page.on("download", () => { files++; });
+    await page.getByRole("button", { name: "Export" }).click();
+    const sure = page.getByRole("alertdialog");
+    await expect(sure).toContainText("Last 7 days, Milano");
+    await expect(sure).toContainText("GDPR");
+    await sure.getByRole("button", { name: "Cancel" }).click();
+    await page.getByRole("button", { name: "See all 30" }).click();
+    await page.getByRole("searchbox").fill("lead40@");
+    await expect(page.getByText("lead40@example.com")).toBeVisible();
+    await expect(page.locator(".s-signup")).toHaveCount(1);
+    expect(files).toBe(0);
+    await page.goBack();
+    await expect(total(page)).toHaveText("30");
+    const [file] = await Promise.all([page.waitForEvent("download"), (async () => { await page.getByRole("button", { name: "Export" }).click(); await sure.getByRole("button", { name: "Export" }).click(); })()]);
+    expect(fs.readFileSync((await file.path())!, "utf8").trim().split("\r\n")).toHaveLength(31);
+  });
+
+  test("a store responsible sees their store, whatever the address says", async ({ page }) => {
+    const b = backendWith({ quiz_sessions: sampleSessions(60, { days: 5 }) });
+    await signInAs(page, b, "consulente_responsabile", "milano");
+    await boot(page, { backend: b, storeId: "milano", path: "/stats?store=lisboa" });
+    await expect(total(page)).toHaveText("30", { timeout: T(20_000) });
+    await expect(page.getByRole("button", { name: /choose the store/ })).toHaveCount(0);
+    for (const r of b.calls("/rest/v1/quiz_sessions", "GET")) expect(r.query).toContain("store_id=eq.milano");
   });
 
   test("a store that cannot be read shows no other store's numbers, and exports none", async ({ page }) => {
     const b = backendWith({ quiz_sessions: sampleSessions(60) });
     await openStats(page, b, "?store=milano");
-    await page.getByRole("button", { name: /Filter/ }).first().click();
     b.fail("/rest/v1/quiz_sessions", { kind: "status", status: 500 }, { method: "GET" });
-    await page.getByRole("button", { name: "Lisboa", exact: true }).click();
+    await choose(page, "Milano: choose the store", "Lisboa");
     await expect(page.getByText(/Unable to load data/)).toBeVisible({ timeout: T(20_000) });
-    await expect(page.getByText("Total sessions")).toHaveCount(0);
-    await expect(page.getByRole("button", { name: /Export|CSV/ }).first()).toBeDisabled();
+    await expect(page.locator(".s-big, .s-answer, .s-cells")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /Export|CSV|See all/ })).toHaveCount(0);
   });
 
   test("a failed sign-in is recorded: without it the lock never counts", async ({ page }) => {
@@ -259,10 +378,10 @@ test.describe("/stats", () => {
     b.rpc.set("record_login_attempt", () => null);
     b.fail("/auth/v1/token", { kind: "status", status: 400, body: { error: "invalid_grant", error_description: "Invalid login credentials" } });
     await boot(page, { backend: b, storeId: "milano", path: "/stats" });
-    await page.getByPlaceholder("Email").fill("manager@example.com");
-    await page.getByPlaceholder("Password").fill("wrong");
+    await page.getByLabel("E-mail").fill("manager@example.com");
+    await page.getByLabel("Password", { exact: true }).fill("wrong");
     await page.getByRole("button", { name: "Sign in" }).click();
-    await expect(page.getByText("Invalid credentials.")).toBeVisible({ timeout: T(15_000) });
+    await expect(page.getByText("E-mail or password is not right.")).toBeVisible({ timeout: T(15_000) });
     expect(b.calls("record_login_attempt", "POST")).toHaveLength(1);
   });
 });
@@ -275,7 +394,7 @@ test.describe("who may work here", () => {
       b.rpc.set("get_my_store_role", () => answer as unknown as Row[]);
       await boot(page, { backend: b, storeId: "milano", path: "/manager" });
       await expect(page.getByRole("heading", { name: "No access" })).toBeVisible({ timeout: T(20_000) });
-      await expect(page.getByRole("button", { name: /Catalog/ })).toHaveCount(0);
+      await expect(page.getByRole("navigation", { name: "Places" })).toHaveCount(0);
       expect(b.calls("product_settings")).toHaveLength(0);
     });
   }
@@ -287,52 +406,61 @@ test.describe("who may work here", () => {
     await boot(page, { backend: b, storeId: "lisboa", path: "/manager" });
     await expect(page.getByRole("heading", { name: "Connection problem" })).toBeVisible({ timeout: T(20_000) });
     await page.getByRole("button", { name: "Try again" }).click();
-    await expect(page.getByRole("heading", { name: AURAE })).toBeVisible({ timeout: T(20_000) });
-    await expect(page.getByRole("button", { name: /Management/ })).toHaveCount(0);
+    await expect(line(page)).toBeVisible({ timeout: T(20_000) });
+    await expect(page.getByRole("navigation", { name: "Places" }).first().getByRole("button", { name: "More" })).toHaveCount(0);
   });
 });
 
 test.describe("sessions and codes", () => {
   const open = async (page: Page, b: MockBackend) => {
     await openCatalog(page, b);
-    await page.getByRole("button", { name: "Sessions & Codes" }).click();
+    await openPlace(page, "Customers");
   };
-  const find = (page: Page) => page.getByPlaceholder(/Search by email/);
+  const find = (page: Page) => page.getByRole("searchbox", { name: "Code, name or e-mail" });
 
   test("finds a lead by full name, in any order", async ({ page }) => {
     const b = backendWith({ quiz_sessions: sampleSessions(60) });
     b.rows("quiz_sessions")[45].nome = "Anna"; b.rows("quiz_sessions")[45].cognome = "Verdi";
     await open(page, b);
     await find(page).fill("verdi  anna");
-    await expect(page.getByText("Anna Verdi")).toBeVisible();
-    await expect(page.getByText(/^1 sessions/)).toBeVisible();
+    const found = page.locator("main .s-day .s-row");
+    await expect(found.filter({ hasText: "Anna Verdi" })).toBeVisible();
+    await expect(found).toHaveCount(1);
+    await expect(page.getByRole("region", { name: "Code" })).toContainText("Anna Verdi"); // the only one found opens by itself
   });
 
   test("a slow old search never replaces the newer one", async ({ page }) => {
     const b = backendWith({ quiz_sessions: sampleSessions(60) });
     await open(page, b);
-    await expect(page.getByText("lead0@example.com")).toBeVisible();
+    const listed = (name: string) => page.locator("main .s-day .s-row").filter({ hasText: name });
+    await expect(listed("Name1 Surname1")).toBeVisible();
     b.fail("/rest/v1/quiz_sessions", { kind: "delay", ms: 2_500 }, { times: 1 });
     await find(page).fill("lead3");
     await page.waitForTimeout(500);
     await find(page).fill("lead41@");
-    await expect(page.getByText("lead41@example.com")).toBeVisible();
+    await expect(listed("Name41 Surname41")).toBeVisible();
     await page.waitForTimeout(2_600);
-    await expect(page.getByText("lead41@example.com")).toBeVisible();
-    await expect(page.getByText("lead31@example.com")).toHaveCount(0);
+    await expect(listed("Name41 Surname41")).toBeVisible();
+    await expect(listed("Name31 Surname31")).toHaveCount(0);
   });
 
-  test("a code used elsewhere is refused in plain words; a failed read is not \"No sessions\"", async ({ page }) => {
+  test("a code used elsewhere is refused in plain words; a failed read is not \"No sign-ups\"", async ({ page }) => {
     const b = backendWith({ quiz_sessions: sampleSessions(30) });
     b.rpc.set("mark_code_redeemed", () => 0 as unknown as Row[]);
     await open(page, b);
-    await page.getByRole("button", { name: "Mark as used" }).first().click();
+    await page.getByRole("button", { name: /Name1 Surname1/ }).click();
+    await expect(page.getByRole("region", { name: "Code" }).getByRole("status")).toContainText("Valid");
+    // meanwhile the other till accepted it
+    Object.assign(b.rows("quiz_sessions")[1], { code_redeemed: true, code_redeemed_at: new Date().toISOString() });
+    await page.getByRole("button", { name: "Mark as used" }).click();
     await expect(page.getByText("This code had already been used. Do not accept it again.")).toBeVisible();
+    await expect(page.getByRole("region", { name: "Code" }).getByRole("status")).toContainText("Already used");
+    await expect(page.getByRole("button", { name: "Mark as used" })).toHaveCount(0);
     b.fail("/rest/v1/quiz_sessions", { kind: "status", status: 500 });
-    await page.getByRole("button", { name: "Refresh" }).click();
+    await choose(page, "More about the customers", "Refresh");
     await expect(page.getByText(/could not be read just now/)).toBeVisible();
-    await expect(page.getByText("No sessions", { exact: true })).toHaveCount(0);
-    await expect(page.getByText("lead0@example.com")).toBeVisible(); // what was on screen stays
+    await expect(page.getByText(/No sign-ups yet|Nobody/)).toHaveCount(0);
+    await expect(page.locator("main .s-day .s-row").filter({ hasText: "Name2 Surname2" })).toBeVisible(); // what was on screen stays
   });
 
   test("deleting the old ones from the last page leads back to one that exists", async ({ page }) => {
@@ -344,11 +472,11 @@ test.describe("sessions and codes", () => {
       return n as unknown as Row[];
     });
     await open(page, b);
-    for (let i = 2; i <= 7; i++) { await page.getByRole("button", { name: "Next", exact: true }).click(); await expect(page.getByText(`${i} / 7`).first()).toBeVisible(); }
-    await page.getByRole("button", { name: /Delete > 7d old/ }).click();
+    for (let i = 2; i <= 7; i++) { await page.getByRole("button", { name: "Next page" }).click(); await expect(page.getByText(`${(i - 1) * 20 + 1}–${Math.min(i * 20, 130)} of 130`)).toBeVisible(); }
+    await choose(page, "More about the customers", /Delete old sign-ups/);
     await page.getByRole("button", { name: "Delete", exact: true }).click();
-    await expect(page.getByText(/sessions deleted/)).toBeVisible();
-    await expect(page.getByText(/^lead\d+@example.com$/).first()).toBeVisible();
+    await expect(page.getByText(/sign-ups deleted/)).toBeVisible();
+    await expect(page.locator("main .s-day .s-row").first()).toBeVisible();
   });
 });
 
@@ -357,36 +485,48 @@ test.describe("the e-mail", () => {
   const stored: Row = { language: "it", sender_name: "Shop A", subject_template: "Ciao {{nome}}", header_title: "Ecco, <strong>{{nome}}</strong>", header_subtitle: "Sub", footer_store_name: "Team A" };
   const open = async (page: Page, b: MockBackend) => {
     await openCatalog(page, b);
-    await page.getByRole("button", { name: /Management/ }).click();
-    await page.getByRole("button", { name: /Email/ }).click();
-    await expect(page.getByRole("heading", { name: "Email Template" })).toBeVisible();
+    await openPlace(page, "E-mail");
+    await expect(page.getByRole("heading", { name: "E-mail", exact: true })).toBeVisible();
   };
+  const field = (page: Page, name: string) => page.locator(`[name=${name}]`);
+  const save = (page: Page) => page.getByRole("region", { name: "Changes not saved" }).getByRole("button", { name: "Save" });
 
   test("an emptied subject goes back to the standard one; the preview fills the variables in the title too", async ({ page }) => {
     const b = backendWith({ email_template: [{ ...stored }] });
     await open(page, b);
-    await expect(page.locator("textarea").nth(0)).toHaveValue("Ciao {{nome}}");
-    await page.locator("textarea").nth(0).fill("  ");
-    await page.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(page.getByText(/Template .* saved/)).toBeVisible();
-    expect(b.rows("email_template")[0].subject_template).toMatch(/^\{\{nome\}\}, il tuo match/);
-    await page.getByRole("button", { name: "Preview" }).click();
+    await expect(field(page, "subject_template")).toHaveValue("Ciao {{nome}}");
     await expect(page.getByText("Ecco, Marco")).toBeVisible();
+    await field(page, "subject_template").fill("  ");
+    await save(page).click();
+    await expect(page.getByText(/Saved: Italian/)).toBeVisible();
+    expect(b.rows("email_template")[0].subject_template).toMatch(/^\{\{nome\}\}, il tuo match/);
+    await expect(save(page)).toHaveCount(0);
   });
 
   test("a language without a row, or templates that could not be read, are never \"saved\"", async ({ page }) => {
     const b = backendWith({ email_template: [{ ...stored }] });
     await open(page, b);
-    await page.getByRole("button", { name: /English/ }).click();
-    await page.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(page.getByText(/Nothing was saved/)).toBeVisible();
+    await page.getByRole("button", { name: /^English/ }).click();
+    await field(page, "subject_template").fill("Hello {{nome}}");
+    await save(page).click();
+    await expect(page.getByText(/Nothing was saved for English/)).toBeVisible();
+    await expect(page.getByText(/Saved: /)).toHaveCount(0);
+    await expect(field(page, "subject_template")).toHaveValue("Hello {{nome}}");
+
+    // going away with text not saved asks first
+    const sure = page.getByRole("alertdialog");
+    await openPlace(page, "Staff");
+    await sure.getByRole("button", { name: "Stay" }).click();
+    await expect(field(page, "subject_template")).toHaveValue("Hello {{nome}}");
     b.fail(MAIL, { kind: "status", status: 500 }, { times: 1 });
-    await page.getByRole("button", { name: /Roles/ }).click();
-    await page.getByRole("button", { name: /📧 Email/ }).click();
+    await openPlace(page, "Staff");
+    await sure.getByRole("button", { name: "Leave" }).click();
+    await openPlace(page, "E-mail");
     await expect(page.getByText(/could not be read/)).toBeVisible();
-    await expect(page.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
+    await field(page, "subject_template").fill("Over it");
+    await expect(save(page)).toBeDisabled();
     await page.getByRole("button", { name: "Try again" }).click();
-    await expect(page.locator("textarea").nth(0)).toHaveValue("Ciao {{nome}}");
+    await expect(field(page, "subject_template")).toHaveValue("Ciao {{nome}}");
   });
 });
 
@@ -394,42 +534,56 @@ test.describe("quiz cards", () => {
   const CARDS = "/rest/v1/quiz_cards";
   const open = async (page: Page, b: MockBackend) => {
     await openCatalog(page, b);
-    await page.getByRole("button", { name: /Management/ }).click();
-    await page.getByRole("button", { name: /Quiz Cards/ }).click();
-    await expect(page.getByText("8 / 8 active")).toBeVisible();
+    await openPlace(page, "Quiz questions");
+    await expect(asked(page)).toHaveText("8 of 8");
   };
-  const hide = (page: Page) => page.getByTitle("Hide card").first();
+  const asked = (page: Page) => page.getByRole("region", { name: "In the quiz", exact: true }).locator("h2 span");
+  const first = (page: Page) => page.locator("[data-card]").first();
 
   test("hiding a card that was not hidden is not shown as done, one by one or together, and leaves no history", async ({ page }) => {
     const b = backendWith();
     await open(page, b);
     b.fail(CARDS, REFUSED, { method: "PATCH" });
-    await hide(page).click();
+    await first(page).getByRole("switch").click();
     await expect(page.getByText(/^Not saved/).first()).toBeVisible();
-    await expect(page.getByText("8 / 8 active")).toBeVisible();
+    await expect(asked(page)).toHaveText("8 of 8");
     // …and the way Row-Level Security really refuses an UPDATE: no error, no row
     b.clearFaults();
     b.fail(CARDS, { kind: "status", status: 200, body: [] }, { method: "PATCH" });
     const tried = b.calls(CARDS, "PATCH").length;
-    await hide(page).click();
+    await first(page).getByRole("switch").click();
     await expect.poll(() => b.calls(CARDS, "PATCH").length).toBeGreaterThan(tried);
     await page.waitForTimeout(500);
-    await expect(page.getByText("8 / 8 active")).toBeVisible();
-    for (const box of await page.locator('input[type="checkbox"]').all()) await box.check();
-    await page.getByRole("button", { name: /Deactivate/ }).click();
+    await expect(asked(page)).toHaveText("8 of 8");
+    await page.getByRole("button", { name: "Select or reorder" }).click();
+    for (const box of await page.getByRole("checkbox").all()) await box.click();
+    await page.getByRole("button", { name: "Take out" }).click();
     await page.waitForTimeout(800);
-    await expect(page.getByText(/cards deactivated/)).toHaveCount(0);
-    await expect(page.getByText("8 / 8 active")).toBeVisible();
+    await expect(page.getByText(/taken out of the quiz/)).toHaveCount(0);
+    await expect(asked(page)).toHaveText("8 of 8");
     expect(b.calls("manager_audit_log", "POST")).toHaveLength(0);
   });
 
   test("an edit of a card that a colleague deleted keeps the text and says so", async ({ page }) => {
     const b = backendWith();
     await open(page, b);
-    await page.getByTitle("Edit", { exact: true }).first().click();
+    await first(page).locator(".s-open").click();
+    const sheet = page.getByRole("dialog", { name: "Question" });
+    await sheet.getByLabel("Italian").fill("La mia domanda?");
     b.tables.quiz_cards = b.rows("quiz_cards").slice(1);
-    await page.getByRole("button", { name: /^(Update|Save)/ }).last().click();
+    await sheet.getByRole("button", { name: "Save" }).click();
     await expect(page.getByText(/no longer exists/)).toBeVisible();
+    await expect(sheet.getByLabel("Italian")).toHaveValue("La mia domanda?");
+  });
+
+  test("deleting a question asks first: Cancel deletes nothing", async ({ page }) => {
+    const b = backendWith();
+    await open(page, b);
+    await first(page).locator(".s-open").click();
+    await page.getByRole("button", { name: "Delete this question" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Cancel" }).click();
+    await expect(page.getByRole("dialog", { name: "Question" })).toBeVisible();
+    expect(b.calls(CARDS, "DELETE")).toHaveLength(0);
   });
 });
 
@@ -438,9 +592,9 @@ test.describe("the consultants' guides", () => {
   const guide = (product_id: string, description_it: string): Row => ({ product_id, product_name: product_id, description_it, description_en: "", insight_1_it: "", insight_1_en: "", insight_2_it: "", insight_2_en: "", manager_advice_it: "", manager_advice_en: "", video_url: "" });
   const open = async (page: Page, b: MockBackend) => {
     await openCatalog(page, b);
-    await page.getByRole("button", { name: /Management/ }).click();
-    await page.getByRole("button", { name: /Guide/ }).click();
+    await openPlace(page, "Guides");
   };
+  const about = (page: Page) => page.getByLabel("About the product");
   const pick = (page: Page, name: string) => page.getByRole("button", { name: new RegExp(name) }).first();
 
   test("a guide that could not be read is not opened empty: saving would wipe it", async ({ page }) => {
@@ -452,7 +606,7 @@ test.describe("the consultants' guides", () => {
     await expect(page.getByText(/could not be loaded/)).toBeVisible();
     await expect(page.locator("textarea")).toHaveCount(0);
     await pick(page, AURAE).click();
-    await expect(page.locator("textarea").first()).toHaveValue("WRITTEN BY HAND");
+    await expect(about(page)).toHaveValue("WRITTEN BY HAND");
   });
 
   test("a slow answer never puts one product's text in another's guide; leaving asks about unsaved text", async ({ page }) => {
@@ -461,15 +615,30 @@ test.describe("the consultants' guides", () => {
     await expect(pick(page, AURAE)).toBeVisible();
     b.fail(GUIDES, { kind: "delay", ms: 1_500 }, { times: 1 });
     await pick(page, AURAE).click();
-    await page.getByRole("button", { name: /Back to products/ }).click();
+    await page.locator("main .s-back").click();
     await pick(page, "Lunaring").click();
-    await expect(page.locator("textarea").first()).toHaveValue("LUNARING TEXT");
+    await expect(about(page)).toHaveValue("LUNARING TEXT");
     await page.waitForTimeout(1_700);
-    await expect(page.locator("textarea").first()).toHaveValue("LUNARING TEXT");
-    await page.locator("textarea").first().fill("half a sentence");
-    page.once("dialog", (d) => d.dismiss());
-    await page.getByRole("button", { name: /Back to products/ }).click();
-    await expect(page.locator("textarea").first()).toHaveValue("half a sentence");
+    await expect(about(page)).toHaveValue("LUNARING TEXT");
+    await about(page).fill("half a sentence");
+    await page.locator("main .s-back").click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Stay" }).click();
+    await expect(about(page)).toHaveValue("half a sentence");
+  });
+
+  test("a guide that was not deleted is not shown as gone; Cancel deletes nothing", async ({ page }) => {
+    const b = backendWith({ product_guides: [guide(aurae, "AURAE TEXT")] });
+    await open(page, b);
+    await pick(page, AURAE).click();
+    const remove = page.getByRole("button", { name: "Delete this guide" }), sure = page.getByRole("alertdialog");
+    await remove.click();
+    await sure.getByRole("button", { name: "Cancel" }).click();
+    expect(b.calls(GUIDES, "DELETE")).toHaveLength(0);
+    b.fail(GUIDES, { kind: "status", status: 200, body: [] }, { method: "DELETE" });
+    await remove.click();
+    await sure.getByRole("button", { name: "Delete" }).click();
+    await expect(page.getByText("The guide was not deleted. Try again.")).toBeVisible();
+    await expect(about(page)).toHaveValue("AURAE TEXT");
   });
 });
 
@@ -479,12 +648,12 @@ test.describe("the history", () => {
     const b = backendWith({ manager_audit_log: [entry(0, "quiz_card_edit", null), entry(1, "quiz_card_delete", false), ...Array.from({ length: 1_200 }, (_, i) => entry(i + 2, "product_toggle", i % 2 === 0))] });
     await openCatalog(page, b);
     b.fail("/rest/v1/manager_audit_log", { kind: "status", status: 500 }, { times: 1 });
-    await page.getByRole("button", { name: "History" }).click();
+    await openPlace(page, "History");
     await expect(page.getByText("The history could not be loaded")).toBeVisible();
-    await page.getByRole("button", { name: /Refresh/ }).first().click();
-    await expect(page.getByText("Card edited")).toBeVisible();
-    await expect(page.getByText("Card deleted")).toBeVisible();
-    await expect(page.getByText("1202", { exact: true }).first()).toBeVisible();
+    await page.getByRole("button", { name: "Try again" }).click();
+    await expect(page.getByText("Question edited")).toBeVisible();
+    await expect(page.getByText("Question deleted")).toBeVisible();
+    await expect(page.getByText(/^1202 changes by 1 person/)).toBeVisible();
     await expect(page.getByRole("button", { name: /Show older changes \(1002 more\)/ })).toBeVisible();
   });
 });
@@ -492,22 +661,22 @@ test.describe("the history", () => {
 test.describe("coming and going", () => {
   const hasSession = (page: Page) => page.evaluate(() => sessionStorage.getItem("sb-placeholder-auth-token") !== null);
 
-  test("Log out works without a connection too", async ({ page }) => {
+  test("Sign out works without a connection too", async ({ page }) => {
     const b = backendWith();
     await openCatalog(page, b);
     b.fail("/auth/v1/logout", { kind: "abort" });
-    await page.getByRole("button", { name: "Log out" }).click();
-    await expect(page.getByPlaceholder("Password")).toBeVisible();
+    await choose(page, "Account", "Sign out");
+    await expect(page.getByLabel("Password", { exact: true })).toBeVisible();
     expect(await hasSession(page)).toBe(false);
   });
 
-  test("looking at another store does not move this device's kiosk there; Quiz opens the kiosk", async ({ page }) => {
+  test("looking at another store does not move this device's kiosk there; \"Back to the kiosk\" opens it", async ({ page }) => {
     const b = backendWith();
     await openCatalog(page, b);
-    await go(page, "Milano", /Lisboa/);
-    await expect(page.getByRole("button", { name: /Lisboa/ }).first()).toBeVisible();
+    await go(page, "Lisboa");
+    await expect(page.getByRole("button", { name: "Lisboa: choose the store" })).toBeVisible();
     expect(await page.evaluate(() => localStorage.getItem("wb_store_id"))).toBe("milano");
-    await page.getByRole("button", { name: "Quiz", exact: true }).click();
+    await choose(page, "Account", /Back to the kiosk/);
     await expect(page).toHaveURL(/\/$/);
   });
 

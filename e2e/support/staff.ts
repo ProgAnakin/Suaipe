@@ -60,3 +60,18 @@ export function sampleSessions(n: number, { days = 20, products = ["aurae-pulse-
     };
   });
 }
+
+/** Go to a place of the staff area: "Quiz questions", "E-mail", "Staff" and "History" are behind More (History is not, for a store responsible). */
+export async function openPlace(page: Page, name: string) {
+  const bar = page.getByRole("navigation", { name: "Places" }), direct = bar.getByRole("button", { name, exact: true });
+  await bar.getByRole("button", { name: "Products", exact: true }).waitFor(); // the bar is there
+  if (await direct.count()) return void await direct.click();
+  await bar.getByRole("button", { name: "More" }).click();
+  await page.getByRole("menuitemradio", { name }).or(page.getByRole("menuitem", { name })).first().click();
+}
+
+/** Open the menu of that button and take one of its lines. */
+export async function choose(page: Page, menu: string | RegExp, item: string | RegExp) {
+  await page.getByRole("button", { name: menu }).click();
+  await page.getByRole("menuitemradio", { name: item }).or(page.getByRole("menuitem", { name: item })).first().click();
+}

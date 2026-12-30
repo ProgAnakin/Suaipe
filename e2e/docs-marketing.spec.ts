@@ -45,7 +45,7 @@ for (const lang of LANGS) test(`marketing ${lang}`, async ({ browser }) => {
     await shot("success");
     await page.context().close();
 
-    const staff = await browser.newPage({ viewport: { width: 1024, height: 1100 }, deviceScaleFactor: 1.6, baseURL: "http://127.0.0.1:4180", serviceWorkers: "block" });
+    const staff = await browser.newPage({ viewport: { width: 1024, height: 1195 }, deviceScaleFactor: 1.3, baseURL: "http://127.0.0.1:4180", serviceWorkers: "block" });
     const tables = demoTables();
     tables.quiz_sessions = demoLeads(118);
     const visits = (type: string, n: number) => Array.from({ length: n }, () => ({ funnel_key: crypto.randomUUID(), event_type: type, store_id: "store-a", created_at: new Date().toISOString() }));
@@ -53,9 +53,9 @@ for (const lang of LANGS) test(`marketing ${lang}`, async ({ browser }) => {
     const backend = new MockBackend(tables);
     await signInAs(staff, backend, "manager");
     await boot(staff, { backend, storeId: "store-a", lang, path: "/stats" });
-    await expect(staff.getByText("TOTAL SESSIONS")).toBeVisible({ timeout: 20_000 });
+    await expect(staff.locator(".s-answer .s-big")).toBeVisible({ timeout: 20_000 });
     await staff.waitForTimeout(1_800);
-    await staff.screenshot({ path: `${shots}/stats.jpg`, type: "jpeg", quality: 94, clip: { x: 92, y: 0, width: 840, height: 980 } });
+    await staff.screenshot({ path: `${shots}/stats.jpg`, type: "jpeg", quality: 94 });
     await staff.context().close();
   }
 

@@ -94,14 +94,14 @@ export default defineConfig({
         {
           // Smoke, framing and pixel-diff specs: fast, run on every push.
           name: "ipad-landscape",
-          testIgnore: [/e2e\/ipad\// /* its own config: playwright.ipad.config.ts */, /(kiosk-(resilience|layout|chaos|vitrine|legible)|admin-areas|manager-truth|docs-(screenshots|films|marketing))/, ...(useChromium ? [/visual-regression/] : [])],
+          testIgnore: [/e2e\/ipad\// /* its own config: playwright.ipad.config.ts */, /(kiosk-(resilience|layout|chaos|vitrine|legible)|admin-areas|manager-truth|staff-frame|docs-(screenshots|films|marketing))/, ...(useChromium ? [/visual-regression/] : [])],
           use: ipadLandscape,
         },
         {
           // The real kiosk against a backend that misbehaves (flaky network, lost responses, hostile
           // input, corrupt device storage…) — ~40 scenarios, a few minutes: its own CI job.
           name: "resilience",
-          testMatch: /(kiosk-(resilience|layout|chaos|vitrine|legible)|admin-areas|manager-truth)/,
+          testMatch: /(kiosk-(resilience|layout|chaos|vitrine|legible)|admin-areas|manager-truth|staff-frame)/,
           use: ipadLandscape,
         },
       ],

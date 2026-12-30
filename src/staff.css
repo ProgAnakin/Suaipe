@@ -57,33 +57,31 @@ html:has(.s-lock) body{overflow:hidden}
 .s-top{display:flex;align-items:flex-end;justify-content:space-between;gap:16px 24px;margin:12px 0 24px;flex-wrap:wrap}
 .s-top>div:first-child{flex:1 1 320px;min-width:0}
 .s-top .s-sub{margin-top:4px;max-width:62ch}
-.s-actions{display:flex;gap:10px;align-items:center}
+.s-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .s-block{margin-top:32px}
 .s-block>.s-head{display:flex;align-items:baseline;gap:10px;margin:0 0 12px}
 .s-block>.s-head .s-sub{font-weight:500;letter-spacing:0}
 @media (max-width:599px){.s-top{margin-top:4px}}
 
-/* ── 4. group and row: the only container. A row becomes a table line when there is room (.s-cols) ── */
+/* ── 4. group and row: the only container. ── */
 .s-group{background:hsl(var(--card));border-radius:20px;overflow:hidden;overflow:clip}
 .s-row{position:relative;display:flex;align-items:center;gap:16px;width:100%;min-height:var(--row);padding:8px 20px;background:hsl(var(--card));transition:background .12s}
 .s-row+.s-row::before{content:"";position:absolute;top:0;left:var(--inset,20px);right:20px;height:1px;background:hsl(var(--border))}
 .s-row>.s-main,.s-open>.s-main{flex:1;min-width:0;display:grid;gap:2px;overflow-wrap:anywhere}
 .s-row .s-go{color:hsl(var(--input))}
-.s-row:is(button,.is-link):active,.s-row.is-pressed{background:hsl(var(--muted))}
-@media (hover:hover){.s-row:is(button,.is-link):hover{background:hsl(var(--muted))}}
+button.s-row:active{background:hsl(var(--muted))}
+@media (hover:hover){button.s-row:hover{background:hsl(var(--muted))}}
 .s-row.is-lifted{z-index:2;border-radius:12px;box-shadow:var(--lift)}
 .s-row.is-lifted::before,.s-row.is-lifted+.s-row::before{display:none}
 .s-open{flex:1;min-width:0;min-height:44px;display:flex;align-items:center;gap:16px}
 .s-open::after{content:"";position:absolute;inset:0}            /* the whole row opens it … */
 .s-row>.s-switch,.s-row>.s-btn,.s-row>.s-check{position:relative;z-index:1} /* … except what has its own act */
-.s-col{display:none}
-@media (min-width:1000px){.s-cols .s-col{display:block;flex:none}.s-cols .s-fold{display:none}}
 
 /* ── 5. buttons: one primary per screen; the second is a surface; the quiet one is only blue words ── */
 .s-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 18px;border-radius:12px;background:hsl(var(--card));font-weight:600;font-size:17px;line-height:20px;white-space:nowrap;transition:transform .12s,background .12s,opacity .12s}
-.s-btn:active,.s-btn.is-pressed{transform:scale(.97)}
+.s-btn:active{transform:scale(.97)}
 .s-btn.is-main{background:hsl(var(--primary));color:hsl(var(--primary-foreground))}
-.s-btn.is-main.is-pressed,.s-btn.is-main:active{background:#083AB0}
+.s-btn.is-main:active{background:#083AB0}
 .s-btn.is-quiet{background:none;color:hsl(var(--primary));padding:0 10px}
 .s-btn.is-danger{background:none;color:hsl(var(--destructive));padding:0 10px}
 .s-btn.is-destroy{background:hsl(var(--destructive));color:#fff}
@@ -123,7 +121,7 @@ html:has(.s-lock) body{overflow:hidden}
 .s-in{display:block;width:100%;min-width:0;min-height:48px;padding:11px 14px;border:1px solid hsl(var(--input));border-radius:12px;background:hsl(var(--card));font-size:17px;line-height:24px;appearance:none;-webkit-appearance:none}
 textarea.s-in{resize:none;field-sizing:content;min-height:48px}
 .s-in::placeholder{color:#5B6FA3;opacity:1}
-.staff .s-in:focus,.s-in.is-focus{outline:2px solid hsl(var(--primary));outline-offset:-1px;border-color:hsl(var(--primary));border-radius:12px}
+.staff .s-in:focus{outline:2px solid hsl(var(--primary));outline-offset:-1px;border-color:hsl(var(--primary));border-radius:12px}
 .s-in[aria-invalid=true]{border-color:hsl(var(--destructive));box-shadow:inset 0 0 0 1px hsl(var(--destructive))}
 .s-in[readonly],.s-in[disabled]{background:hsl(var(--muted));border-color:transparent;color:hsl(var(--muted-foreground))}
 .s-help{font-size:15px;line-height:20px;color:hsl(var(--muted-foreground));text-wrap:pretty}

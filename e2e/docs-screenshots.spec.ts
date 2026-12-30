@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { MockBackend } from "./support/mock-backend";
 import { HERO_ANSWERS, demoGuides, demoLeads, demoTables } from "./support/demo-data";
 import { answerAll, attractCta, boot, claimButton, consentBox, fillWelcome, restartButton, startGame, tapToStart } from "./support/kiosk";
-import { signInAs } from "./support/staff";
+import { openPlace, signInAs } from "./support/staff";
 
 // Takes the screenshots used by README.md, docs/ and the PWA manifest from the REAL app —
 // `npm run docs:screenshots`. The build has neutral stores ("Store A" / "Store B", see
@@ -25,10 +25,10 @@ async function settle(page: Page, ms = 1_800) { await page.waitForTimeout(ms); }
  * PNG at the same look); the staff screens are PNG (small, and their text stays crisp).
  * `alsoPublic` also copies the file into public/screenshots (the PWA manifest's install-UI screenshots).
  */
-async function shot(page: Page, name: string, { jpeg = false, clip, alsoPublic = false }: { jpeg?: boolean; clip?: { x: number; y: number; width: number; height: number }; alsoPublic?: boolean } = {}) {
+async function shot(page: Page, name: string, { jpeg = false, alsoPublic = false }: { jpeg?: boolean; alsoPublic?: boolean } = {}) {
   const file = `${name}.${jpeg ? "jpg" : "png"}`;
   fs.mkdirSync(path.dirname(`${DOCS}${file}`), { recursive: true });
-  await page.screenshot({ path: `${DOCS}${file}`, clip, ...(jpeg ? { type: "jpeg" as const, quality: 90 } : {}) });
+  await page.screenshot({ path: `${DOCS}${file}`, ...(jpeg ? { type: "jpeg" as const, quality: 90 } : {}) });
   if (alsoPublic) { fs.mkdirSync(PUBLIC, { recursive: true }); fs.copyFileSync(`${DOCS}${file}`, `${PUBLIC}${file}`); }
 }
 
@@ -49,9 +49,6 @@ test("kiosk (vitrine): lying down, every screen has a layout of its own", async 
   await settle(page, 3_600);
   await shot(page, "vitrine/result-landscape", { jpeg: true });
 });
-
-/** The staff pages are one centred column; the README shows just that column. */
-const COLUMN = { x: 263, y: 0, width: 840, height: 1024 };
 
 // both looks: the one the stores run today (docs/screenshots/*.jpg, also what the PWA manifest shows) and the new one, "Vitrine"
 for (const look of ["current", "vitrine"] as const) test(`kiosk (${look}): attract → welcome → quiz → result → success`, async ({ page }) => {
@@ -102,7 +99,7 @@ for (const look of ["current", "vitrine"] as const) test(`kiosk (${look}): attra
   expect(backend.rows("quiz_sessions")).toHaveLength(1);
 });
 
-test("manager: sessions & codes", async ({ page }) => {
+test("manager: customers and their codes", async ({ page }) => {
   const tables = demoTables();
   tables.quiz_sessions = demoLeads(118);
   const backend = new MockBackend(tables);
@@ -110,13 +107,12 @@ test("manager: sessions & codes", async ({ page }) => {
   await boot(page, { backend, storeId: "store-a", lang: "en" });
   await page.setViewportSize({ width: 1366, height: 1024 });
   await page.goto("/manager", { waitUntil: "domcontentloaded" });
-  await page.getByRole("button", { name: /Sessions & Codes/ }).click();
-  await expect(page.getByRole("button", { name: /^All \(118\)/ })).toBeVisible({ timeout: 20_000 });
+  await openPlace(page, "Customers");
+  await expect(page.getByText("118 sign-ups in all stores.")).toBeVisible({ timeout: 20_000 });
+  await page.locator("main .s-day .s-row").first().click(); // a ticket open beside the list
+  await expect(page.getByRole("region", { name: "Code" })).toBeVisible();
   await settle(page, 1_200);
-  await shot(page, "manager", { clip: COLUMN });
-  // the manifest's "wide" install screenshot is the whole desktop window
-  fs.mkdirSync(PUBLIC, { recursive: true });
-  await page.screenshot({ path: `${PUBLIC}manager.png` });
+  await shot(page, "manager", { alsoPublic: true }); // the manifest's "wide" install screenshot too
 });
 
 test("stats: the dashboard", async ({ page }) => {
@@ -129,9 +125,9 @@ test("stats: the dashboard", async ({ page }) => {
   await boot(page, { backend, storeId: "store-a", lang: "en" });
   await page.setViewportSize({ width: 1366, height: 1024 });
   await page.goto("/stats", { waitUntil: "domcontentloaded" });
-  await expect(page.getByText("TOTAL SESSIONS")).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator(".s-answer .s-big")).toBeVisible({ timeout: 20_000 });
   await settle(page, 1_800);
-  await shot(page, "stats", { clip: COLUMN });
+  await shot(page, "stats");
 });
 
 test("consultants: a product guide", async ({ page }) => {
@@ -145,5 +141,5 @@ test("consultants: a product guide", async ({ page }) => {
   await page.getByText("Brevia GoPress", { exact: false }).first().click({ timeout: 20_000 });
   await expect(page.getByText(/espresso, anywhere/)).toBeVisible({ timeout: 10_000 });
   await settle(page, 1_000);
-  await shot(page, "consulente", { clip: COLUMN });
+  await shot(page, "consulente");
 });

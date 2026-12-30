@@ -38,7 +38,7 @@ test.describe("Quiz kiosk flow", () => {
     await page.goto("/manager", { waitUntil: "domcontentloaded" });
     await expectRouteMounts(page);
     // The authenticated catalog UI must not render without a session.
-    await expect(page.getByText("Gestione Catalogo")).toHaveCount(0);
+    await expect(page.getByRole("navigation", { name: "Places" })).toHaveCount(0);
   });
 
   test("stats page loads without crashing", async ({ page }) => {
@@ -79,6 +79,7 @@ test.describe("Manager dashboard — public paths", () => {
     await page.goto("/manager", { waitUntil: "domcontentloaded" });
     await expectRouteMounts(page);
     // Dashboard data sections must NOT be visible without auth.
-    await expect(page.getByText("Sessioni & Codici")).toHaveCount(0);
+    await expect(page.getByRole("navigation", { name: "Places" })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: /Products|Customers/ })).toHaveCount(0);
   });
 });
