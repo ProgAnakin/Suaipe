@@ -1,18 +1,17 @@
 import { useMemo } from "react";
-import { DAY_LABELS, daysAgoStr, productName, ymdLocal, type DayCount, type ProductStat, type QuizSession } from "./types";
+import { DAY_LABELS, daysAgoStr, productName, ymdLocal, type DayCount, type ProductStat, type QuizSession, type StoreStat } from "./types";
 
 interface MatchBracket {
   label: string;
   min: number;
   max: number;
-  color: string;
   count: number;
 }
 
 /**
  * Derives every chart / KPI value the dashboard renders from the raw
  * sessions list. All branches are memoised so an unrelated render
- * (e.g. opening the filter panel) doesn't recompute the lot.
+ * (e.g. opening a menu) doesn't recompute the lot.
  */
 export const useDashboardMetrics = (filteredSessions: QuizSession[], weekTimes: string[]) => {
   // "Today" and the 7-day chart follow the chosen store but not the chosen dates, and count the VIEWER's days: a claim made
@@ -36,6 +35,17 @@ export const useDashboardMetrics = (filteredSessions: QuizSession[], weekTimes: 
       : 0;
     return { uniqueEmails, avgMatch };
   }, [filteredSessions, total]);
+
+  const storeStats = useMemo<StoreStat[]>(() => {
+    const perStore = new Map<string, StoreStat>();
+    for (const s of filteredSessions) { // newest first: the first one seen is the store's last
+      if (!s.store_id) continue;
+      const stat = perStore.get(s.store_id);
+      if (stat) stat.count += 1;
+      else perStore.set(s.store_id, { id: s.store_id, count: 1, last: s.created_at });
+    }
+    return [...perStore.values()].sort((a, b) => b.count - a.count);
+  }, [filteredSessions]);
 
   const productStats = useMemo<ProductStat[]>(() => {
     const counts: Record<string, number> = {};
@@ -70,10 +80,10 @@ export const useDashboardMetrics = (filteredSessions: QuizSession[], weekTimes: 
     const peakHour = hourlyCounts.indexOf(Math.max(...hourlyCounts));
 
     const matchBrackets: MatchBracket[] = [
-      { label: "45–60%", min: 45, max: 60, color: "bg-blue-500" },
-      { label: "61–75%", min: 61, max: 75, color: "bg-yellow-500" },
-      { label: "76–90%", min: 76, max: 90, color: "bg-orange-500" },
-      { label: "91–98%", min: 91, max: 98, color: "bg-green-500" },
+      { label: "45–60%", min: 45, max: 60 },
+      { label: "61–75%", min: 61, max: 75 },
+      { label: "76–90%", min: 76, max: 90 },
+      { label: "91–98%", min: 91, max: 98 },
     ].map((b) => ({
       ...b,
       count: filteredSessions.filter((s) => s.match_percent >= b.min && s.match_percent <= b.max).length,
@@ -95,5 +105,5 @@ export const useDashboardMetrics = (filteredSessions: QuizSession[], weekTimes: 
     };
   }, [filteredSessions, total]);
 
-  return { total, ...week, ...kpis, productStats, ...extras };
+  return { total, ...week, ...kpis, storeStats, productStats, ...extras };
 };

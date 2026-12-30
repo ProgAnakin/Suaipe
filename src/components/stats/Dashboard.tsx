@@ -1,284 +1,142 @@
-import { useEffect, useMemo, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
-import { useNavigate } from "react-router-dom";
-import { endStaffSession } from "@/lib/staffSession";
-import { supabase } from "@/integrations/supabase/client";
-import { getStoreById } from "@/data/stores";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useSearchParams } from "react-router-dom";
+import type { StaffRole } from "@/components/manager/RoleGate";
+import { whenInside } from "@/components/staff/days";
+import { None, Warn } from "@/components/staff/parts";
+import { StaffShell } from "@/components/staff/StaffShell";
+import { useAsk } from "@/components/staff/useAsk";
 import { useIdleLogout } from "@/hooks/useIdleLogout";
-import { StatCard } from "./StatCard";
-import { SecondFactorSheet } from "./SecondFactor";
-import { GdprExportConfirm } from "./GdprExportConfirm";
-import { DashboardFilterPanel } from "./DashboardFilterPanel";
-import { DashboardHeader } from "./DashboardHeader";
-import { SessionsList } from "./SessionsList";
-import { ProductLeaderboard } from "./charts/ProductLeaderboard";
-import { SevenDayChart, HourlyDistribution } from "./charts/TimeCharts";
-import { MatchHistogram } from "./charts/MatchHistogram";
-import { FunnelChart } from "./charts/FunnelChart";
-import { useDashboardFilters } from "./useDashboardFilters";
+import { splitProductName } from "@/lib/productText";
+import { endStaffSession } from "@/lib/staffSession";
+import { BarRow, Columns, Funnel, type Column } from "./charts";
+import { periodWord } from "./periods";
+import { SignUpRow, SignUps } from "./SignUps";
+import { StatsTitle } from "./StatsTitle";
+import { dayColumns, exportCSV, storeName, todayStr, type DayCount } from "./types";
 import { useDashboardData } from "./useDashboardData";
+import { useDashboardFilters } from "./useDashboardFilters";
 import { useDashboardMetrics } from "./useDashboardMetrics";
-import { exportCSV, sessionProductName } from "./types";
 
-interface DashboardProps {
-  onLogout: () => void;
-}
+const TOP = 5;
+/** Under this many, a share or a busiest hour is chance, not a habit. */
+const FEW = 20;
+const hour = (h: number) => `${String(h).padStart(2, "0")}:00`;
 
-export const Dashboard = ({ onLogout }: DashboardProps) => {
-  const navigate = useNavigate();
+const asColumns = (days: DayCount[]): Column[] => days.map((d, i) => {
+  const [y, m, n] = d.date.split("-").map(Number), date = new Date(y, m - 1, n), open = d.date === todayStr();
+  // many days: a date every week, counted back from the last one so that it is always written
+  const label = days.length <= 10 ? (open ? "Today" : d.day) : (days.length - 1 - i) % 7 === 0 ? date.toLocaleDateString("en-GB", { day: "numeric", month: "short" }) : "";
+  return { key: d.date, count: d.count, open, label, name: date.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }) };
+});
+
+/** /stats: how many signed up, on which days, where, for which product, and where the others stopped. */
+export const Dashboard = ({ userRole, onLogout }: { userRole: StaffRole; onLogout: () => void }) => {
   useIdleLogout(onLogout);
+  const locked = userRole.role === "consulente_responsabile";
+  const filters = useDashboardFilters(locked ? userRole.store_id : null);
+  const { dateFrom, dateTo, filterStore, dateRangeInvalid } = filters;
+  const { sessions, weekTimes, funnel, loading, hasError, truncated, readAt, refetch } = useDashboardData({ dateFrom, dateTo, filterStore, dateRangeInvalid });
+  const m = useDashboardMetrics(sessions, weekTimes);
 
-  const filters = useDashboardFilters();
-  const { dateFrom, dateTo, filterStore, isFiltered, dateRangeInvalid } = filters;
-
-  const data = useDashboardData({ dateFrom, dateTo, filterStore, dateRangeInvalid });
-  const { sessions, weekTimes, funnel, loading, hasError, truncated } = data;
-
-  // Server already filtered by date + store — client-side filtering only adds
-  // text search across email / product / name on top of the fetched page.
-  const filteredSessions = sessions;
-  const metrics = useDashboardMetrics(filteredSessions, weekTimes);
-
-  const [showFilters, setShowFilters] = useState(false);
-  const [page, setPage] = useState(0);
-  const [productPage, setProductPage] = useState(0);
+  // the list of people is a page of its own: Back returns to the numbers
+  const [params, setParams] = useSearchParams();
+  const listed = params.get("view") === "signups";
   const [search, setSearch] = useState("");
-  const [hasMfa, setHasMfa] = useState(false);
-  const [showMfaModal, setShowMfaModal] = useState(false);
-  const [confirmExport, setConfirmExport] = useState(false);
+  const [allProducts, setAllProducts] = useState(false);
+  const { ask, dialog } = useAsk();
+  useEffect(() => { window.scrollTo(0, 0); }, [listed]);
+  const view = (list: boolean, find = "") => { setSearch(find); setParams((prev) => { const next = new URLSearchParams(prev); if (list) next.set("view", "signups"); else next.delete("view"); return next; }); };
 
-  useEffect(() => {
-    supabase.auth.mfa.listFactors().then(({ data }) => {
-      setHasMfa((data?.totp?.filter((f) => f.status === "verified")?.length ?? 0) > 0);
-    });
-  }, []);
-
-  // Reset pagination whenever the underlying selection changes.
-  useEffect(() => { setPage(0); setProductPage(0); }, [dateFrom, dateTo, filterStore]);
-  useEffect(() => { setPage(0); }, [search]);
-
-  const searchedSessions = useMemo(() => {
-    const q = search.toLowerCase().trim();
-    if (!q) return filteredSessions;
-    // the ranking counts a product under its latest name: a click there must also find its leads saved under an older one
-    const latestName = new Map(metrics.productStats.map((p) => [p.id, p.name.toLowerCase()]));
-    return filteredSessions.filter((s) => {
-      const name = `${s.nome ?? ""} ${s.cognome ?? ""}`.toLowerCase();
-      return (
-        s.email.toLowerCase().includes(q) ||
-        sessionProductName(s).toLowerCase().includes(q) ||
-        latestName.get(s.matched_product_id)?.includes(q) ||
-        name.includes(q)
-      );
-    });
-  }, [filteredSessions, search, metrics.productStats]);
-
-  // Conversion rate (claim rate) — derived from the funnel counts of the selected store and dates.
-  const tassoClaimPct = funnel && funnel.resultShown > 0
-    ? Math.round((funnel.claimed / funnel.resultShown) * 100)
-    : null;
-  const tassoClaimColor: "green" | "amber" | "red" =
-    tassoClaimPct == null ? "red"
-    : tassoClaimPct > 30 ? "green"
-    : tassoClaimPct >= 15 ? "amber"
-    : "red";
-
-  const handleLogout = async () => {
-    await endStaffSession();
-    onLogout();
+  const period = periodWord(filters), where = filterStore ? storeName(filterStore) : "all stores";
+  const scope = `${filters.allTime ? "all time" : period.replace(/^(Last|This|Today|Since|Until)/, (w) => w.toLowerCase())}, ${where}`;
+  const exportAll = async () => {
+    if (await ask({
+      title: `Export ${sessions.length} sign-up${sessions.length === 1 ? "" : "s"}?`, yes: "Export",
+      text: <><b className="s-strong">{period}, {where}.</b><br />The file holds customers' names and e-mail addresses. GDPR: do not share it, do not keep it longer than you need it, and delete it after use.</>,
+    })) exportCSV(sessions, dateFrom || undefined, dateTo || undefined);
   };
-  const handleExportConfirm = () => {
-    setConfirmExport(false);
-    exportCSV(filteredSessions, dateFrom || undefined, dateTo || undefined);
-  };
+
+  const ownDays = useMemo(() => (dateFrom === dateTo ? null : dayColumns(sessions.map((s) => s.created_at), dateFrom, dateTo)), [sessions, dateFrom, dateTo]);
+  const days = asColumns(ownDays ?? m.dayCounts);
+  const open = m.hourlyCounts.flatMap((n, h) => (n ? [h] : []));
+  const hours: Column[] = open.length ? m.hourlyCounts.slice(open[0], open.at(-1)! + 1).map((count, i) => {
+    const h = open[0] + i;
+    return { key: h, count, label: i % 3 === 0 ? hour(h) : "", name: hour(h), strong: h === m.peakHour };
+  }) : [];
+  const products = allProducts ? m.productStats : m.productStats.slice(0, TOP);
+  const manyStores = !filterStore;
+
+  const section = (title: ReactNode, children: ReactNode, className?: string) => <section className={className}><h2 className="s-head">{title}</h2>{children}</section>;
+  const stores = () => section("Stores", (
+    <div className="s-group">{m.storeStats.map((s) => <BarRow key={s.id} word={storeName(s.id)} sub={`The last one ${whenInside(s.last)}`} count={s.count} max={m.storeStats[0].count} onClick={() => filters.setFilterStore(s.id)} />)}</div>
+  ));
+  const productList = () => section("Products", (
+    <div className="s-group">
+      {products.map((p) => {
+        const { title, kind } = splitProductName(p.name);
+        return <BarRow key={p.id} word={title} sub={allProducts ? `${p.percent}% of all, average match ${p.avgMatch}%` : kind} count={p.count} max={m.productStats[0].count} onClick={() => view(true, p.name)} />;
+      })}
+      {m.productStats.length > TOP && <button type="button" className="s-row s-all" onClick={() => setAllProducts(!allProducts)}>{allProducts ? "Show fewer" : `Show all ${m.productStats.length}`}</button>}
+    </div>
+  ), "is-early");
+  const stops = () => section("Where people stop", funnel && funnel.started + funnel.resultShown + funnel.claimed > 0
+    ? <Funnel funnel={funnel} /> : <div className="s-group"><None title="No funnel data">Nothing was recorded for these days.</None></div>);
+  const times = () => section("When they come", (
+    <div className="s-group s-chart"><p className="s-sub">{m.total >= FEW ? `Most between ${hour(m.peakHour)} and ${hour(m.peakHour + 1)}, in the time of this device.` : "In the time of this device."}</p><Columns columns={hours} title="Sign-ups per hour of the day" pale /></div>
+  ));
+  const matches = () => section("How well the products matched", (
+    <div className="s-group">{[...m.matchBrackets].reverse().map((b) => <BarRow key={b.label} word={b.label} count={b.count} max={m.maxBracket} value={<>{b.count}{m.total >= FEW && <span className="s-sub">, {Math.round((b.count / m.total) * 100)}%</span>}</>} />)}</div>
+  ));
+  const more = () => section("More numbers", (
+    <dl className="s-group s-figures">
+      <div><dt>E-mails sent</dt><dd>{m.emailSentCount} of {m.total}</dd></div>
+      <div><dt>Codes used in store</dt><dd>{m.codesUsed} of {m.codesGenerated}{m.codesGenerated >= FEW && `, ${Math.round((m.codesUsed / m.codesGenerated) * 100)}%`}</dd></div>
+      <div><dt>Different e-mail addresses</dt><dd>{m.uniqueEmails}</dd></div>
+      <div><dt>Signed up more than once</dt><dd>{m.returningCount}</dd></div>
+      <div><dt>Average match</dt><dd>{m.avgMatch}%</dd></div>
+      <div><dt>Today</dt><dd>{m.todaySessions}</dd></div>
+    </dl>
+  ));
+  const latest = () => section(<><span>Latest sign-ups</span><button type="button" className="s-btn is-quiet" onClick={exportAll}>Export</button></>, (
+    <div className="s-group">{sessions.slice(0, 5).map((s) => <SignUpRow key={s.id} s={s} manyStores={manyStores} />)}
+      <button type="button" className="s-row s-all" onClick={() => view(true)}>{m.total > 5 ? `See all ${m.total}` : "Search"}</button></div>
+  ), manyStores ? "is-whole is-last" : "is-last");
+
+  let body;
+  if (dateRangeInvalid) body = <Warn wait title="The end date is before the start date">Tap the days above to correct them.</Warn>;
+  else if (hasError && !loading) body = <Warn title="Unable to load data" action={<button type="button" className="s-btn is-quiet" onClick={() => refetch()}>Try again</button>}>Check the connection.</Warn>;
+  else if (loading) body = (
+    <div role="status" aria-label="Loading stats"><div className="s-answer"><div><span className="s-bone" style={{ width: 170, height: 76 }} /></div><span className="s-bone s-tall" /></div>
+      <div className="s-cells"><span className="s-bone s-tall" /><span className="s-bone s-tall" /></div></div>
+  );
+  else if (m.total === 0) body = <>
+    <div className="s-group"><None art title={filters.allTime ? "No sign-ups yet" : "No sign-ups in this period"} action={!filters.allTime && <button type="button" className="s-btn is-quiet" onClick={filters.showAll}>Show all time</button>}>
+      {funnel && funnel.claimed > 0 ? "Customers asked for a code in these days, but their sign-ups are no longer stored." : funnel && funnel.started > 0 ? "People started the quiz, but nobody asked for the code." : filters.allTime ? "They appear here as soon as a customer finishes the quiz and asks for the code." : "Nobody started the quiz either."}</None></div>
+    {funnel && funnel.started > 0 && <div className="s-cells"><section className="is-whole"><h2 className="s-head">Where people stop</h2><Funnel funnel={funnel} /></section></div>}
+  </>;
+  else body = <>
+    {truncated && <Warn wait title="More sign-ups exist than can be counted here">These numbers cover the newest {m.total.toLocaleString("en-GB")}. Choose fewer days or one store.</Warn>}
+    <div className="s-answer">
+      <div>
+        <p><span className="s-big">{m.total}</span><span className="s-head">{m.total === 1 ? "sign-up" : "sign-ups"}</span></p>
+        <p className="s-sub">The last one {whenInside(sessions[0].created_at)}{manyStores && sessions[0].store_id && `, ${storeName(sessions[0].store_id)}`}</p>
+      </div>
+      <figure>{!ownDays && <figcaption className="s-sub">Last 7 days</figcaption>}<Columns columns={days} title={ownDays ? `Sign-ups per day, ${period}` : "Sign-ups per day, last 7 days"} /></figure>
+    </div>
+
+    <div className="s-cells">
+      <div className="s-lane">{manyStores ? <>{stores()}{stops()}{times()}</> : <>{productList()}{times()}{latest()}</>}</div>
+      <div className="s-lane">{manyStores ? <>{productList()}{more()}{matches()}</> : <>{stops()}{matches()}{more()}</>}</div>
+      {manyStores && latest()}
+    </div>
+  </>;
 
   return (
-    <div className="min-h-screen bg-background px-4 py-8">
-      <div className="mx-auto max-w-2xl space-y-8">
-
-        <DashboardHeader
-          isFiltered={isFiltered}
-          showFilters={showFilters}
-          exportDisabled={filteredSessions.length === 0}
-          hasMfa={hasMfa}
-          onRefresh={() => data.refetch(true)}
-          onToggleFilters={() => setShowFilters((v) => !v)}
-          onExport={() => setConfirmExport(true)}
-          onOpenCatalog={() => navigate("/manager")}
-          onOpenMfa={() => setShowMfaModal(true)}
-          onLogout={handleLogout}
-          onBackToQuiz={() => navigate("/")}
-        />
-
-        <DashboardFilterPanel
-          open={showFilters}
-          dateFrom={dateFrom}
-          dateTo={dateTo}
-          filterStore={filterStore}
-          dateRangeInvalid={dateRangeInvalid}
-          isFiltered={isFiltered}
-          filteredCount={filteredSessions.length}
-          setDates={filters.setDates}
-          setFilterStore={filters.setFilterStore}
-          clearAll={filters.clearAll}
-        />
-
-        {dateRangeInvalid && (
-          <div className="rounded-2xl border border-destructive/40 bg-destructive/10 p-4 text-center">
-            <p className="text-sm font-medium text-destructive">
-              End date must be ≥ start date. Correct the filter to view the data.
-            </p>
-          </div>
-        )}
-
-        {loading && !dateRangeInvalid && (
-          <div className="space-y-4">
-            <div className="grid grid-cols-2 gap-4">
-              {Array.from({ length: 4 }).map((_, i) => (
-                <div key={i} className="animate-pulse bg-muted/40 rounded-2xl h-28" />
-              ))}
-            </div>
-            <div className="animate-pulse bg-muted/40 rounded-2xl h-40" />
-            <div className="animate-pulse bg-muted/40 rounded-2xl h-40" />
-          </div>
-        )}
-
-        {hasError && (
-          <div className="rounded-2xl border border-destructive/40 bg-destructive/10 p-6 text-center">
-            <p className="text-sm text-destructive">Unable to load data. Try again or contact the administrator.</p>
-            <button onClick={() => data.refetch(true)} className="mt-3 text-xs text-primary underline">Retry</button>
-          </div>
-        )}
-
-        {!loading && !hasError && !dateRangeInvalid && (
-          <>
-            {truncated && (
-              <div role="status" className="rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs text-amber-300">
-                More sessions exist than can be charted at once — the figures below cover the {sessions.length.toLocaleString("en-GB")} most
-                recent ones. Narrow the date range or pick a store for exact numbers.
-              </div>
-            )}
-            {/* KPI cards */}
-            <motion.div
-              className="grid grid-cols-2 gap-4"
-              initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}
-            >
-              <StatCard
-                label="Total sessions"
-                value={metrics.total}
-                trend={null}
-                sub={filterStore
-                  ? getStoreById(filterStore)?.shortName ?? filterStore
-                  : (isFiltered ? "in this period" : undefined)}
-              />
-              <StatCard label="Emails collected" value={metrics.uniqueEmails} trend={null} sub={isFiltered ? "in this period" : undefined} />
-              <StatCard label="Average match" value={`${metrics.avgMatch}%`} trend={null} />
-              <StatCard label="Today" value={metrics.todaySessions} sub="sessions" />
-              <StatCard label="Emails delivered" value={`${metrics.emailDeliveryRate}%`} sub={`${metrics.emailSentCount} / ${metrics.total}`} />
-              <StatCard label="Returning visitors" value={metrics.returningCount} sub="duplicate emails" />
-
-              {tassoClaimPct !== null && (
-                <StatCard label="Claim rate" value={`${tassoClaimPct}%`} sub="claim / result shown" />
-              )}
-              {tassoClaimPct === null && funnel && (
-                <div className="rounded-2xl border border-border bg-card p-5 text-center shadow-card">
-                  <p className="mb-1 text-xs font-semibold uppercase tracking-widest text-muted-foreground">Claim rate</p>
-                  <p className="text-4xl font-bold text-muted-foreground/40">—</p>
-                  <p className="mt-1 text-xs text-muted-foreground">no funnel data</p>
-                </div>
-              )}
-            </motion.div>
-
-            {tassoClaimPct !== null && (
-              <motion.div
-                className={`flex items-center justify-between rounded-xl px-4 py-2 text-xs font-medium ${
-                  tassoClaimColor === "green"
-                    ? "bg-green-500/10 text-green-600 border border-green-500/20"
-                    : tassoClaimColor === "amber"
-                    ? "bg-amber-500/10 text-amber-600 border border-amber-500/20"
-                    : "bg-destructive/10 text-destructive border border-destructive/20"
-                }`}
-                initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.15 }}
-              >
-                <span>
-                  {tassoClaimColor === "green" ? "✅" : tassoClaimColor === "amber" ? "⚠️" : "❌"}&nbsp;
-                  Claim rate: <strong>{tassoClaimPct}%</strong>
-                  {tassoClaimColor === "green" ? " — great!" : tassoClaimColor === "amber" ? " — average" : " — needs improvement"}
-                </span>
-                <span className="text-muted-foreground">
-                  {funnel?.claimed ?? 0} / {funnel?.resultShown ?? 0}
-                </span>
-              </motion.div>
-            )}
-
-            <ProductLeaderboard
-              products={metrics.productStats}
-              page={productPage}
-              isFiltered={isFiltered}
-              onPageChange={setProductPage}
-              onProductClick={setSearch}
-            />
-
-            <SevenDayChart
-              dayCounts={metrics.dayCounts}
-              maxDay={metrics.maxDay}
-              isFiltered={isFiltered}
-            />
-
-            {sessions.length > 0 && (
-              <HourlyDistribution
-                hourlyCounts={metrics.hourlyCounts}
-                maxHourly={metrics.maxHourly}
-                peakHour={metrics.peakHour}
-              />
-            )}
-
-            {metrics.total > 0 && (
-              <MatchHistogram
-                brackets={metrics.matchBrackets}
-                maxBracket={metrics.maxBracket}
-                total={metrics.total}
-              />
-            )}
-
-            {funnel && funnel.started > 0 && <FunnelChart funnel={funnel} />}
-
-            <SessionsList
-              allSessions={filteredSessions}
-              searchedSessions={searchedSessions}
-              search={search}
-              page={page}
-              filterStore={filterStore}
-              isFiltered={isFiltered}
-              codesGenerated={metrics.codesGenerated}
-              codesUsed={metrics.codesUsed}
-              onSearchChange={setSearch}
-              onPageChange={setPage}
-              onExport={() => setConfirmExport(true)}
-            />
-
-            <p className="pb-4 text-center text-xs text-muted-foreground">
-              Suaipe · Analytics
-            </p>
-          </>
-        )}
-      </div>
-
-      <AnimatePresence>
-        {showMfaModal && (
-          <SecondFactorSheet onClose={() => setShowMfaModal(false)} />
-        )}
-      </AnimatePresence>
-
-      <GdprExportConfirm
-        open={confirmExport}
-        sessionCount={filteredSessions.length}
-        filterStore={filterStore}
-        dateFrom={dateFrom}
-        dateTo={dateTo}
-        onConfirm={handleExportConfirm}
-        onCancel={() => setConfirmExport(false)}
-      />
-    </div>
+    <StaffShell role={userRole.role} storeId={userRole.store_id} place="stats" onSignOut={async () => { await endStaffSession(); onLogout(); }}>
+      {listed && !loading && !hasError && !dateRangeInvalid && m.total > 0
+        ? <SignUps sessions={sessions} products={m.productStats} scope={scope} manyStores={manyStores} search={search} onSearch={setSearch} onBack={() => view(false)} onExport={exportAll} />
+        : <><StatsTitle filters={filters} locked={locked} readAt={hasError ? 0 : readAt} busy={loading} onRefresh={() => refetch(true)} />{body}</>}
+      {dialog}
+    </StaffShell>
   );
 };

@@ -69,7 +69,7 @@ const Stats = () => {
       }}
     />
   );
-  return <RoleGate onSignOut={signOut}>{() => <Dashboard onLogout={() => setAuthStep("login")} />}</RoleGate>;
+  return <RoleGate onSignOut={signOut}>{(role) => <Dashboard userRole={role} onLogout={() => setAuthStep("login")} />}</RoleGate>;
 };
 
 export default Stats;

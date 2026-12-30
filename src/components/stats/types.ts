@@ -26,6 +26,13 @@ export interface DayCount {
   count: number;
 }
 
+export interface StoreStat {
+  id: string;
+  count: number;
+  /** the latest sign-up of the period */
+  last: string;
+}
+
 export interface ProductStat {
   id: string;
   name: string;
@@ -53,12 +60,6 @@ export function productName(id: string): string {
 /** The product of a lead: the name saved with it, else the bundled demo catalogue, else the id. */
 export function sessionProductName(s: Pick<QuizSession, "matched_product_id" | "product_name">): string {
   return s.product_name?.trim() || productName(s.matched_product_id);
-}
-
-export function formatDate(iso: string): string {
-  return new Date(iso).toLocaleString("en-GB", {
-    day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit",
-  });
 }
 
 export function storeName(id: string | null): string {
@@ -92,6 +93,21 @@ export function startOfMonthStr(): string {
   d.setDate(1);
   return ymdLocal(d);
 }
+
+/** One column per day from `from` to `to` (or today, if that comes first); null when there are too many to draw or no first day. */
+export function dayColumns(times: string[], from: string, to: string): DayCount[] | null {
+  const end = !to || to > todayStr() ? todayStr() : to;
+  if (!from || end < from) return null;
+  const perDay = new Map<string, number>();
+  for (const t of times) { const day = ymdLocal(new Date(t)); perDay.set(day, (perDay.get(day) ?? 0) + 1); }
+  const [y, m, d] = from.split("-").map(Number), days: DayCount[] = [];
+  for (let day = new Date(y, m - 1, d); ymdLocal(day) <= end; day = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1)) {
+    if (days.length === MAX_COLUMNS) return null;
+    days.push({ day: DAY_LABELS[day.getDay()], date: ymdLocal(day), count: perDay.get(ymdLocal(day)) ?? 0 });
+  }
+  return days;
+}
+const MAX_COLUMNS = 31;
 
 export function exportCSV(
   sessions: QuizSession[],

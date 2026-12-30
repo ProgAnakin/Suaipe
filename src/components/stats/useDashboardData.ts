@@ -30,6 +30,8 @@ export const useDashboardData = ({ dateFrom, dateTo, filterStore, dateRangeInval
   const [hasError, setHasError] = useState(false);
   /** more sessions exist than were read (MAX_SESSIONS): the charts cover the newest ones only */
   const [truncated, setTruncated] = useState(false);
+  /** when the numbers on screen were read */
+  const [readAt, setReadAt] = useState(0);
   const lastFetchRef = useRef<number>(0);
   const latest = useRef(0);
 
@@ -101,10 +103,11 @@ export const useDashboardData = ({ dateFrom, dateTo, filterStore, dateRangeInval
     }
     if (stale()) return;
 
+    setReadAt(Date.now());
     setLoading(false);
   }, [dateFrom, dateTo, filterStore, dateRangeInvalid]);
 
   useEffect(() => { fetchData(); }, [fetchData]);
 
-  return { sessions, weekTimes, funnel, loading, hasError, truncated, refetch: fetchData };
+  return { sessions, weekTimes, funnel, loading, hasError, truncated, readAt, refetch: fetchData };
 };
