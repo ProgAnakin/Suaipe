@@ -193,9 +193,8 @@ Stated plainly, so the buyer does not discover them:
    copies — but the first real e-mail after deploying is the real test (go-live step 7.4).
 10. **The default store list is the four stores the product runs in today** (four city names, in `src/data/stores.ts`). A
     new deployment sets `VITE_STORES` to its own.
-11. **`docs/socialpreview.png` carries the author's byline** ("built solo by …") and a row of tech chips — it is the
-    repository's social-preview image. `public/og-image.png` (the site's link preview) is clean. Replace the first
-    with your own artwork before publishing the repository.
+11. **The pictures show the new look, which ships switched off.** README, `docs/socialpreview.png` and `docs/marketing` are made from the
+    redesigned kiosk; a shop sees it only once `VITE_KIOSK_V2_STORES` names it. Turn it on before showing the pictures as "what is in the shops".
 12. **An e-mail can still go out twice in one case:** Brevo accepts it but its answer is lost, *and* the event is delivered again more
     than 5 minutes later. Both copies then carry the same code. (Two e-mails with two different codes are no longer possible:
     `20261224000001`.)
