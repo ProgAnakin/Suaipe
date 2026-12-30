@@ -37,6 +37,7 @@ for (const [width, height] of [[320, 640], [390, 844], [820, 1180], [1194, 834]]
     await page.setViewportSize({ width, height });
     await signInAs(page, b, "manager");
     await boot(page, { backend: b, storeId: "milano", path: "/manager" });
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible({ timeout: T(20_000) }); // the session is in: nothing else is on its way
     for (const [path, title] of PAGES) {
       await page.goto(path, { waitUntil: "domcontentloaded" });
       await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible({ timeout: T(20_000) });

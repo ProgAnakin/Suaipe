@@ -90,6 +90,8 @@ test.describe("a store's catalogue", () => {
     await expect(ownPhoto).toBeEnabled();
 
     await openProduct(page, "Brevia GoPress");
+    // Playwright's WebKit cannot open a blob: picture while requests are intercepted (Safari can): here it is given as data:
+    await page.evaluate((b64) => { URL.createObjectURL = () => `data:image/jpeg;base64,${b64}`; }, PHOTO.buffer.toString("base64"));
     const file = page.locator('input[type=file][accept="image/*"]');
     await file.setInputFiles(PHOTO);
     await expect.poll(sent, { timeout: T(9_000) }).toBe(6);
@@ -326,6 +328,7 @@ test.describe("/stats", () => {
     await expect(total(page)).toHaveText("200", { timeout: T(20_000) });
     await choose(page, /choose the days$/, /Choose the days/);
     await page.getByLabel("From", { exact: true }).fill("2026-02-02");
+    await expect.poll(() => new URL(page.url()).searchParams.get("from")).toBe("2026-02-02"); // the dates live in the address
     await page.getByLabel("To", { exact: true }).fill("2026-02-01");
     await page.getByRole("button", { name: "Done" }).click();
     await expect(page.getByText("The end date is before the start date")).toBeVisible();
