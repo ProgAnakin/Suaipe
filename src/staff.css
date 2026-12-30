@@ -403,3 +403,50 @@ span.s-stand svg{width:72px;height:72px;stroke-width:1.2}
 .s-facts>div+div::before{content:"";position:absolute;top:0;left:24px;right:24px;height:1px;background:hsl(var(--border))}
 .s-sheet .s-ticket{margin:-24px -24px -8px;gap:0}.s-sheet .s-ticket .s-group{border-radius:0}.s-sheet .s-facts{border-top:1px solid hsl(var(--border))}
 @media (max-width:599px){.s-sheet .s-ticket{margin:-20px -20px 0}.s-band{padding-inline:20px}.s-stub{padding-inline:20px}.s-facts>div{padding-inline:20px}.s-codeline{font-size:22px}.s-band .s-pic{height:88px;max-width:110px}}
+
+/* ── 23. quiz questions ── */
+.s-question{--inset:108px;min-height:68px}.s-question:has(>.s-check){--inset:114px}.s-question .s-pic{width:44px;height:44px}
+section[aria-label^="Not"] .s-question:not(:has(>.s-check)){--inset:80px}
+.s-place{width:20px;flex:none;text-align:center;font-weight:600;color:hsl(var(--muted-foreground))}
+.s-emoji{display:grid;place-items:center;font-size:30px;line-height:1}
+.s-grip{position:relative;z-index:1;touch-action:none;cursor:grab;margin-right:-10px}
+.s-colhead h2 .s-sub{letter-spacing:0}
+.s-cardform{display:grid;grid-template-columns:240px minmax(0,1fr);gap:28px;align-items:start}
+.s-cardform figure{position:sticky;top:0;text-align:center}.s-cardform figcaption{margin-top:10px}
+.s-fields{display:grid;gap:18px;grid-template-columns:minmax(0,1fr)}
+.s-kiosk{display:grid;place-items:center;height:320px;border-radius:20px;background:linear-gradient(200deg,#F4F7FC,#C9D9F4)}
+.s-kiosk>div{display:flex;flex-direction:column;width:172px;height:250px;padding:16px 16px 18px;border-radius:20px;background:#fff;box-shadow:0 16px 36px rgba(7,26,85,.16);text-align:left}
+.s-kiosk .s-pic{width:112px;height:112px;margin:auto;object-fit:contain}.s-kiosk p{font-size:17px;line-height:21px;font-weight:600;letter-spacing:-.01em;text-wrap:balance;overflow-wrap:anywhere}
+.s-kiosk.is-old{background:#0B1330}.s-kiosk.is-old>div{background:linear-gradient(158deg,#182B66,#091642);color:#fff;text-align:center}.s-kiosk .s-emoji{font-size:64px}
+@media (max-width:719px){.s-cardform{grid-template-columns:minmax(0,1fr);gap:20px}.s-cardform figure{position:static}.s-kiosk{height:auto;padding:18px}
+  .s-kiosk>div{flex-direction:row;align-items:center;gap:14px;width:100%;height:auto;min-height:92px;padding:12px 16px}.s-kiosk .s-pic{width:60px;height:60px;margin:0}.s-kiosk p{flex:1;text-align:left}.s-kiosk .s-emoji{font-size:40px}}
+@media (max-width:599px){.s-question{--inset:92px;gap:10px;padding-inline:16px}.s-question:not(:has(>.s-check)) .s-go{display:none}.s-question .s-open{gap:12px}.s-question .s-pic{width:38px;height:38px}.s-question:has(>.s-check){--inset:86px}section[aria-label^="Not"] .s-question:not(:has(>.s-check)){--inset:66px}}
+
+/* ── 24. the e-mail: the texts, and the letter in its own colours beside them ── */
+.s-compose{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:28px;align-items:start}
+.s-email .s-view{display:none}
+.s-texts{display:grid;gap:24px;padding:24px}
+.s-vars{display:flex;gap:4px;margin:2px 0 -10px -8px}.s-vars button{min-height:44px;padding:0 8px;font-size:15px;font-weight:600;color:hsl(var(--primary))}
+.s-look>.s-cap{margin:12px 8px 0;text-align:center}
+.s-mail{border-radius:20px;overflow:clip;background:hsl(var(--card));overflow-wrap:anywhere}
+.s-inbox{padding:14px 20px 16px;font-size:15px;line-height:21px}
+.s-letter{background:#151d47;color:#f0f4ff;text-align:center;font-size:15px;line-height:21px}
+.s-letter>div{padding:20px 24px}.s-letter>div+div{border-top:1px solid #2a3a68}.s-letter>div:is(:first-child,:last-child){background:#101628}
+.s-letter p{color:#9db0d8}.s-letter h3{font-size:20px;line-height:26px;font-weight:600;margin:14px 0 8px}.s-letter h4{font-weight:600}.s-letter em{font-style:normal;color:#6ea3ff}
+.s-letter .s-stamp{display:inline-block;padding:5px 14px;border-radius:8px;background:linear-gradient(135deg,#3b82f6,#1e40af);font-size:13px;line-height:18px;letter-spacing:.14em}
+.s-letter .s-pct{font-size:44px;line-height:50px;font-weight:600;color:#5eead4}
+.s-letter .s-goods{display:grid;place-items:center;height:116px;margin-bottom:12px;border-radius:12px;background:#fff}.s-letter .s-goods .s-pic{width:100px;height:100px}.s-letter .s-tag{color:#6ea3ff;font-weight:600}
+.s-letter>.s-coupon{padding-block:24px}.s-coupon>div{display:flex;justify-content:space-between;gap:12px;padding:8px 14px;border-radius:12px 12px 0 0;background:#2563eb;text-align:left}.s-coupon b{font-weight:600}
+.s-coupon strong{display:block;padding:18px 0 4px;font-size:24px;line-height:30px;font-weight:600;background:#101628}.s-coupon p{padding-bottom:16px;border-radius:0 0 12px 12px;background:#101628}
+.s-mail .is-now{border-radius:4px;outline:2px solid hsl(var(--primary));outline-offset:1px}.s-letter .is-now{outline-color:#6ea3ff}
+@media (max-width:999px){.s-compose{grid-template-columns:minmax(0,1fr)}.s-email .s-view{display:inline-flex}.s-email.is-texts .s-look,.s-email.is-preview .s-texts{display:none}.s-look{max-width:480px;width:100%;margin:0 auto}}
+@media (max-width:599px){.s-texts{padding:20px}.s-email .s-tools>*{flex:1 1 100%}}
+
+/* ── 25. writing a guide: the product on the left, as on the page consultants read ── */
+.s-author{display:grid;grid-template-columns:280px minmax(0,1fr);gap:40px;align-items:start;margin-top:8px}
+.s-about{position:sticky;top:76px;display:grid;gap:20px;justify-items:start}.s-about .s-pic{width:100%;height:260px}
+.s-write{padding:6px 28px 24px}
+.s-write section{padding:22px 0 26px;display:grid;gap:10px}.s-write section>.s-sub{margin:-8px 0 2px}.s-write .s-end{padding-top:18px}
+.s-write section+section{border-top:1px solid hsl(var(--border))}
+@media (max-width:999px){.s-author{grid-template-columns:minmax(0,1fr);gap:24px}.s-about{position:static;grid-template-columns:88px minmax(0,1fr) auto;align-items:center}.s-about .s-pic{height:88px}}
+@media (max-width:599px){.s-about{grid-template-columns:72px minmax(0,1fr);gap:14px}.s-about .s-pic{height:72px}.s-about .s-seg{grid-column:1/-1;width:100%}.s-write{padding:0 20px 20px}}
