@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
 import { Check as Tick, ChevronDown, CircleAlert, Package, Search as Glass } from "lucide-react";
-import low from "@/assets/kiosk/s-low.webp";
+import mark from "@/assets/suaipe-mark.webp";
 import { hasPhoto, isCutOut, kioskPhoto } from "@/lib/productPhoto";
 
 // The parts every staff page is made of (src/staff.css, docs/design/staff/README.md). They hold no data.
@@ -71,7 +71,7 @@ export const Warn = ({ title, children, action, wait }: { title: ReactNode; chil
 
 /** A place with nothing in it says why, and what to do. */
 export const None = ({ title, children, action, art }: { title: string; children?: ReactNode; action?: ReactNode; art?: boolean }) => (
-  <div className="s-none">{art && <img src={low} alt="" />}<p className="s-head">{title}</p>{children && <p className="s-sub">{children}</p>}{action}</div>
+  <div className="s-none">{art && <img src={mark} alt="" />}<p className="s-head">{title}</p>{children && <p className="s-sub">{children}</p>}{action}</div>
 );
 
 export const Bones = ({ rows = 6, label = "Loading" }: { rows?: number; label?: string }) => (

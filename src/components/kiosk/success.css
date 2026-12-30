@@ -1,7 +1,7 @@
 /* Success, the hand-over to the shop: the same showroom, now with the glass e-mail beside the product, and on the white card
    (the one the questions were on) the two things to do next. */
 .k-success{--act:calc(var(--h-cta) + var(--f-note)*1.35 + 40px + var(--safe-bottom))}
-.k-success .k-sculpture{left:36%;top:-6%;height:66%}
+.k-success .k-sculpture{left:37%;top:1%;width:72vw}
 .k-success .k-hand{position:absolute;z-index:2;left:30%;width:78%;top:19%;bottom:calc(var(--act) + 190px)}
 .k-success .k-stage{inset:0}
 .k-success .k-product{width:60%;transform-origin:50% 100%}
@@ -28,7 +28,7 @@
 .k-success .k-hint{margin-top:14px;text-wrap:balance;text-align:center}
 
 @media (orientation:landscape){
-  .k-success .k-sculpture{left:47%;top:-1%;height:98%}
+  .k-success .k-sculpture{left:43.5%;top:1%;width:auto;height:92%}
   .k-success .k-hand{left:46%;width:53%;top:12%;bottom:3%}
   .k-success .k-copy{right:auto;width:43%}
   .k-success .k-told{width:auto;padding-top:calc(var(--gap)*1.4)}
@@ -47,7 +47,7 @@
   .k-success .k-told{width:auto;padding-top:var(--gap)}
   .k-success .k-lead,.k-success .k-inside{margin-top:8px}
   .k-success .k-inside b{display:inline}
-  .k-success .k-sculpture{left:24%;top:29%;height:33%}
+  .k-success .k-sculpture{left:24%;top:29%;width:auto;height:33%}
   .k-success .k-hand{left:16%;width:80%;top:32%;bottom:calc(var(--act) + 178px)}
   .k-success .k-next ol{flex-direction:column;gap:6px}
   .k-success .k-next b{width:.62em}

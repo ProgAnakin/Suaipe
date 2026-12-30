@@ -88,7 +88,7 @@
 @media (max-width:599px){
   .k-welcome{--card-r:26px;--pad:16px;--msg:44px;--h-field:52px;--h-cta:74px;--mail-msg:102px;grid-template:"top" auto "say" auto "card" auto "go" auto "foot" 1fr/100%;padding-bottom:calc(8px + var(--safe-bottom))}
   .k-welcome .k-stage,.k-welcome .k-ahead{display:none}
-  .k-welcome .k-sculpture{right:-17vw;top:66px;width:57vw}
+  .k-welcome .k-sculpture{right:-2vw;top:30px;width:38vw}
   .k-welcome .k-say{padding-top:14px;padding-bottom:14px}
   .k-welcome h1{max-width:58vw;font-size:calc(31px*var(--sz,1))}
   .k-welcome .k-consent label{min-height:48px}

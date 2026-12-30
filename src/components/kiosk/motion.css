@@ -1,5 +1,5 @@
-/* How things move in the showroom. One idea carries it: the logo is made of two halves. The S opens to let a product out, stands open
-   while the visitor chooses between two answers, and closes on the match (Sculpture.tsx). What two screens share travels from its old
+/* How things move in the showroom. One idea carries it: the logo is made of two halves. The S parts a little to let a product
+   out, leaves the room during the questions, and its halves meet on the match (Sculpture.tsx). What two screens share travels from its old
    place to the new one (useGlide); a product that was not there yet comes down onto its podium (land.ts). This file has the rest: how the
    words, the cards and the buttons come and go. Transform, opacity and clip-path only; nothing here delays a touch. */
 .k-frame{position:absolute;inset:0}
@@ -106,7 +106,7 @@
 @keyframes k-hang{0%,100%{rotate:-4deg}50%{rotate:4deg}}
 @keyframes k-appear{from{opacity:0}}
 @keyframes k-tick{from{opacity:0;transform:scale(.7)}}
-@keyframes k-part-top{50%{transform:translateX(-12%)}}
-@keyframes k-part-low{50%{transform:translateX(12%)}}
+@keyframes k-part-top{50%{transform:translateX(-4%)}}
+@keyframes k-part-low{50%{transform:translateX(4%)}}
 @keyframes k-turn{0%{opacity:0;transform:translateY(-18px)}3%,11%{opacity:1;transform:none}13.5%,100%{opacity:0;transform:none}}
 @keyframes k-refuse{25%{transform:translateX(-10px)}60%{transform:translateX(8px)}85%{transform:translateX(-4px)}}

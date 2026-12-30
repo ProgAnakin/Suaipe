@@ -17,9 +17,10 @@ interface SculptureProps {
 }
 
 /**
- * The logo as a glass sculpture, part of the showroom. It is made of its two halves, and it is the one thing that moves on
- * every screen: it opens to let a product out, stays open while the visitor chooses between two answers, and closes on the
- * match. Each screen places it (.k-sculpture); between two screens it travels.
+ * The logo as a glass sculpture, part of the showroom. It is made of its two halves, and between two screens it
+ * travels. At rest it is always the logo: closed, and entirely on screen (each screen places it, .k-sculpture; e2e/kiosk-layout.spec.ts
+ * checks it). In view it parts by 4 % at most, to let a product out: beyond that the S falls to pieces. During the questions the
+ * halves are out of the room, and they come back together on the match.
  */
 export const Sculpture = ({ open = 0, beat = 0 }: SculptureProps) => {
   const still = useReducedMotion();
@@ -54,7 +55,7 @@ export const Sculpture = ({ open = 0, beat = 0 }: SculptureProps) => {
     if (beat === lastBeat.current) return;
     lastBeat.current = beat;
     if (still || !upper.current?.animate) return;
-    const wide = 15;
+    const wide = 4;
     for (const [el, side] of [[upper.current, -1], [lower.current, 1]] as const) {
       el?.animate(
         [{ transform: at(side, 0), easing: "cubic-bezier(.3,0,.2,1)" }, { transform: at(side, wide), offset: 0.34 }, { transform: at(side, wide), offset: 0.46, easing: "cubic-bezier(.55,0,.8,.5)" }, { transform: at(side, 0), offset: 0.78, easing: "ease-out" }, { transform: at(side, 1), offset: 0.88, easing: "ease-in-out" }, { transform: at(side, 0) }],

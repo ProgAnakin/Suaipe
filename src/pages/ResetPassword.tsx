@@ -57,7 +57,7 @@ const ResetPassword = () => {
   if (needsCode) return <Suspense fallback={null}><MfaVerifyForm onVerified={() => { setNeedsCode(false); void handleReset(); }} onCancel={() => setNeedsCode(false)} /></Suspense>;
 
   return (
-    <StaffDoor title="New password" open={ready ? 11 : 18}
+    <StaffDoor title="New password"
       lead={ready ? "Choose a new password for your account." : expired ? "This link is no longer valid. Ask whoever gave you this account for a new one." : "Checking your link…"}>
       {ready && (
         <form className="contents" onSubmit={(e) => { e.preventDefault(); void handleReset(); }}>

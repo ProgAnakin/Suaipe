@@ -32,13 +32,13 @@ export const RoleGate = ({ onSignOut, children }: { onSignOut: () => void; child
 };
 
 export const NoAccess = ({ onSignOut }: { onSignOut: () => void }) => (
-  <StaffDoor title="No access" lead="This account has no role that works here. Ask a manager to give you one." open={18}>
+  <StaffDoor title="No access" lead="This account has no role that works here. Ask a manager to give you one.">
     <button type="button" className="s-btn is-main" onClick={onSignOut}>Sign out</button>
   </StaffDoor>
 );
 
 export const NoAnswer = ({ onRetry }: { onRetry: () => void }) => (
-  <StaffDoor title="Connection problem" lead="We couldn't verify your account. Check the connection and try again." open={18}>
+  <StaffDoor title="Connection problem" lead="We couldn't verify your account. Check the connection and try again.">
     <button type="button" className="s-btn is-main" onClick={onRetry}>Try again</button>
   </StaffDoor>
 );

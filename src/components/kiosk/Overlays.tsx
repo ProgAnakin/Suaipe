@@ -19,8 +19,7 @@ export const StillThere = ({ seconds, onStay, onRestart }: { seconds: number; on
   useFocusTrap(dialog);
   return (
     <div ref={dialog} className="k-room k-still" role="dialog" aria-modal="true" aria-label={t.inactivity.title} onClick={onStay} onMouseDown={keep} onTouchStart={keep} onTouchMove={keep}>
-      {/* the S comes apart as the seconds go; a touch closes it */}
-      <Sculpture open={Math.max(0, 10 - seconds) * 1.6} />
+      <Sculpture />
       <div className="k-top"><Brand /></div>
       <div className="k-room-say">
         <Title>{t.inactivity.title}</Title>

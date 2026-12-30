@@ -17,8 +17,6 @@ export const StaffLoading = () => (
 interface StaffDoorProps {
   title: string;
   lead?: ReactNode;
-  /** How far apart the two halves of the S stand, in %: open at the password, nearly closed at the code. */
-  open?: number;
   /** Instead of the S (the square code of the second factor). */
   pane?: ReactNode;
   className?: string;
@@ -26,7 +24,7 @@ interface StaffDoorProps {
 }
 
 /** One frame for sign-in, code, second factor, new password, no access and no connection. */
-export const StaffDoor = ({ title, lead, open = 11, pane, className = "", children }: StaffDoorProps) => {
+export const StaffDoor = ({ title, lead, pane, className = "", children }: StaffDoorProps) => {
   const navigate = useNavigate();
   useViewportKeyboard();
   return (
@@ -34,7 +32,7 @@ export const StaffDoor = ({ title, lead, open = 11, pane, className = "", childr
       <div className="s-pane">
         <button type="button" className="s-back" onClick={() => navigate("/")}><ChevronLeft aria-hidden /> Back to the kiosk</button>
         {pane ?? (
-          <div className="s-halves" style={{ "--open": `${open}%` } as React.CSSProperties} aria-hidden>
+          <div className="s-halves" aria-hidden>
             {[[top, -1], [low, 1]].map(([src, side]) => <img key={side} src={src as string} alt="" style={{ "--side": side } as React.CSSProperties} />)}
           </div>
         )}

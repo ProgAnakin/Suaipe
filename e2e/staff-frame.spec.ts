@@ -123,3 +123,11 @@ for (const look of ["1", "2"]) {
     expect(after.picture.equals(before.picture), "a pixel of the kiosk changed").toBe(true);
   });
 }
+
+test("at the door of the staff pages the logo is whole: its halves meet and stay", async ({ page }) => {
+  await boot(page);
+  await page.goto("/stats");
+  const halves = page.locator(".s-halves img");
+  await expect(halves).toHaveCount(2);
+  await expect.poll(() => halves.evaluateAll(([a, b]) => Math.round(Math.abs(a.getBoundingClientRect().x - b.getBoundingClientRect().x)))).toBe(0);
+});

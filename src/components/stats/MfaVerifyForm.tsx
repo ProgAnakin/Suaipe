@@ -33,7 +33,7 @@ export const MfaVerifyForm = ({ onVerified, onCancel }: MfaVerifyFormProps) => {
   };
 
   return (
-    <StaffDoor title="Enter your code" lead="Open the authenticator app on your phone and type the 6 digits it shows for Suaipe." open={4}>
+    <StaffDoor title="Enter your code" lead="Open the authenticator app on your phone and type the 6 digits it shows for Suaipe.">
       <CodeInput value={code} onChange={(v) => { setCode(v); setError(""); }} onEnter={handleVerify} bad={!!error} autoFocus />
       <DoorError>{error}</DoorError>
       <button type="button" className="s-btn is-main" onClick={handleVerify} disabled={loading || code.length !== 6}>{loading ? "Checking…" : "Confirm"}</button>

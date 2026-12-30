@@ -15,10 +15,12 @@ but not its material.
 - **Colours** (`kiosk.css`): light `#DCE7F7`, white, logo blue `#0A48D8`, cyan `#4CCAFF`, night `#071A55` (text), `#33477F` (secondary text).
 - **Type**: Outfit 500/600/700, served by the app. Nothing under 16 px, nothing tappable under 48 px.
 - **Two layouts per screen**: portrait, and a landscape of its own. Six size classes in `kiosk.css` (one for portrait iPads with Safari's bars); the page never scrolls.
-- **Motion** says something, and it comes from the logo: the S is two halves that fit. On the attract screen it opens and the next product comes out of it;
-  during the questions the halves stand apart, one for each answer; on the result they close, and that is the match. Between two screens the S, the podium and the
+- **Motion** says something, and it comes from the logo: the S is two halves that fit. On the attract screen it parts and the next product comes out of it;
+  during the questions the halves leave the room, one on each side; on the result they come back and close, and that is the match. Between two screens the S, the podium and the
   product travel to their new place instead of being replaced. Each topic object has a movement of its own.
   `transform`/`opacity` only, never a touch made to wait, Reduce Motion is honoured.
+- **The logo is whole or absent.** Wherever the S rests it is closed and entirely on screen; a product or a card may stand before it, the edge of the screen may not cut it.
+  In view it parts by 4 % of its width at most: beyond that it reads as broken. `e2e/kiosk-layout.spec.ts` checks it on every screen and size. The same holds for pictures of it (README, marketing).
 - **Only what is true**: no match %, stars or urgency; a code is mentioned only where the store gives a discount.
 
 ## Where it lives
@@ -27,7 +29,7 @@ but not its material.
 Motion: `motion.css` (all keyframes), `Sculpture.tsx` (the two halves), `Frame.tsx` (coming and going of a screen), `land.ts` (the product touching the podium),
 `src/hooks/useGlide.ts` (what travels from one screen to the next). Screens use `overflow: clip`: a merely hidden one can be scrolled by the browser and stays crooked.
 Pictures: `src/assets/kiosk/`, rendered from `3d/` (Blender's Python module; how to run: top of `3d/assets.py`). A new topic needs one
-`t_<name>` function there, one line in `export.py` and one in `Topic.tsx`; until then it shows half of the S.
+`t_<name>` function there, one line in `export.py` and one in `Topic.tsx`; until then it shows the S. After an export of the two halves, run `3d/lip.py` once.
 
 **Safari on the iPad paints differently from every other browser we test in** (measured on iPadOS 26.2). Two rules came out of it:
 no `drop-shadow()` that reaches past the box of the element that casts it (it is cut there: use `box-shadow`, or a wrapper with room for
