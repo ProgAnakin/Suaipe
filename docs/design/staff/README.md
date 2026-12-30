@@ -27,9 +27,9 @@ uses, so `text-muted-foreground` and the like work. Without `.staff`, not one va
 | | | contrast on white / wall |
 |---|---|---|
 | wall `#EDF2FB` · group white · pressed `#F4F7FC` · hairline `#DCE7F7` | surfaces | |
-| night `#071A55` | text | 16.3 / 14.1 |
-| slate `#33477F` | second line | 8.9 / 7.7 |
-| blue `#0A48D8` | what can be touched, bars | 7.2 / 6.2 |
+| night `#071A55` | text | 16.3 / 14.5 |
+| slate `#33477F` | second line | 8.9 / 8.0 |
+| blue `#0A48D8` | what can be touched, bars | 7.2 / 6.4 |
 | green `#0B6B3F` · amber `#8A4B00` · red `#B3261E` | valid · careful · wrong or destructive | 6.6 · 6.8 · 6.5 |
 
 Outfit at 34 / 22 / 17 / 15 / 13 px, weights 500 and 600; the answer of Stats is the only bigger number. Margins 44 px, 20 px on a phone.

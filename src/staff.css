@@ -7,19 +7,19 @@
 html:has(.staff){
   /* the names Tailwind already uses (bg-background, text-muted-foreground, border-border, …) */
   --background:218.6 63.6% 95.7%;      /* #EDF2FB the wall: between the kiosk's #F4F7FC and #DCE7F7, light enough to stay calm, dark enough for white groups without an outline */
-  --foreground:225.4 84.8% 18%;        /* #071A55 night   16.3:1 on white, 14.1 on the wall */
+  --foreground:225.4 84.8% 18%;        /* #071A55 night   16.3:1 on white, 14.5 on the wall */
   --card:0 0% 100%;                    --card-foreground:225.4 84.8% 18%;
   --popover:0 0% 100%;                 --popover-foreground:225.4 84.8% 18%;
-  --primary:221.9 91.2% 44.3%;         /* #0A48D8 blue     7.2 / 6.2 */
+  --primary:221.9 91.2% 44.3%;         /* #0A48D8 blue     7.2 / 6.4 */
   --primary-foreground:0 0% 100%;
   --secondary:215.6 62.8% 91.6%;       /* #DCE7F7 */       --secondary-foreground:225.4 84.8% 18%;
-  --muted:217.5 57.1% 97.3%;           /* #F4F7FC */       --muted-foreground:224.2 42.7% 34.9%; /* #33477F 8.9 / 7.7 */
+  --muted:217.5 57.1% 97.3%;           /* #F4F7FC */       --muted-foreground:224.2 42.7% 34.9%; /* #33477F 8.9 / 8.0 */
   --accent:215.6 62.8% 91.6%;          --accent-foreground:225.4 84.8% 18%;
-  --destructive:3.2 71.3% 41%;         /* #B3261E red      6.5 / 5.7 */
+  --destructive:3.2 71.3% 41%;         /* #B3261E red      6.5 / 5.8 */
   --destructive-foreground:0 0% 100%;
-  --success:152.5 81.4% 23.1%;         /* #0B6B3F green    6.6 / 5.7 */
+  --success:152.5 81.4% 23.1%;         /* #0B6B3F green    6.6 / 5.9 */
   --success-foreground:0 0% 100%;
-  --warning:32.6 100% 27.1%;           /* #8A4B00 amber    6.8 / 5.9   */
+  --warning:32.6 100% 27.1%;           /* #8A4B00 amber    6.8 / 6.1 */
   --border:215.6 62.8% 91.6%;          /* #DCE7F7 the hairline between two rows: decoration only */
   --input:221.7 32.7% 58.6%;           /* #7388B8 the edge of what can be filled in: 3.5 / 3.1 */
   --ring:225.4 84.8% 18%;
