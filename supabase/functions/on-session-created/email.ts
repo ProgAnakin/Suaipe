@@ -176,7 +176,7 @@ h1{font-size:27px!important;line-height:33px!important}.off{font-size:36px!impor
     <td align="right" valign="middle" style="font-size:15px;line-height:20px;color:${C.slate};">${shop}</td>
   </tr></table>
 </td></tr>
-<tr><td style="background:${C.paper};border-radius:24px;">
+<tr><td style="padding:0 0 4px;background:${C.paper};border-radius:24px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
 ${row(`<h1 style="margin:0 0 12px;font-size:32px;line-height:38px;font-weight:700;letter-spacing:-0.02em;color:${C.night};">${name ? `${w.hello} ${name},<br/>` : ""}<span class="f-header_title">${f.tpl.header_title}</span></h1>
   <p class="f-header_subtitle" style="margin:0;font-size:17px;line-height:26px;color:${C.slate};">${f.tpl.header_subtitle}</p>`, "padding-top:40px;")}
@@ -190,19 +190,19 @@ ${row(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" b
       <p style="margin:0 0 4px;font-size:13px;line-height:18px;color:${C.slate};">${w.yourCode}</p>
       <p class="code" style="margin:0;font-size:28px;line-height:34px;font-weight:700;letter-spacing:0.03em;color:${C.night};font-family:'SF Mono',Menlo,Consolas,'Courier New',monospace;white-space:nowrap;">${f.code}</p>
     </td></tr></table>
-    <p style="margin:14px 0 0;font-size:15px;line-height:22px;">${w.terms}</p>
+    <p style="margin:14px 0 0;font-size:15px;line-height:22px;text-wrap:balance;">${w.terms}</p>
   </td></tr></table>`)}
 ${row(`${heading(w.howTo)}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-${w.steps.map(([title, sub], i) => `<tr><td width="36" valign="top" style="padding:12px 0;font-size:24px;line-height:28px;font-weight:700;color:${C.blue};${i ? `border-top:1px solid ${C.line};` : ""}">${i + 1}</td><td style="padding:12px 0;${i ? `border-top:1px solid ${C.line};` : ""}"><p style="margin:0;font-size:16px;line-height:22px;font-weight:600;color:${C.night};">${title}</p><p style="margin:2px 0 0;font-size:15px;line-height:22px;color:${C.slate};">${sub}</p></td></tr>`).join("\n")}
+${w.steps.map(([title, sub], i) => { const pad = `${i ? 12 : 0}px 0 ${i < w.steps.length - 1 ? 12 : 0}px`; return `<tr><td width="36" valign="top" style="padding:${pad};font-size:20px;line-height:20px;font-weight:700;color:${C.blue};${i ? `border-top:1px solid ${C.line};` : ""}">${i + 1}</td><td style="padding:${pad};${i ? `border-top:1px solid ${C.line};` : ""}"><p style="margin:0;font-size:16px;line-height:22px;font-weight:600;color:${C.night};">${title}</p><p style="margin:2px 0 0;font-size:15px;line-height:22px;color:${C.slate};">${sub}</p></td></tr>`; }).join("\n")}
 </table>`)}
-${note ? row(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="padding:20px 22px;border-radius:16px;background:${C.wall};font-size:16px;line-height:24px;color:${C.night};"><span class="f-note">${note}</span><br/><span style="font-size:15px;color:${C.slate};">${shop}</span></td></tr></table>`) : ""}
+${note ? row(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="padding:20px 24px;border-radius:16px;background:${C.wall};font-size:16px;line-height:24px;color:${C.night};"><span class="f-note">${note}</span><br/><span style="font-size:15px;color:${C.slate};">${shop}</span></td></tr></table>`) : ""}
 ${video ? row(`<a href="${video}" target="_blank" style="display:block;text-decoration:none;color:${C.blue};">
   ${clip ? `<img src="https://img.youtube.com/vi/${clip}/hqdefault.jpg" class="clip" alt="" width="520" height="292" style="width:100%;height:auto;max-height:292px;object-fit:cover;border-radius:16px;margin:0 0 14px;"/>` : ""}
   <span style="font-size:17px;line-height:24px;font-weight:600;">&#9654;&#xFE0E; ${w.video}</span><br/><span style="font-size:15px;line-height:22px;color:${C.slate};">${w.videoSub}</span></a>`) : ""}
-${f.faq.length ? row(`${heading(w.faq)}${f.faq.map(({ q, a }, i) => `<div style="padding:14px 0;${i ? `border-top:1px solid ${C.line};` : "padding-top:0;"}"><p style="margin:0 0 4px;font-size:16px;line-height:22px;font-weight:600;color:${C.night};">${escHtml(q)}</p><p style="margin:0;font-size:15px;line-height:23px;color:${C.slate};">${escHtml(a)}</p></div>`).join("")}`, "padding-bottom:24px;") : ""}
+${f.faq.length ? row(`${heading(w.faq)}${f.faq.map(({ q, a }, i) => `<div style="padding:${i ? 14 : 0}px 0 ${i < f.faq.length - 1 ? 14 : 0}px;${i ? `border-top:1px solid ${C.line};` : ""}"><p style="margin:0 0 4px;font-size:16px;line-height:22px;font-weight:600;color:${C.night};">${escHtml(q)}</p><p style="margin:0;font-size:15px;line-height:23px;color:${C.slate};">${escHtml(a)}</p></div>`).join("")}`) : ""}
 </table>
 </td></tr>
-<tr><td class="pad" style="padding:28px 24px 0;text-align:center;font-size:13px;line-height:20px;color:${C.slate};">
+<tr><td class="pad" style="padding:28px 24px 0;text-align:center;text-wrap:balance;font-size:13px;line-height:20px;color:${C.slate};">
   <p class="f-footer_store_name" style="margin:0 0 10px;font-size:15px;font-weight:600;color:${C.night};">${shop}</p>
   <p style="margin:0 0 10px;">${w.codeExpiry}<br/>${w.received}</p>
   ${f.email ? `<p style="margin:0 0 10px;">${w.sentTo} ${fullName ? `${fullName}, ` : ""}<span style="word-break:break-word;">${escHtml(f.email)}</span></p>` : ""}

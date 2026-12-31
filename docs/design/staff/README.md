@@ -34,6 +34,10 @@ uses, so `text-muted-foreground` and the like work. Without `.staff`, not one va
 
 Outfit at 34 / 22 / 17 / 15 / 13 px, weights 500 and 600; the answer of Stats is the only bigger number. Margins 44 px, 20 px on a phone.
 
+**Edges.** The page has two left edges: its margin (title, search, groups) and 20 px inside it (what is in a group, and the heading over it). At the right,
+what is seen ends on the edge, not its touch area: a switch, three dots, an arrow and blue words are pulled out by their own padding.
+Hairlines start under the text and end with the row (`--inset`, `--end`). Gutters: 24 px between cards, 32 px between a list and what is beside it.
+
 ## Parts (`src/components/staff/`)
 
 - `StaffShell` the bar, the account, the page · `StaffDoor` everything before the sign-in (small: `/reset-password` carries it into the kiosk's bundle)

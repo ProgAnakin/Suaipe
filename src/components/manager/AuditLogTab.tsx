@@ -131,8 +131,8 @@ export const AuditLogTab = ({
       ) : (
         <>
           {groups.map(([label, items]) => (
-            <section key={label} className="s-block">
-              <h2 className="s-head">{label} <span className="s-sub">{items.length}</span></h2>
+            <section key={label} className="s-day">
+              <h2>{label} <span className="s-sub">{items.length}</span></h2>
               <ul className="s-group s-log">
                 {items.map((e) => (
                   <li key={e.id} className="s-row">

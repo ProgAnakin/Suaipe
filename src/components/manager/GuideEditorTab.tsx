@@ -122,7 +122,7 @@ export function GuideEditorTab() {
             {groups.length === 0 && <div className="s-group"><None title={q ? `No product matches "${query}"` : "No products yet"} /></div>}
             {groups.map((g) => (
               <section key={g.word} aria-label={g.word} className="s-block is-list">
-                <div className="s-colhead"><h2>{g.word}<span>{g.list.length}</span></h2></div>
+                <div className="s-colhead"><h2>{g.word} <span>{g.list.length}</span></h2></div>
                 <div className="s-group">
                   {g.list.map((p) => {
                     const { title, kind } = splitProductName(p.name), guide = written[p.id];

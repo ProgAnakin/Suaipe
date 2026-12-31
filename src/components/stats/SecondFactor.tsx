@@ -90,7 +90,7 @@ export const SetUpSecondFactor = ({ onClose, onEnabled }: SecondFactorProps) => 
         <li className="s-only-wide">Point it at the square code.</li>
         <li className="s-only-phone">Give the app this key.
           <Key secret={e.factor.secret} />
-          <div className="flex flex-wrap justify-between">
+          <div className="-mx-2.5 flex flex-wrap justify-between">
             {e.factor.uri && <a className="s-btn is-quiet" href={e.factor.uri}>Open the app</a>}
             <button type="button" className="s-btn is-quiet" onClick={() => setSquare((v) => !v)}>{square ? "Hide the square code" : "Show the square code"}</button>
           </div>

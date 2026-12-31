@@ -35,7 +35,7 @@ const CardRow = ({ card, number, selected, busy, onSelect, onOpen, onToggle }: R
   const gap = missing(card);
   return (
     <div ref={setNodeRef} data-card={card.id} className={`s-row s-question ${selected ? "is-on" : ""} ${isDragging ? "is-lifted" : ""}`} style={{ transform: CSS.Translate.toString(transform), transition }}>
-      {arranging ? <Check on={selected} onChange={onSelect} label={`Select: ${card.text_it}`} /> : number && <span className="s-place" aria-hidden>{number}</span>}
+      {arranging ? <Check on={selected} onChange={onSelect} label={`Select: ${card.text_it}`} /> : <span className="s-place" aria-hidden>{number}</span>}
       <button type="button" className="s-open" onClick={arranging ? onSelect : onOpen}>
         <CardFigure card={card} />
         <span className="s-main"><span className="s-strong">{card.text_it}</span><span className="s-sub"><span className="capitalize">{card.tag}</span>{gap && <><i>·</i>{gap}</>}</span></span>
@@ -94,8 +94,8 @@ export function QuizCardsTab() {
         <div className="s-group"><None art title="No questions yet">Until you write one, the kiosks ask the eight built-in ones.</None></div>
       ) : (
         <>
-          {inside.length > 0 && <section aria-label="In the quiz"><div className="s-colhead"><h2>In the quiz<span>{inside.length} of {MAX_ACTIVE_QUIZ_CARDS}</span></h2></div>{list(inside, true)}</section>}
-          {outside.length > 0 && <section aria-label="Not in the quiz" className={inside.length ? "s-block" : undefined}><div className="s-colhead"><h2>Not in the quiz{activeCount >= MAX_ACTIVE_QUIZ_CARDS && !selected && <span className="s-sub">Take one out above to make room</span>}</h2></div>{list(outside, false)}</section>}
+          {inside.length > 0 && <section aria-label="In the quiz"><div className="s-colhead"><h2>In the quiz <span>{inside.length} of {MAX_ACTIVE_QUIZ_CARDS}</span></h2></div>{list(inside, true)}</section>}
+          {outside.length > 0 && <section aria-label="Not in the quiz" className={inside.length ? "s-block is-list" : undefined}><div className="s-colhead"><h2>Not in the quiz {activeCount >= MAX_ACTIVE_QUIZ_CARDS && !selected && <span className="s-sub">Take one out above to make room</span>}</h2></div>{list(outside, false)}</section>}
           {!selected && <p className="mt-6"><button type="button" className="s-btn is-quiet -ml-2.5" onClick={quiz.refetch}>Refresh</button></p>}
         </>
       )}

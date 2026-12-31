@@ -13,7 +13,7 @@ export const Totals = ({ data: d, where }: TotalsProps) => {
     ["Left their details, but have no code", d.localNegado],
   ];
   return (
-    <section aria-label="Totals">
+    <section aria-label="Totals" className="s-totals">
       <h2 className="s-head">Totals</h2>
       <p className="s-sub mb-3">{where}. They update by themselves.</p>
       <dl className="s-group">
