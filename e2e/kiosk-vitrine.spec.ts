@@ -129,7 +129,7 @@ test("every question has a place of its own, and a topic nobody drew one for sti
   await tapToStart(page, t);
   await fillWelcome(page, t);
   await startGame(page, t);
-  const places = new Set<string>();
+  const places = new Set<string>(), skies = new Set<string>();
   for (let n = 1; n <= 8; n++) {
     await expect(page.locator(".k-count")).toHaveText(t.quiz.questionOf(n, 8));
     const view = page.locator(".k-card .k-view").last();
@@ -137,9 +137,11 @@ test("every question has a place of its own, and a topic nobody drew one for sti
     // edge to edge: no strip of another colour, whatever the shape of the screen
     expect(await page.locator(".k-card").last().evaluate((el) => { const r = el.querySelector(".k-view")!.getBoundingClientRect(); return r.left <= 1 && r.right >= innerWidth - 1 && r.top <= 1; })).toBe(true);
     places.add((await view.getAttribute("src"))!);
+    skies.add(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor)); // what Safari shows behind its bar
     if (n < 8) { await yesButton(page, t).click(); await page.waitForTimeout(450); }
   }
   expect(places.size).toBe(8);
+  expect(skies.size).toBe(8);
 });
 
 test("a device locked to the kiosk shows the logo whole", async ({ page }) => {

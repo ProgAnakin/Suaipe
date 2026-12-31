@@ -623,6 +623,7 @@ test.describe("the consultants' guides", () => {
   const open = async (page: Page, b: MockBackend) => {
     await openCatalog(page, b);
     await openPlace(page, "Guides");
+    await expect(page.getByRole("heading", { level: 1, name: "Guides" })).toBeVisible(); // Products lists the same names
   };
   const about = (page: Page) => page.getByLabel("About the product");
   const pick = (page: Page, name: string) => page.getByRole("button", { name: new RegExp(name) }).first();

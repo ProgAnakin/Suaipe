@@ -31,8 +31,12 @@
 /* phone */
 @media (max-width:599px){.kiosk{--under:12px;--foot:12px;--track:-.018em;--lh-title:1.06;--m:20px;--top:16px;--logo:38px;--f-h1:40px;--f-h2:34px;--f-q:36px;--f-price:52px;--f-answer:30px;--f-cta:24px;--f-lead:19px;--f-body:17px;--f-note:16px;--h-cta:80px;--h-answer:86px;--h-field:56px;--gap:12px}}
 
-/* what Safari shows under its own bar and past the edges of the page */
-html:has(.kiosk),html:has(.kiosk) body{background:#DEE9FD}
+/* what Safari shows under its own bar and past the edges of the page: the upper edge of the place */
+html:has(.kiosk),html:has(.kiosk) body{background:var(--sky,#DEE9FD)}
+html:has(.k-attract,.k-wait,.k-lock){--sky:#122C81}html:has(.k-welcome){--sky:#F6E1C3}html:has(.k-result){--sky:#1E34AB}html:has(.k-success){--sky:#E98260}
+html:has(.k-card){--sky:#5C99F3}html:has(.k-card.in-sport){--sky:#F65A39}html:has(.k-card.in-audio){--sky:#393CDF}html:has(.k-card.in-productivity){--sky:#F6CD4D}
+html:has(.k-card.in-wellness){--sky:#559B8D}html:has(.k-card.in-travel){--sky:#F2B495}html:has(.k-card.in-tech){--sky:#080A16}html:has(.k-card.in-style){--sky:#E9BC9C}
+html:has(.k-card.in-recovery){--sky:#0C0B1B}
 
 /* ── the room: a wall lit from the upper left, a lighter floor ── */
 .kiosk{position:fixed;inset:0;display:flex;flex-direction:column;overflow:hidden;overflow:clip;color:var(--night);font:500 var(--f-body)/1.35 Outfit,system-ui,sans-serif;
