@@ -85,7 +85,7 @@ export class ErrorBoundary extends Component<Props, State> {
             <h1 className="text-2xl font-bold text-foreground leading-snug">
               {eb.title}
             </h1>
-            <p className="text-sm text-muted-foreground leading-relaxed">
+            <p className="text-balance text-base text-muted-foreground leading-relaxed">
               {eb.subtitle}
             </p>
           </div>
@@ -97,7 +97,7 @@ export class ErrorBoundary extends Component<Props, State> {
               animate={{ opacity: [0.3, 1, 0.3] }}
               transition={{ duration: 1.6, repeat: Infinity, ease: "easeInOut" }}
             />
-            <span className="text-xs text-muted-foreground/60 tracking-widest uppercase">
+            <span className="text-base text-muted-foreground/60 tracking-widest uppercase">
               Suaipe
             </span>
           </div>
@@ -105,7 +105,7 @@ export class ErrorBoundary extends Component<Props, State> {
           {/* Reload button */}
           <button
             onClick={() => window.location.reload()}
-            className="w-full rounded-2xl border border-border bg-card px-6 py-3.5 text-sm font-semibold text-muted-foreground hover:text-foreground hover:border-primary/30 transition-colors active:scale-95"
+            className="w-full rounded-2xl border border-border bg-card px-6 py-3.5 text-base font-semibold text-muted-foreground hover:text-foreground hover:border-primary/30 transition-colors active:scale-95"
           >
             {eb.reload}
           </button>

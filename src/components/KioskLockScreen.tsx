@@ -33,14 +33,14 @@ export const KioskLockScreen = ({ onStartQuiz, onDeactivate }: KioskLockScreenPr
           <div className="mb-6 text-center">
             <div className="mb-2 text-4xl">🔑</div>
             <h2 id="kiosk-pin-title" className="text-lg font-bold text-foreground">{t.admin.kioskLock.pinTitle}</h2>
-            <p className="mt-1 text-xs text-muted-foreground">{t.admin.kioskLock.pinSubtitle}</p>
+            <p className="mt-1 text-balance text-base leading-snug text-muted-foreground">{t.admin.kioskLock.pinSubtitle}</p>
           </div>
 
           <PinPad onValid={onDeactivate} />
 
           <button
             onClick={() => setShowPin(false)}
-            className="mt-5 w-full text-center text-sm text-muted-foreground underline underline-offset-2"
+            className="mt-2 min-h-12 w-full text-center text-base text-muted-foreground underline underline-offset-2"
           >
             {t.admin.kioskLock.cancel}
           </button>
@@ -70,7 +70,7 @@ export const KioskLockScreen = ({ onStartQuiz, onDeactivate }: KioskLockScreenPr
 
         <div>
           <h1 className="text-2xl font-bold text-foreground">{t.admin.kioskLock.lockTitle}</h1>
-          <p className="mt-2 text-sm text-muted-foreground">
+          <p className="mt-2 text-base text-muted-foreground">
             {t.admin.kioskLock.lockSubtitle}
           </p>
         </div>
@@ -85,7 +85,7 @@ export const KioskLockScreen = ({ onStartQuiz, onDeactivate }: KioskLockScreenPr
 
         <button
           onClick={() => setShowPin(true)}
-          className="text-sm text-muted-foreground underline underline-offset-2"
+          className="min-h-12 px-4 text-base text-muted-foreground underline underline-offset-2"
         >
           {t.admin.kioskLock.deactivateKiosk}
         </button>

@@ -18,7 +18,7 @@ export function PinPad({ onValid }: { onValid: () => void }) {
         {isLocked && (
           <motion.div
             initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
-            className="mb-4 rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-center text-xs text-destructive"
+            className="mb-4 rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-center text-base leading-snug text-destructive"
           >
             {t.changeEmail.tooManyAttempts(lockedSeconds)}
           </motion.div>
@@ -43,7 +43,7 @@ export function PinPad({ onValid }: { onValid: () => void }) {
       </motion.div>
 
       {/* fixed height: the keys must not move under a finger when a message appears */}
-      <p role="alert" className={`mb-3 flex min-h-8 items-center justify-center text-center text-xs ${error ? "font-medium text-destructive" : "text-muted-foreground"}`}>
+      <p role="alert" className={`mb-3 flex min-h-10 items-center justify-center text-balance text-center text-base leading-tight ${error ? "font-medium text-destructive" : "text-muted-foreground"}`}>
         {verifying ? t.changeEmail.verifying
           : error === "wrong" ? t.changeEmail.pinError
           : error === "unreachable" ? t.admin.pinStep.unreachable

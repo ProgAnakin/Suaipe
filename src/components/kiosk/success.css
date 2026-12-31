@@ -27,9 +27,9 @@
 .k-again{min-height:max(56px,calc(var(--h-cta)*.62));padding:0 1.5em;border-radius:99px;box-shadow:inset 0 0 0 3px rgba(255,255,255,.85);color:#fff;font-size:calc(var(--f-cta)*.8);font-weight:600;letter-spacing:-.01em}
 
 @media (orientation:landscape){
-  .k-scene.is-counter{--w:max(150vh,146vw);left:calc(72vw - var(--w)*.5);top:calc(82vh - var(--w)*.4229)}
+  .k-scene.is-counter{--w:max(150vh,146vw);left:calc(72vw - var(--w)*.5);top:calc(80vh - var(--w)*.4229)}
   .k-told{width:42%;margin:0 0 0 var(--m);position:absolute;top:12%;bottom:24%;display:flex;flex-direction:column;justify-content:center;text-align:left}
   .k-told h1{font-size:calc(var(--f-h1)*1.2*var(--sz,1))}
-  .k-success .k-foot{right:auto;bottom:calc(3.4vh + var(--safe-bottom))}
+  .k-success .k-foot{right:auto;bottom:calc(2.6vh + var(--safe-bottom))}
 }
 @media (max-width:599px){.k-ticket{padding:14px 20px 22px}.k-next::before{left:-20px;right:-20px}.k-next{margin-top:10px;padding-top:14px}.k-next ol{gap:8px;margin-top:8px}.k-inside{margin-top:8px}}

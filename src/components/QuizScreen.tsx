@@ -32,7 +32,7 @@ const QuizScreen = ({ onComplete, cards: cardsProp }: QuizScreenProps) => {
 
       {/* Progress */}
       <div className="relative z-10 w-full shrink-0">
-        <div className="mx-auto flex max-w-sm flex-col gap-2">
+        <div className="mx-auto flex max-w-[420px] flex-col gap-2">
           <div className="flex items-center justify-between">
             <span className="text-lg font-semibold text-foreground">
               {t.quiz.questionOf(currentIndex + 1, cards.length)}
@@ -77,7 +77,7 @@ const QuizScreen = ({ onComplete, cards: cardsProp }: QuizScreenProps) => {
 
       {/* Buttons */}
       <div
-        className="relative z-10 flex w-full max-w-sm shrink-0 items-center justify-center gap-4"
+        className="relative z-10 flex w-full max-w-[420px] shrink-0 items-center justify-center gap-4"
         style={{ pointerEvents: transitioning ? "none" : "auto", opacity: transitioning ? 0.4 : 1, transition: "opacity 0.15s" }}
       >
         {/* NO */}
@@ -102,7 +102,7 @@ const QuizScreen = ({ onComplete, cards: cardsProp }: QuizScreenProps) => {
           <ChevronsRight className="h-6 w-6 flex-shrink-0" strokeWidth={2.5} />
         </motion.button>
       </div>
-      <p className="relative z-10 -mt-2 shrink-0 text-center text-base text-muted-foreground">{t.quiz.hint}</p>
+      <p className="relative z-10 -mt-2 shrink-0 text-balance text-center text-base text-muted-foreground">{t.quiz.hint}</p>
     </div>
   );
 };

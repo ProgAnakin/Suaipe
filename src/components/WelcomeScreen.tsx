@@ -28,13 +28,13 @@ const LanguageSelector = () => {
         <button
           key={code}
           onClick={() => setLang(code)}
-          className={`relative flex items-center gap-1 rounded-full px-2.5 py-1 text-xs after:absolute after:-inset-x-0.5 after:-inset-y-3 after:content-['']  font-semibold transition-all ${
+          className={`flex min-h-12 min-w-12 items-center justify-center gap-1.5 rounded-full px-3 text-base font-semibold transition-all ${
             lang === code
-              ? "bg-primary text-primary-foreground shadow-sm scale-105"
+              ? "bg-primary text-primary-foreground shadow-sm"
               : "bg-card/80 text-muted-foreground border border-border/60 hover:bg-card"
           }`}
         >
-          <span>{flag}</span>
+          <span className="phone:hidden">{flag}</span>
           <span>{label}</span>
         </button>
       ))}
@@ -61,7 +61,7 @@ const WelcomeForm = ({ onStart }: { onStart: (user: UserInfo) => void }) => {
   const cognomeClass = `w-full rounded-2xl border bg-card px-4 py-4 text-center text-base text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 ${
     showCognomeError ? "border-destructive focus:ring-destructive" : isCognomeValid && cognome.length > 0 ? "border-green-500 focus:ring-green-400" : "border-border focus:ring-primary"
   }`;
-  const emailClass = `w-full rounded-2xl border bg-card px-6 py-4 pr-14 text-center text-base text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 ${
+  const emailClass = `w-full rounded-2xl border bg-card px-14 py-4 text-center text-base text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 ${
     cooldownHours !== null ? "border-amber-400 focus:ring-amber-400"
     : showEmailOk ? "border-green-500 focus:ring-green-400"
     : showEmailError ? "border-destructive focus:ring-destructive"
@@ -80,14 +80,14 @@ const WelcomeForm = ({ onStart }: { onStart: (user: UserInfo) => void }) => {
           <input type="text" placeholder={t.welcome.firstName} value={nome}
             onChange={handleNome} onKeyDown={onKeyDown} onFocus={scrollOnFocus} {...SHARED_DEVICE} autoCapitalize="words" enterKeyHint="next" aria-label={t.welcome.firstName} aria-invalid={showNomeError} className={nomeClass} />
           {showNomeError && (
-            <p className="mt-1 text-center text-xs text-destructive">{t.welcome.firstNameError}</p>
+            <p className="mt-1.5 text-center text-base leading-tight text-destructive">{t.welcome.firstNameError}</p>
           )}
         </div>
         <div className="flex-1">
           <input type="text" placeholder={t.welcome.lastName} value={cognome}
             onChange={handleCognome} onKeyDown={onKeyDown} onFocus={scrollOnFocus} {...SHARED_DEVICE} autoCapitalize="words" enterKeyHint="next" aria-label={t.welcome.lastName} aria-invalid={showCognomeError} className={cognomeClass} />
           {showCognomeError && (
-            <p className="mt-1 text-center text-xs text-destructive">{t.welcome.lastNameError}</p>
+            <p className="mt-1.5 text-center text-base leading-tight text-destructive">{t.welcome.lastNameError}</p>
           )}
         </div>
       </div>
@@ -116,14 +116,14 @@ const WelcomeForm = ({ onStart }: { onStart: (user: UserInfo) => void }) => {
         )}
       </div>
       {completions.length > 0 && (
-        <div className="flex flex-wrap justify-center gap-2">
+        <div className="mx-auto flex max-w-xs flex-wrap justify-center gap-2">
           {completions.map((domain) => (
             <button
               key={domain}
               type="button"
               onPointerDown={(e) => e.preventDefault()} // keep the keyboard open and the field focused
               onClick={() => completeDomain(domain)}
-              className="min-h-11 rounded-full border border-border bg-card px-4 text-sm font-medium text-foreground active:scale-95"
+              className="min-h-12 rounded-full border border-border bg-card px-4 text-base font-medium text-foreground active:scale-95"
             >
               @{domain}
             </button>
@@ -131,25 +131,25 @@ const WelcomeForm = ({ onStart }: { onStart: (user: UserInfo) => void }) => {
         </div>
       )}
       {showEmailError && !showSuggestion && (
-        <p role="alert" className="text-center text-xs text-destructive">{t.welcome.emailError}</p>
+        <p role="alert" className="text-center text-base leading-tight text-destructive">{t.welcome.emailError}</p>
       )}
       {showSuggestion && (
         <div role="alert" className="flex flex-col items-center gap-1">
           <button
             type="button"
             onClick={acceptSuggestion}
-            className="min-h-11 max-w-full rounded-2xl border border-amber-500/50 bg-amber-500/10 px-4 py-2 text-center text-sm text-amber-200 active:scale-[0.98]"
+            className="min-h-12 max-w-full rounded-2xl border border-amber-500/50 bg-amber-500/10 px-4 py-2 text-center text-base leading-snug text-amber-200 active:scale-[0.98]"
           >
-            {t.welcome.emailSuggestion} <span className="break-all font-bold underline underline-offset-2">{suggestion}</span>
+            {t.welcome.emailSuggestion} <span className="font-bold underline [overflow-wrap:anywhere] underline-offset-2">{suggestion}</span>
           </button>
           {showEmailKeep && (
-            <p className="text-center text-xs text-muted-foreground">{t.welcome.emailKeep}</p>
+            <p className="text-center text-base leading-tight text-muted-foreground">{t.welcome.emailKeep}</p>
           )}
         </div>
       )}
       {cooldownHours !== null && (
         <motion.p
-          className="text-center text-xs text-amber-600 font-medium"
+          className="text-center text-base leading-tight text-amber-600 font-medium"
           initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }}
         >
           {t.welcome.cooldownError(cooldownHours)}
@@ -157,29 +157,29 @@ const WelcomeForm = ({ onStart }: { onStart: (user: UserInfo) => void }) => {
       )}
 
       {/* GDPR consent — must be explicit before name/email leave the kiosk. */}
-      <div className="flex flex-col items-start gap-1 px-2 pt-1">
-        <div className="flex items-center gap-2">
-          <label className="flex min-h-11 cursor-pointer items-center gap-3">
+      <div className="flex flex-col items-start gap-1 pt-1">
+        <div className="flex w-full items-center justify-between gap-2">
+          <label className="flex min-h-12 cursor-pointer items-center gap-3">
             <input
               type="checkbox"
               checked={consent}
               onChange={(e) => setConsent(e.target.checked)}
               className="h-6 w-6 shrink-0 cursor-pointer accent-primary"
             />
-            <span className="text-sm leading-snug text-muted-foreground select-none">
+            <span className="text-base leading-snug text-muted-foreground select-none">
               {t.welcome.consentLabel}
             </span>
           </label>
           <button
             type="button"
             onClick={() => setShowPrivacyModal(true)}
-            className="min-h-11 shrink-0 px-2 text-sm font-semibold text-primary underline underline-offset-2"
+            className="-mr-2.5 min-h-12 shrink-0 px-2.5 text-base font-semibold text-primary underline underline-offset-2"
           >
             {t.welcome.consentRead}
           </button>
         </div>
         {showConsentError && (
-          <p className="text-xs text-destructive pl-6">{t.welcome.consentRequired}</p>
+          <p className="pl-9 text-base leading-tight text-destructive">{t.welcome.consentRequired}</p>
         )}
       </div>
 
@@ -192,10 +192,10 @@ const WelcomeForm = ({ onStart }: { onStart: (user: UserInfo) => void }) => {
         {checking ? "…" : t.welcome.cta}
       </motion.button>
       {showNoStore && (
-        <p role="alert" className="text-center text-sm font-medium text-destructive">{t.welcome.noStoreHint}</p>
+        <p role="alert" className="text-balance text-center text-base font-medium text-destructive">{t.welcome.noStoreHint}</p>
       )}
 
-      <p className="text-center text-sm text-muted-foreground">{t.welcome.emailUse}</p>
+      <p className="text-balance text-center text-base leading-snug text-muted-foreground">{t.welcome.emailUse}</p>
     </div>
 
     {/* Privacy notice modal — opened from the consent checkbox row */}
@@ -211,14 +211,14 @@ const WelcomeForm = ({ onStart }: { onStart: (user: UserInfo) => void }) => {
             role="dialog"
             aria-modal="true"
             aria-labelledby="privacy-title"
-            className="relative w-full max-w-lg max-h-[85vh] overflow-y-auto rounded-2xl border border-border bg-card p-6 shadow-2xl"
+            className="relative w-full max-w-lg max-h-[85vh] overflow-y-auto rounded-2xl border border-border bg-card p-6 shadow-2xl [&_.text-sm]:text-base [&_.text-sm]:leading-relaxed"
             initial={{ scale: 0.94, y: 12 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.94, opacity: 0 }}
             onClick={(e) => e.stopPropagation()}
           >
             <button
               onClick={() => setShowPrivacyModal(false)}
               aria-label={t.welcome.close}
-              className="absolute right-3 top-3 flex h-11 w-11 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
+              className="absolute right-3 top-3 flex h-12 w-12 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground"
             >
               <XCircle className="h-5 w-5" />
             </button>
@@ -240,7 +240,7 @@ const StoreBadge = ({ onTap, refreshKey }: { onTap: () => void; refreshKey: numb
   return (
     <button
       onClick={onTap}
-      className="flex items-center gap-1.5 rounded-full border border-border/60 bg-card/70 px-3 py-1.5 text-xs backdrop-blur-sm transition-colors hover:bg-card"
+      className="flex min-h-12 items-center gap-1.5 rounded-full border border-border/60 bg-card/70 px-4 text-base backdrop-blur-sm transition-colors hover:bg-card"
     >
       <MapPin aria-hidden className="h-4 w-4 text-muted-foreground" />
       {store ? (
@@ -263,15 +263,15 @@ const WelcomeScreen = ({ onStart, settingsLoadFailed = false, onStaffDone }: Wel
   const { onTap: handleLogoTap, tapsVisible } = useSecretTaps(LOGO_TAPS_REQUIRED, () => setShowPin(true));
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center px-6 py-8 [@media(max-height:700px)]:py-3">
+    <div className="flex min-h-screen flex-col items-center justify-center px-6 py-8 compact:py-3">
       <DiscoveryBackground />
 
-      <div className="absolute top-4 right-4 z-10">
+      <div className="absolute right-4 top-[calc(1rem+var(--notice,0px))] z-10">
         <LanguageSelector />
       </div>
 
-      <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-10">
-        <span className="text-[10px] text-muted-foreground/40 select-none">
+      <div className="absolute bottom-4 right-4 z-10 flex h-12 items-center">
+        <span className="text-base text-muted-foreground/40 select-none">
           © {new Date().getFullYear()} Suaipe
         </span>
       </div>
@@ -279,7 +279,7 @@ const WelcomeScreen = ({ onStart, settingsLoadFailed = false, onStaffDone }: Wel
       <div className="absolute bottom-4 left-4 z-10 flex flex-col items-start gap-1.5">
         <StoreBadge onTap={() => setShowPin(true)} refreshKey={storeBadgeKey} />
         {settingsLoadFailed && (
-          <span className="rounded-full border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-[10px] font-semibold text-amber-400">
+          <span className="rounded-full border border-amber-500/40 bg-amber-500/10 px-4 py-1.5 text-base font-semibold text-amber-400">
             {t.welcome.catalogOffline}
           </span>
         )}
@@ -298,7 +298,7 @@ const WelcomeScreen = ({ onStart, settingsLoadFailed = false, onStaffDone }: Wel
       </AnimatePresence>
 
       <motion.div
-        className="relative z-10 flex w-full max-w-md flex-col items-center gap-5 [@media(max-height:700px)]:gap-2"
+        className="relative z-10 flex w-full max-w-md flex-col items-center gap-5 compact:gap-2"
         initial={{ opacity: 0, y: 40 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.7, ease: "easeOut" }}
@@ -343,14 +343,14 @@ const WelcomeScreen = ({ onStart, settingsLoadFailed = false, onStaffDone }: Wel
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, delay: 0.2 }}
         >
-          <h1 className="mb-1 text-5xl font-bold uppercase tracking-widest">
+          <h1 className="-mr-[0.1em] mb-1 text-5xl font-bold uppercase tracking-widest">
             <span className="text-gradient">SUAIPE</span>
           </h1>
-          <p className="mt-2 text-2xl font-bold text-foreground">{t.welcome.tagline}</p>
+          <p className="mt-2 text-balance text-2xl font-bold text-foreground">{t.welcome.tagline}</p>
         </motion.div>
 
         <motion.div
-          className="flex items-center gap-2 [@media(max-height:700px)]:hidden"
+          className="flex items-center gap-2 compact:hidden"
           initial={{ opacity: 0, y: 6 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4, delay: 0.3 }}
@@ -358,13 +358,13 @@ const WelcomeScreen = ({ onStart, settingsLoadFailed = false, onStaffDone }: Wel
           <div className="h-1.5 w-8 rounded-full" style={{ background: "hsl(217, 91%,55%)" }} />
           <div className="h-1 w-5 rounded-full bg-muted-foreground/25" />
           <div className="h-1 w-5 rounded-full bg-muted-foreground/25" />
-          <span className="ml-1 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/40">
+          <span className="ml-1 text-base font-semibold leading-none text-muted-foreground/40">
             01
           </span>
         </motion.div>
 
         <motion.p
-          className="text-center text-base text-muted-foreground leading-relaxed px-2"
+          className="text-balance text-center text-base text-muted-foreground leading-relaxed"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ duration: 0.4, delay: 0.38 }}

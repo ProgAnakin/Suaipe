@@ -177,19 +177,19 @@ const SuccessScreen = ({ email, userName, productName, itemsText, hasDiscount, q
   return (
     // Scrolls inside itself when the screen is short (an iPad mini in landscape): the page is locked
     // against scrolling on the kiosk, so a taller screen used to push "Play again" out of reach.
-    <div className="relative flex h-dvh flex-col items-center overflow-y-auto overflow-x-hidden px-6 py-10">
+    <div className="relative flex h-dvh flex-col items-center overflow-y-auto overflow-x-hidden px-6 py-10 short:py-3">
 
       <SuccessBackground skip={!!reduceMotion} />
 
       <motion.div
-        className="relative z-10 my-auto flex w-full max-w-md flex-col items-center gap-5"
+        className="relative z-10 my-auto flex w-full max-w-md flex-col items-center gap-5 short:gap-4 compact:gap-3"
         initial={{ opacity: 0, y: 36 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ type: "spring", stiffness: 140, damping: 20 }}
       >
 
         {/* ── Envelope + airplanes ── */}
-        <div className="relative flex items-center justify-center" style={{ width: 220, height: 180 }}>
+        <div className="relative flex h-[180px] w-[220px] items-center justify-center short:h-[136px]">
           {!reduceMotion && [0, 0.6, 1.2].map((d, i) => (
             <motion.div key={i}
               className="pointer-events-none absolute rounded-2xl border border-primary/50"
@@ -251,7 +251,7 @@ const SuccessScreen = ({ email, userName, productName, itemsText, hasDiscount, q
           animate={{ opacity: 1, scale: 1 }}
           transition={{ type: "spring", stiffness: 180, damping: 18, delay: 0.75 }}
         >
-          <p className="break-all px-4 py-4 text-center text-xl font-bold text-foreground">{email}</p>
+          <p className="px-4 [overflow-wrap:anywhere] py-4 text-center text-xl font-bold text-foreground">{email}</p>
         </motion.div>
 
         {/* ── What to do next: the visitor is still in the store ── */}
@@ -259,7 +259,7 @@ const SuccessScreen = ({ email, userName, productName, itemsText, hasDiscount, q
           initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.95 }}>
           <ol className="space-y-3">
             {steps.map((step, i) => (
-              <li key={step} className="flex items-start gap-3 text-lg leading-snug text-foreground">
+              <li key={step} className="flex items-start gap-3 text-balance text-lg leading-snug text-foreground">
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-white text-base font-bold text-[#001e60]">{i + 1}</span>
                 {step}
               </li>
@@ -269,13 +269,13 @@ const SuccessScreen = ({ email, userName, productName, itemsText, hasDiscount, q
         </motion.div>
 
         {/* ── Spam note ── */}
-        <motion.p className="text-center text-base text-muted-foreground"
+        <motion.p className="text-balance text-center text-base text-muted-foreground"
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.35 }}>
           {queued ? t.success.queuedNote : t.success.spamNote}
         </motion.p>
 
         {/* ── Restart button — sticky: always on screen ── */}
-        <div className="sticky bottom-0 z-20 -mx-6 w-[calc(100%+3rem)] bg-gradient-to-t from-background via-background/90 to-transparent px-6 pb-2 pt-4">
+        <div className="sticky bottom-0 z-20 -mx-6 w-[calc(100%+3rem)] short:bg-gradient-to-t from-background via-background/90 to-transparent px-6 pb-2 pt-4">
         <motion.button
           onClick={onRestart}
           className="kiosk-cta w-full rounded-2xl px-8 py-5 text-2xl font-bold text-white active:scale-95"
@@ -289,7 +289,7 @@ const SuccessScreen = ({ email, userName, productName, itemsText, hasDiscount, q
         </motion.button>
         </div>
 
-        <motion.p className="text-[10px] text-muted-foreground/40 select-none"
+        <motion.p className="text-base text-muted-foreground/40 select-none short:hidden"
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.6 }}>
           © {new Date().getFullYear()} Suaipe
         </motion.p>

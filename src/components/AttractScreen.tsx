@@ -31,7 +31,7 @@ const LanguageModal = ({ onClose }: { onClose: () => void }) => {
         transition={{ type: "spring", stiffness: 320, damping: 28 }}
         onClick={(e) => e.stopPropagation()}
       >
-        <p className="mb-6 text-center text-xs font-semibold uppercase tracking-widest text-white/40">
+        <p className="mb-6 text-center text-base font-semibold uppercase tracking-wide text-white/40">
           Lingua / Language
         </p>
         <div className="flex flex-col gap-3">
@@ -121,7 +121,7 @@ const AttractScreen = ({ onComplete, hasDiscount = false }: AttractScreenProps) 
         {/* SUAIPE — single-word brand mark with a spring-in entrance */}
         <motion.h1
           className="leading-none font-black uppercase"
-          style={{ fontSize: "clamp(4rem,13vw,6rem)", letterSpacing: "0.09em" }}
+          style={{ fontSize: "clamp(4rem,13vw,6rem)", letterSpacing: "0.09em", marginRight: "-0.09em" /* the space after the last letter does not count for the centre */ }}
         >
           <motion.span
             style={{
@@ -139,14 +139,14 @@ const AttractScreen = ({ onComplete, hasDiscount = false }: AttractScreenProps) 
 
         {/* Hook subheadline */}
         <motion.div
-          className="space-y-0.5"
+          className=""
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, delay: 0.48 }}
         >
-          <p className="text-4xl font-bold leading-tight text-white short:text-3xl">{t.splash.headline}</p>
-          <p className="pt-2 text-xl font-semibold text-white/85">{t.splash.sub}</p>
-          {hasDiscount && <p className="pt-1 text-lg text-white/85">{t.splash.code}</p>}
+          <p className="text-balance text-4xl font-bold leading-tight text-white short:text-3xl">{t.splash.headline}</p>
+          <p className="text-balance pt-2 text-xl font-semibold text-white/85">{t.splash.sub}</p>
+          {hasDiscount && <p className="text-balance pt-1 text-lg text-white/85">{t.splash.code}</p>}
         </motion.div>
 
         {/* CTA — breathing light glow */}
@@ -185,7 +185,7 @@ const AttractScreen = ({ onComplete, hasDiscount = false }: AttractScreenProps) 
 
         {/* Language button */}
         <motion.button
-          className="flex items-center gap-2.5 rounded-2xl px-6 py-3 transition-all duration-200 active:scale-95"
+          className="flex min-h-12 items-center gap-2.5 rounded-2xl px-6 py-3 transition-all duration-200 active:scale-95"
           style={{
             background: "rgba(255,255,255,0.07)",
             border: "1px solid rgba(255,255,255,0.14)",
@@ -196,7 +196,7 @@ const AttractScreen = ({ onComplete, hasDiscount = false }: AttractScreenProps) 
           onClick={() => setShowLangModal(true)}
         >
           <span className="text-xl leading-none">{currentLang.flag}</span>
-          <span className="text-sm font-semibold text-white/75">{t.splash.chooseLang}</span>
+          <span className="text-base font-semibold text-white/75">{t.splash.chooseLang}</span>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none"
             stroke="rgba(255,255,255,0.45)" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
             className="ml-0.5">

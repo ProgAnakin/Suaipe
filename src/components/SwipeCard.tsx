@@ -191,7 +191,7 @@ const SwipeCard = ({ card, onSwipe, exitDirection }: SwipeCardProps) => {
           {/* Question text */}
           <div className="relative z-20 px-6 pb-8 pt-5 text-center short:pb-6 short:pt-4">
             <h2
-              className="text-[1.9rem] font-bold leading-[1.15] text-white short:text-[1.6rem]"
+              className="text-balance text-[1.9rem] font-bold leading-[1.15] text-white short:text-[1.6rem]"
               style={{ textShadow: "0 2px 18px rgba(0,0,0,0.9)" }}
             >
               {displayText}

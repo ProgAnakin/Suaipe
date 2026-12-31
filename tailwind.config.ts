@@ -10,6 +10,9 @@ export default {
       // vertical rhythm with `short:` so the whole result still fits without scrolling.
       screens: {
         short: { raw: "(max-height: 900px)" },
+        // An iPad mini or an 11" iPad in landscape, a phone: the tightest step of the same rhythm.
+        compact: { raw: "(max-height: 800px), (max-width: 480px)" },
+        phone: { raw: "(max-width: 480px)" },
       },
       colors: {
         border: "hsl(var(--border))",

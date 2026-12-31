@@ -10,20 +10,26 @@
   --sub:#33477F;--line:#7388B8;--error:#B3261E;
   --shade:0 18px 40px rgba(38,78,170,.22);
   --safe-top:env(safe-area-inset-top,0px);--safe-bottom:env(safe-area-inset-bottom,0px);
+  /* spacing: multiples of 4, and the same few distances everywhere (docs/design/vitrine, "Spacing and type") */
+  --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;--s7:48px;--s8:64px;
+  --under:var(--s4); /* from the main button to the line below it */
+  --foot:20px; /* from the last line to the edge of the screen */
+  --track:-.025em;--lh-title:1.02; /* large letters: closer together, lines too */
+  --hang:-.03em; /* a large letter stands in from its box by up to .07em, a small one by 1 px: half of it is taken back */
   /* large portrait, 1024×1366: the size the look was drawn at */
   --m:64px;--top:48px;--logo:56px;--f-h1:84px;--f-h2:76px;--f-q:86px;--f-price:112px;--f-answer:56px;--f-cta:44px;--f-lead:29px;--f-body:26px;--f-note:22px;
   --h-cta:150px;--h-answer:156px;--h-field:84px;--gap:24px;--floor:26%;
 }
 /* medium portrait: 744 and 834 wide */
-@media (max-width:999px) and (orientation:portrait){.kiosk{--m:44px;--top:36px;--logo:48px;--f-h1:64px;--f-h2:56px;--f-q:64px;--f-price:84px;--f-answer:44px;--f-cta:35px;--f-lead:24px;--f-body:22px;--f-note:19px;--h-cta:118px;--h-answer:122px;--h-field:72px;--gap:18px}}
+@media (max-width:999px) and (orientation:portrait){.kiosk{--m:44px;--top:36px;--logo:48px;--f-h1:64px;--f-h2:56px;--f-q:64px;--f-price:84px;--f-answer:44px;--f-cta:35px;--f-lead:24px;--f-body:22px;--f-note:19px;--h-cta:118px;--h-answer:122px;--h-field:72px;--gap:16px}}
 /* the same iPads with Safari's bars taking 86 px of the height */
-@media (min-width:600px) and (max-width:999px) and (orientation:portrait) and (max-height:1060px){.kiosk{--top:24px;--f-h1:58px;--f-h2:50px;--f-q:58px;--f-price:76px;--f-answer:40px;--f-cta:32px;--f-lead:22px;--f-body:21px;--f-note:18px;--h-cta:100px;--h-answer:106px;--h-field:62px;--gap:14px}}
+@media (min-width:600px) and (max-width:999px) and (orientation:portrait) and (max-height:1060px){.kiosk{--under:12px;--foot:12px;--top:24px;--f-h1:58px;--f-h2:50px;--f-q:58px;--f-price:76px;--f-answer:40px;--f-cta:32px;--f-lead:22px;--f-body:21px;--f-note:18px;--h-cta:100px;--h-answer:106px;--h-field:62px;--gap:12px}}
 /* large landscape: 1366×1024, 1440×900 */
 @media (orientation:landscape) and (min-height:861px){.kiosk{--top:36px;--f-h1:78px;--f-h2:66px;--f-q:70px;--f-price:96px;--f-answer:50px;--f-cta:40px;--f-body:24px;--f-note:20px;--h-cta:128px;--h-answer:136px;--h-field:78px;--gap:20px}}
 /* low landscape: 1194×834, 1133×744 */
-@media (orientation:landscape) and (max-height:860px){.kiosk{--m:44px;--top:26px;--logo:46px;--f-h1:60px;--f-h2:52px;--f-q:56px;--f-price:74px;--f-answer:40px;--f-cta:32px;--f-lead:23px;--f-body:21px;--f-note:18px;--h-cta:100px;--h-answer:106px;--h-field:62px;--gap:14px}}
+@media (orientation:landscape) and (max-height:860px){.kiosk{--under:12px;--foot:16px;--m:44px;--top:26px;--logo:46px;--f-h1:60px;--f-h2:52px;--f-q:56px;--f-price:74px;--f-answer:40px;--f-cta:32px;--f-lead:23px;--f-body:21px;--f-note:18px;--h-cta:100px;--h-answer:106px;--h-field:62px;--gap:12px}}
 /* phone */
-@media (max-width:599px){.kiosk{--m:20px;--top:16px;--logo:38px;--f-h1:40px;--f-h2:34px;--f-q:36px;--f-price:52px;--f-answer:30px;--f-cta:24px;--f-lead:19px;--f-body:17px;--f-note:16px;--h-cta:80px;--h-answer:86px;--h-field:56px;--gap:12px}}
+@media (max-width:599px){.kiosk{--under:12px;--foot:12px;--track:-.018em;--lh-title:1.06;--m:20px;--top:16px;--logo:38px;--f-h1:40px;--f-h2:34px;--f-q:36px;--f-price:52px;--f-answer:30px;--f-cta:24px;--f-lead:19px;--f-body:17px;--f-note:16px;--h-cta:80px;--h-answer:86px;--h-field:56px;--gap:12px}}
 
 /* what Safari shows under its own bar and past the edges of the page */
 html:has(.kiosk),html:has(.kiosk) body{background:#DEE9FD}
@@ -38,7 +44,9 @@ html:has(.kiosk),html:has(.kiosk) body{background:#DEE9FD}
 .k-body{position:relative;flex:1;min-height:0}
 /* clip, not only hidden: a hidden box can still be scrolled by the browser (a field touched while its form is coming in) and stays crooked */
 .k-screen{position:absolute;inset:0;overflow:hidden;overflow:clip}
-.k-title{font-weight:600;letter-spacing:-.025em;line-height:1.02;text-wrap:balance}
+.k-title{font-weight:600;letter-spacing:var(--track);line-height:var(--lh-title);text-wrap:balance}
+h1.k-title{margin-left:var(--hang)}
+@media (orientation:portrait){.k-told{--hang:0em}} /* centred there: nothing to hang */
 .k-lead{font-size:var(--f-lead);line-height:1.35;color:var(--sub);text-wrap:balance}
 .k-note{font-size:var(--f-note);line-height:1.35;color:var(--sub);text-wrap:pretty}
 .k-num{font-weight:600;letter-spacing:-.025em;line-height:1;font-variant-numeric:tabular-nums}
@@ -78,14 +86,14 @@ html:has(.kiosk),html:has(.kiosk) body{background:#DEE9FD}
 .k-langs .k-short{display:none}
 
 /* ── chips, links, messages ── */
-.k-chip{display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:0 22px;border-radius:26px;background:#fff;color:var(--night);font-size:var(--f-note);font-weight:600;line-height:1.1}
+.k-chip{display:inline-flex;align-items:center;gap:var(--s2);min-height:52px;padding:0 22px;border-radius:26px;background:#fff;color:var(--night);font-size:var(--f-note);font-weight:600;line-height:1.1}
 .k-chip svg{width:1em;height:1em;flex:none}
 .k-link{min-height:52px;padding:0 14px;font-weight:600;color:var(--blue);text-decoration:underline;text-underline-offset:5px;text-decoration-thickness:2px}
 .k-msg{font-size:max(16px,var(--f-note));font-weight:600;line-height:1.25;color:var(--error)}
 .k-address{display:block;white-space:nowrap;font-weight:700;color:var(--night);font-size:calc(1em*var(--sz,1))}
 
 /* ── form fields: also used by the staff's e-mail correction ── */
-.k-field label{display:block;margin:0 0 8px 4px;font-size:var(--f-note);font-weight:600}
+.k-field label{display:block;margin:0 0 8px;font-size:var(--f-note);font-weight:600}
 .k-field input{width:100%;height:var(--h-field);padding:0 24px;border:2px solid var(--line);border-radius:20px;background:#fff;color:var(--night);font-size:calc(var(--f-body) + 2px);font-weight:500;-webkit-user-select:text;user-select:text}
 .k-field input:focus,.k-field input:focus-visible{outline:4px solid var(--blue);outline-offset:-2px;border-radius:20px}
 .k-field input[aria-invalid=true]{border-color:var(--error)}

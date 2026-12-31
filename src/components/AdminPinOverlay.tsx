@@ -65,13 +65,13 @@ const AdminPinOverlay = ({ onClose }: AdminPinOverlayProps) => {
           <div className="mb-5 text-center">
             <div className="mb-2 text-4xl">📍</div>
             <h2 className="text-lg font-bold text-foreground">{t.admin.storeStep.title}</h2>
-            <p className="mt-1 text-xs text-muted-foreground">
+            <p className="mt-1 text-balance text-base leading-snug text-muted-foreground">
               {t.admin.storeStep.subtitle}
             </p>
           </div>
 
           {waitingLeads > 0 && (
-            <p role="status" className="mb-4 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-center text-xs leading-snug text-amber-300">
+            <p role="status" className="mb-4 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-center text-base leading-snug text-amber-300">
               {t.admin.storeStep.pendingLeads(waitingLeads)}
             </p>
           )}
@@ -95,7 +95,7 @@ const AdminPinOverlay = ({ onClose }: AdminPinOverlayProps) => {
                   transition={{ duration: 0.3 }}
                 >
                   <div className="flex items-center justify-between">
-                    <span className="text-sm font-semibold">{store.name}</span>
+                    <span className="text-base font-semibold">{store.name}</span>
                     <AnimatePresence>
                       {isActive && (
                         <motion.span
@@ -104,7 +104,7 @@ const AdminPinOverlay = ({ onClose }: AdminPinOverlayProps) => {
                           animate={{ scale: 1, opacity: 1 }}
                           exit={{ scale: 0, opacity: 0 }}
                           transition={{ type: "spring", stiffness: 400, damping: 20 }}
-                          className="text-xs font-bold text-primary"
+                          className="text-base font-bold text-primary"
                         >
                           ✓
                         </motion.span>
@@ -128,14 +128,14 @@ const AdminPinOverlay = ({ onClose }: AdminPinOverlayProps) => {
             </motion.button>
             <motion.button
               onClick={() => navigate("/stats")}
-              className="w-full rounded-2xl border border-border bg-secondary px-6 py-3.5 text-sm font-semibold text-foreground active:scale-95"
+              className="w-full rounded-2xl border border-border bg-secondary px-6 py-3.5 text-base font-semibold text-foreground active:scale-95"
               whileTap={{ scale: 0.97 }}
             >
               {t.admin.storeStep.goToAnalytics}
             </motion.button>
             <motion.button
               onClick={() => navigate("/consulente")}
-              className="w-full rounded-2xl border border-sky-500/40 bg-sky-500/10 px-6 py-3.5 text-sm font-semibold text-sky-400 active:scale-95"
+              className="w-full rounded-2xl border border-sky-500/40 bg-sky-500/10 px-6 py-3.5 text-base font-semibold text-sky-400 active:scale-95"
               whileTap={{ scale: 0.97 }}
             >
               {t.admin.storeStep.goToConsulente}
@@ -146,10 +146,10 @@ const AdminPinOverlay = ({ onClose }: AdminPinOverlayProps) => {
           <div className="mt-4 rounded-2xl border border-border bg-secondary/50 px-4 py-3">
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <p className="text-xs font-semibold text-foreground">
+                <p className="text-base font-semibold leading-tight text-foreground">
                   {isKioskLocked ? t.admin.storeStep.kioskActive : t.admin.storeStep.kioskInactive}
                 </p>
-                <p className="mt-0.5 text-[11px] text-muted-foreground leading-snug">
+                <p className="mt-0.5 text-base text-muted-foreground leading-snug">
                   {isKioskLocked
                     ? t.admin.storeStep.kioskActiveDesc
                     : t.admin.storeStep.kioskInactiveDesc}
@@ -157,7 +157,7 @@ const AdminPinOverlay = ({ onClose }: AdminPinOverlayProps) => {
               </div>
               <motion.button
                 onClick={isKioskLocked ? deactivateKiosk : activateKiosk}
-                className={`shrink-0 rounded-xl px-3 py-1.5 text-xs font-bold transition-colors ${
+                className={`min-h-12 shrink-0 rounded-xl px-3 py-1.5 text-base font-bold transition-colors ${
                   isKioskLocked
                     ? "bg-destructive/10 text-destructive hover:bg-destructive/20"
                     : "bg-primary/10 text-primary hover:bg-primary/20"
@@ -171,7 +171,7 @@ const AdminPinOverlay = ({ onClose }: AdminPinOverlayProps) => {
             {/* In a plain Safari tab the iOS keyboard exits the Fullscreen API.
                 Tell staff to install the PWA so kiosk survives data entry. */}
             {!isStandalone && (
-              <p className="mt-2.5 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-2 text-[11px] leading-snug text-amber-300">
+              <p className="mt-2.5 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-2 text-base leading-snug text-amber-300">
                 {t.admin.storeStep.kioskInstallHint}
               </p>
             )}
@@ -205,7 +205,7 @@ const AdminPinOverlay = ({ onClose }: AdminPinOverlayProps) => {
         <div className="mb-6 text-center">
           <div className="mb-2 text-4xl">🔐</div>
           <h2 id="admin-pin-title" className="text-lg font-bold text-foreground">{t.admin.pinStep.title}</h2>
-          <p className="mt-1 text-xs text-muted-foreground">{t.admin.pinStep.subtitle}</p>
+          <p className="mt-1 text-balance text-base leading-snug text-muted-foreground">{t.admin.pinStep.subtitle}</p>
         </div>
 
         <PinPad onValid={() => setStep("store")} />
@@ -213,7 +213,7 @@ const AdminPinOverlay = ({ onClose }: AdminPinOverlayProps) => {
         {/* Cancel */}
         <button
           onClick={onClose}
-          className="mt-5 w-full text-center text-sm text-muted-foreground underline underline-offset-2"
+          className="mt-2 min-h-12 w-full text-center text-base text-muted-foreground underline underline-offset-2"
         >
           {t.admin.pinStep.cancel}
         </button>

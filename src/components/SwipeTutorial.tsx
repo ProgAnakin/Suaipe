@@ -27,7 +27,7 @@ const SwipeTutorial = ({ onDismiss }: { onDismiss: () => void }) => {
       <div className="relative z-10 flex flex-col items-center gap-7 px-6">
             {/* Header */}
             <motion.p
-              className="text-[11px] font-bold uppercase tracking-[0.2em] text-muted-foreground"
+              className="-mr-[0.1em] text-base font-bold uppercase tracking-[0.1em] text-muted-foreground"
               initial={{ opacity: 0, y: -8 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.15 }}
@@ -85,7 +85,7 @@ const SwipeTutorial = ({ onDismiss }: { onDismiss: () => void }) => {
                     {/* Top accent bar */}
                     <div className="h-1.5 w-full flex-shrink-0 gradient-primary" />
                     <span className="mt-2 text-6xl font-bold text-foreground">?</span>
-                    <span className="pb-4 text-sm font-semibold text-muted-foreground">
+                    <span className="pb-4 text-base font-semibold text-muted-foreground">
                       {step === "no" ? t.swipe.no : t.swipe.yes}
                     </span>
                   </motion.div>

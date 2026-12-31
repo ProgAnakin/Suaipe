@@ -579,7 +579,7 @@ const Index = () => {
   const anim = screenAnim[screen];
 
   return (
-    <div className="relative h-dvh overflow-hidden bg-background">
+    <div className={`relative h-dvh overflow-hidden bg-background ${isOnline ? "" : "[--notice:44px] phone:[--notice:68px]"}`}>
       {/* Offline banner — shown whenever the device loses network */}
       <AnimatePresence>
         {!isOnline && (
@@ -626,9 +626,9 @@ const Index = () => {
               onClick={(e) => e.stopPropagation()}
             >
               <h2 className="mb-2 text-xl font-bold text-foreground">{t.inactivity.title}</h2>
-              <p className="mb-6 text-sm text-muted-foreground">{t.inactivity.countdown}</p>
-              <div className="mb-6 flex items-center justify-center">
-                <span className="text-6xl font-bold text-foreground">{inactivitySecondsLeft}</span>
+              <p className="mb-6 text-base text-muted-foreground">{t.inactivity.countdown}</p>
+              <div className="mb-6 flex items-baseline justify-center">
+                <span className="text-6xl font-bold tabular-nums text-foreground">{inactivitySecondsLeft}</span>
                 <span className="ml-2 text-2xl text-muted-foreground">s</span>
               </div>
               <button

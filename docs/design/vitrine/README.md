@@ -23,6 +23,21 @@ but not its material.
   In view it parts by 4 % of its width at most: beyond that it reads as broken. `e2e/kiosk-layout.spec.ts` checks it on every screen and size. The same holds for pictures of it (README, marketing).
 - **Only what is true**: no match %, stars or urgency; a code is mentioned only where the store gives a discount.
 
+## Spacing and type
+
+Tokens at the top of `kiosk.css`; a new screen uses them and brings no distance of its own.
+
+- **Distances**: 4 · 8 · 12 · 16 · 24 · 32 · 48 · 64 (`--s1` … `--s8`). Inside a thing (icon to word, label to field, field to its message) 8 or 12; between two
+  things of a group `--gap`; between groups at least 24. A distance inside a group is always smaller than the one around it.
+- **One left edge**: everything starts at `--m`, and ends at `--m` from the right. Two edges are the same or at least 16 px apart: 4 px looks like a mistake.
+  What is wider than it looks (a link, a language, an icon with the room a finger needs) hangs over the edge by its padding, so that the letters stand on it.
+- **Main button → line below**: `--under`. **Last line → edge of the screen**: `--foot`. The same on every screen.
+- **Width of a set**: bar, card and answers of one screen share one width.
+- **Letters**: the larger, the closer. Titles `--track` / `--lh-title`, prices and figures -.025em and line 1, button -.02em, text 0 and line 1.35. Never letter-spacing in `em` on a
+  parent whose child has another size (cents, %, a unit): the child inherits *pixels*; give it its own.
+- **Optical**: a large title hangs by `--hang`; a centred word with positive letter-spacing gives the last space back (`margin-right: -tracking`); the label of a bar with a cut end is
+  centred on what can be seen of it.
+
 ## Where it lives
 
 `src/components/kiosk/`: `kiosk.css` + `parts.tsx` + `Topic.tsx` are shared; every screen has its own `.tsx` + `.css`.

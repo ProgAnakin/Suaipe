@@ -91,8 +91,8 @@ const MatchResult = ({
             >
               {!pinVerified ? (
                 <>
-                  <p className="mb-1 text-center text-sm font-bold text-foreground">{t.changeEmail.accessTitle}</p>
-                  <p className="mb-5 text-center text-xs text-muted-foreground">
+                  <p className="mb-1 text-center text-lg font-bold leading-snug text-foreground">{t.changeEmail.accessTitle}</p>
+                  <p className="mb-5 text-balance text-center text-base leading-snug text-muted-foreground">
                     {t.changeEmail.pinPrompt}
                   </p>
 
@@ -100,16 +100,16 @@ const MatchResult = ({
 
                   <button
                     onClick={closeCorrection}
-                    className="mt-2 min-h-[44px] w-full text-center text-sm text-muted-foreground active:opacity-70"
+                    className="mt-2 min-h-12 w-full text-center text-base text-muted-foreground active:opacity-70"
                   >
                     {t.changeEmail.cancel}
                   </button>
                 </>
               ) : (
                 <>
-                  <p className="mb-1 text-center text-sm font-bold text-foreground">{t.changeEmail.editTitle}</p>
-                  <p className="mb-1 text-center text-xs text-muted-foreground">{t.changeEmail.currentEmail}</p>
-                  <p className="mb-5 truncate text-center text-xs font-semibold text-foreground">
+                  <p className="mb-1 text-center text-lg font-bold leading-snug text-foreground">{t.changeEmail.editTitle}</p>
+                  <p className="mb-1 text-center text-base text-muted-foreground">{t.changeEmail.currentEmail}</p>
+                  <p className="mb-5 truncate text-center text-base font-semibold text-foreground">
                     {userEmail}
                   </p>
 
@@ -120,25 +120,25 @@ const MatchResult = ({
                     onKeyDown={(e) => e.key === "Enter" && saveEmail()}
                     placeholder={t.changeEmail.newEmailPlaceholder}
                     autoFocus
-                    className={`w-full rounded-xl border bg-background px-4 py-3 text-center text-sm text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:ring-2 focus:ring-primary ${
+                    className={`w-full rounded-xl border bg-background px-4 py-3 text-center text-base text-foreground placeholder:text-muted-foreground/50 focus:outline-none focus:ring-2 focus:ring-primary ${
                       newEmailInvalid
                         ? "border-destructive focus:ring-destructive"
                         : "border-border"
                     }`}
                   />
                   {newEmailInvalid && (
-                    <p className="mt-1 text-center text-xs text-destructive">{t.changeEmail.emailInvalid}</p>
+                    <p className="mt-1.5 text-center text-base leading-tight text-destructive">{t.changeEmail.emailInvalid}</p>
                   )}
 
                   <button
                     onClick={saveEmail}
-                    className="mt-4 w-full rounded-xl bg-primary px-4 py-3 text-sm font-bold text-primary-foreground active:scale-95 active:opacity-90"
+                    className="mt-4 min-h-12 w-full rounded-xl bg-primary px-4 py-3 text-base font-bold text-primary-foreground active:scale-95 active:opacity-90"
                   >
                     {t.changeEmail.save}
                   </button>
                   <button
                     onClick={closeCorrection}
-                    className="mt-2 w-full text-center text-xs text-muted-foreground/60 active:opacity-70"
+                    className="mt-2 min-h-12 w-full text-center text-base text-muted-foreground/60 active:opacity-70"
                   >
                     {t.changeEmail.cancel}
                   </button>
@@ -150,7 +150,7 @@ const MatchResult = ({
       </AnimatePresence>
 
       <motion.div
-        className="relative z-10 my-auto flex w-full max-w-md flex-col items-center gap-5 short:gap-3"
+        className="relative z-10 my-auto flex w-full max-w-md flex-col items-center gap-5 short:gap-3 compact:gap-2"
         initial={{ opacity: 0, y: 40 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5, ease: "easeOut" }}
@@ -172,7 +172,7 @@ const MatchResult = ({
           animate={{ y: 0, opacity: 1 }}
           transition={{ delay: 0.45, duration: 0.5, ease: "easeOut" }}
         >
-          <div className="relative flex h-80 items-center justify-center overflow-hidden bg-white short:h-52">
+          <div className="relative flex h-80 items-center justify-center overflow-hidden bg-white short:h-52 compact:h-32">
             {product.image && !imgError ? (
               <img
                 src={kioskPhoto(product.image)}
@@ -186,7 +186,7 @@ const MatchResult = ({
           </div>
 
           <div className="p-5">
-            <h3 className="text-2xl font-bold leading-snug text-foreground">{product.name}</h3>
+            <h3 className="text-balance text-2xl font-bold leading-snug text-foreground">{product.name}</h3>
             <p className="mt-1 text-base text-muted-foreground line-clamp-3 short:line-clamp-2">{product.description}</p>
             <p className="mt-2 text-base text-foreground">
               {reasons.length > 0 ? (
@@ -238,7 +238,7 @@ const MatchResult = ({
                 <p className="mb-0.5 text-base text-muted-foreground">
                   {t.result.sendsTo(itemsText)}
                 </p>
-                <p className="break-all text-lg font-bold leading-snug text-foreground">{userEmail}</p>
+                <p className="text-base [overflow-wrap:anywhere] font-bold leading-snug sm:text-lg text-foreground">{userEmail}</p>
               </div>
 
               {/* Check badge */}
@@ -258,7 +258,7 @@ const MatchResult = ({
         </motion.div>
 
         {/* CTA — sticky: always on screen, whatever the screen height */}
-        <div className="sticky bottom-0 z-20 -mx-6 w-[calc(100%+3rem)] bg-gradient-to-t from-background via-background/90 to-transparent px-6 pb-2 pt-4">
+        <div className="sticky bottom-0 z-20 -mx-6 w-[calc(100%+3rem)] short:bg-gradient-to-t from-background via-background/90 to-transparent px-6 pb-2 pt-4">
         <motion.button
           onClick={claim}
           disabled={claiming}
@@ -279,13 +279,11 @@ const MatchResult = ({
             cta
           )}
         </motion.button>
-        </div>
-
-        {/* Claim error feedback — local validation OR backend error */}
+        {/* Claim error feedback — local validation OR backend error. Inside the sticky part: below it, it was off a short screen */}
         <AnimatePresence>
           {(claimError || invalidEmail) && (
             <motion.p
-              className="text-center text-base font-medium text-red-400"
+              className="mt-3 text-balance text-center text-base font-medium leading-tight text-red-400"
               initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
             >
               {invalidEmail ? t.changeEmail.emailInvalid
@@ -293,6 +291,7 @@ const MatchResult = ({
             </motion.p>
           )}
         </AnimatePresence>
+        </div>
 
       </motion.div>
     </div>

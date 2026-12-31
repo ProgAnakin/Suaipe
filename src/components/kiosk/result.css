@@ -14,12 +14,12 @@
 .k-result .k-offer .k-lead{grid-column:1/-1}
 .k-result h1{grid-area:2/1;margin-top:.08em;font-size:calc(var(--f-h1)*var(--sz,1))}
 .k-result .k-price{grid-area:2/2;align-self:start;white-space:nowrap;font-size:calc(var(--f-h1)*1.06*var(--sz,1));font-variant-numeric:normal;letter-spacing:-.035em}
-.k-result .k-price sup{font-size:.42em;line-height:1;vertical-align:baseline;position:relative;top:-.92em}
+.k-result .k-price sup{font-size:.42em;line-height:1;vertical-align:baseline;position:relative;top:-.92em;margin-left:.08em;letter-spacing:-.01em} /* its own spacing: em is inherited as the pixels of the large figures */
 .k-result .k-about{grid-area:3/1/4/-1;min-height:0;margin-top:calc(var(--gap)*.6);overflow:hidden}
 .k-result .k-about b{display:block;font-weight:700}
 .k-result .k-about span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--lines,5);overflow:hidden;color:#CFDDFF;text-wrap:pretty}
 
-.k-result .k-why,.k-result .k-refusal{grid-area:2/1;align-self:end;margin-bottom:calc(var(--gap)*.9)}
+.k-result .k-why,.k-result .k-refusal{grid-area:2/1;align-self:end;margin-bottom:var(--gap)}
 .k-result .k-why.is-hidden{visibility:hidden}
 .k-result .k-why{padding-top:calc(var(--gap)*.6)}
 .k-result .k-why .k-note{color:#fff}
@@ -36,7 +36,7 @@
 .k-coupon.is-plain{-webkit-mask:none;mask:none}
 .k-coupon:active{transform:scale(.985)}
 .k-coupon[disabled]{cursor:default;opacity:.85}
-.k-coupon .k-off{flex:none;width:var(--stub);display:grid;place-items:center;font-size:calc(var(--h)*.4);letter-spacing:-.045em}
+.k-coupon .k-off{flex:none;width:var(--stub);display:grid;place-items:center;font-size:calc(var(--h)*.4);font-variant-numeric:normal;letter-spacing:-.03em}
 .k-get{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:.18em;padding:0 calc(var(--h)*.24)}
 .k-coupon:not(.is-plain) .k-get::before{content:"";position:absolute;left:-2px;top:calc(var(--bite) + 8px);bottom:calc(var(--bite) + 8px);border-left:4px dotted rgba(7,26,85,.5)}
 .k-coupon .k-label{align-self:stretch;text-align:left;font-size:calc(var(--f-cta)*var(--sz,1));font-weight:700;letter-spacing:-.025em;line-height:1.05}

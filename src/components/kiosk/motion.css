@@ -21,14 +21,15 @@
 
 @media (prefers-reduced-motion:no-preference){
   /* ── going: the words first, the place last ── */
-  .is-leaving .k-screen>:not(.k-scene,.k-front,.k-top,.k-deck){animation:k-go .2s cubic-bezier(.4,0,1,.7) both}
+  .is-leaving .k-screen>:not(.k-scene,.k-front,.k-top,.k-deck,.k-foot),.is-leaving .k-foot>*{animation:k-go .2s cubic-bezier(.4,0,1,.7) both}
   .is-leaving :is(.k-niche:not(.is-lit),.k-count,.k-ticket){animation:k-go .2s cubic-bezier(.4,0,1,.7) both}
 
   /* ── coming ── */
   .k-frame:not(.is-leaving,.from-none)>:is(.k-welcome,.k-success,.k-attract),.k-frame:not(.is-leaving):is(.from-welcome,.from-loading_quiz)>.k-quiz{animation:k-iris .62s cubic-bezier(.6,0,.15,1) both}
   .k-frame:not(.is-leaving) :is(.k-say,.k-told,.k-offer) h1,.k-room-say h1{animation:k-unveil .7s .1s cubic-bezier(.16,1,.3,1) both}
   .k-frame:not(.is-leaving) :is(.k-say,.k-told,.k-offer) .k-lead,.k-room-say .k-lead,.k-about{animation:k-rise .6s .2s cubic-bezier(.16,1,.3,1) both}
-  .k-frame:not(.is-leaving) .k-foot,.k-sends,.k-hint{animation:k-rise .5s .12s cubic-bezier(.16,1,.3,1) both}
+  /* the pieces of the foot, never the foot itself: a transform makes it the frame of the languages, which then leave the screen in landscape */
+  .k-frame:not(.is-leaving) .k-foot>*,.k-sends,.k-hint{animation:k-rise .5s .12s cubic-bezier(.16,1,.3,1) both}
 
   /* the shop window: the lamps come on one after the other, then take turns; the bell breathes */
   .k-frame:not(.is-leaving) .k-niche{animation:k-rise .6s cubic-bezier(.16,1,.3,1) both}
