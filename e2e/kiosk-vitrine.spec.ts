@@ -102,24 +102,53 @@ test("“Are you still there?”: a touch anywhere continues the visit, “start
   await expect(startButton(page, t)).toBeVisible();
 });
 
-test("the product tapped on goes along to the form, and the S closes on the match", async ({ page }) => {
+test("the product whose lamp is on goes along to the form, and the halves of the logo meet once, on the match", async ({ page }) => {
   const { t } = await boot(page, { storage: NEW });
-  const photo = page.locator(".k-product img");
-  const first = await photo.first().getAttribute("src");
-  await expect.poll(() => photo.last().getAttribute("src"), { timeout: T(12_000) }).not.toBe(first); // the next product's turn
-  await page.waitForTimeout(1500);
-  const shown = await photo.last().getAttribute("src");
+  const lit = page.locator(".k-niche.is-lit .k-item img");
+  const first = await lit.getAttribute("src");
+  await expect.poll(() => lit.getAttribute("src"), { timeout: T(12_000) }).not.toBe(first); // the next window's turn
+  const shown = await lit.getAttribute("src");
   await attractCta(page, t).click();
   await expect(emailInput(page, t)).toBeVisible();
-  await expect(photo).toHaveAttribute("src", shown!);
+  await expect(page.locator(".k-product img")).toHaveAttribute("src", shown!);
 
-  const apart = () => page.locator(".k-half").evaluateAll(([a, b]) => Math.round(b.getBoundingClientRect().x - a.getBoundingClientRect().x));
   await fillWelcome(page, t);
   await startGame(page, t);
-  await expect.poll(apart).toBeGreaterThan(200);
+  await expect(page.locator(".k-meeting, .k-sculpture")).toHaveCount(0);
   await answerAll(page, t);
   await expect(claimButton(page, t)).toBeVisible();
-  await expect.poll(apart).toBe(0);
+  const halves = page.locator(".k-meeting img");
+  await expect(halves).toHaveCount(2);
+  await expect.poll(() => halves.evaluateAll((all) => all.map((el) => getComputedStyle(el).opacity).join())).toBe("0,0"); // gone in their own light
+});
+
+test("every question has a place of its own, and a topic nobody drew one for still has one", async ({ page }) => {
+  const tables = seedTables();
+  tables.quiz_cards[0] = { ...tables.quiz_cards[0], tag: "gardening" };
+  const { t } = await boot(page, { backend: new MockBackend(tables), storage: NEW });
+  await tapToStart(page, t);
+  await fillWelcome(page, t);
+  await startGame(page, t);
+  const places = new Set<string>();
+  for (let n = 1; n <= 8; n++) {
+    await expect(page.locator(".k-count")).toHaveText(t.quiz.questionOf(n, 8));
+    const view = page.locator(".k-card .k-view").last();
+    await expect.poll(() => view.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true);
+    // edge to edge: no strip of another colour, whatever the shape of the screen
+    expect(await page.locator(".k-card").last().evaluate((el) => { const r = el.querySelector(".k-view")!.getBoundingClientRect(); return r.left <= 1 && r.right >= innerWidth - 1 && r.top <= 1; })).toBe(true);
+    places.add((await view.getAttribute("src"))!);
+    if (n < 8) { await yesButton(page, t).click(); await page.waitForTimeout(450); }
+  }
+  expect(places.size).toBe(8);
+});
+
+test("a device locked to the kiosk shows the logo whole", async ({ page }) => {
+  for (const [width, height] of [[1024, 1366], [1133, 744], [390, 844]]) {
+    await page.setViewportSize({ width, height });
+    await boot(page, { storage: { ...NEW, wb_kiosk_locked: "true" } });
+    const box = (await page.locator(".k-lock .k-sculpture").boundingBox())!;
+    expect(box.x >= 0 && box.y >= 0 && box.x + box.width <= width && box.y + box.height <= height, `${width}×${height}`).toBe(true);
+  }
 });
 
 test("Reduce Motion: nothing moves by itself, and the whole visit still works", async ({ page }) => {

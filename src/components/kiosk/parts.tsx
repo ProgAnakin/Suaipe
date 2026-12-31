@@ -1,4 +1,8 @@
-import { Fragment, useRef, useState, type ButtonHTMLAttributes, type RefObject } from "react";
+import { Fragment, useRef, useState, type ButtonHTMLAttributes, type ReactNode, type RefObject } from "react";
+import counter from "@/assets/kiosk/room-counter.webp";
+import door from "@/assets/kiosk/room-door.webp";
+import morning from "@/assets/kiosk/room-morning.webp";
+import night from "@/assets/kiosk/w-recovery.webp";
 import podium from "@/assets/kiosk/podium.webp";
 import logo from "@/assets/suaipe-mark.webp";
 import { useFitText } from "@/hooks/useFitText";
@@ -9,10 +13,17 @@ import { hasPhoto, isCutOut, kioskPhoto, type Shown } from "@/lib/productPhoto";
 import { land } from "./land";
 import { Topic } from "./Topic";
 
-export { Sculpture } from "./Sculpture";
+export { Meeting, Sculpture } from "./Sculpture";
 
 /** The sign of the store. */
 export const PlaceSign = () => <svg aria-hidden viewBox="0 0 48 48"><path fill="none" stroke="currentColor" strokeWidth="4" strokeLinejoin="round" d="M24 44S8 30 8 19a16 16 0 0 1 32 0c0 11-16 25-16 25Z" /></svg>;
+
+const ROOMS = { counter, door, morning, night };
+
+/** Where a screen happens: a rendered room behind it. What is laid inside (a product on the steps, the ticket in the slot) is placed in % of the picture, so it stays put at every size. */
+export const Room = ({ name, children }: { name: keyof typeof ROOMS; children?: ReactNode }) => (
+  <div className={`k-scene is-${name}`}><img src={ROOMS[name]} alt="" aria-hidden draggable={false} />{children}</div>
+);
 
 /** A headline that always fits (see useFitText). */
 export const Title = ({ children, lines = 2 }: { children: string; lines?: number }) => {
@@ -26,18 +37,11 @@ export const Address = ({ children }: { children: string }) => {
   return <strong ref={ref} className="k-address">{children.split(/(?=@)/).map((part, i) => <Fragment key={i}>{i > 0 && <wbr />}{part}</Fragment>)}</strong>;
 };
 
-interface MainButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
-  label: string;
-  /** each new value sends a light across the glass */
-  sheen?: number;
-}
-
-/** The one main action of a screen: a glass bar cut at the logo's angle. */
-export const MainButton = ({ label, sheen, ...props }: MainButtonProps) => {
+/** The plain main button. Attract, quiz, result and thanks have one of their own shape. */
+export const MainButton = ({ label, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { label: string }) => {
   const ref = useFitText<HTMLSpanElement>(label, 1);
   return (
     <button type="button" {...props} className="k-cta">
-      {sheen !== undefined && <span key={sheen} className="k-sheen" aria-hidden><i /></span>}
       <span ref={ref} className="k-label">{label}</span>
     </button>
   );

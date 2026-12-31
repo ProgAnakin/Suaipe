@@ -70,17 +70,9 @@ async function expectNoHorizontalOverflow(page: Page, what: string) {
   expect(overflow, `${what}: the page is ${overflow}px wider than the screen`).toBeLessThanOrEqual(1);
 }
 
-/** The new look's glass S: closed and entirely on screen wherever it rests (a product or a card may stand before it), and out of the room during the questions. */
-async function expectWholeLogo(page: Page, what: string, gone = false) {
-  if (!(await page.locator(".k-sculpture").count())) return; // the present look has no glass S
-  await expect.poll(() => page.locator(".k-sculpture").last().evaluate((el, gone) => {
-    const [a, b] = [...el.querySelectorAll(".k-half")].map((h) => h.getBoundingClientRect());
-    if (gone) return a.x + a.width * 0.86 < 0 && b.x + b.width * 0.06 > innerWidth ? "right" : `still there: ${Math.round(a.x)}, ${Math.round(b.x)}`;
-    if (Math.abs(a.x - b.x) > a.width * 0.04) return `apart by ${Math.round(b.x - a.x)} px`;
-    // where the glass is inside its picture; the rest is shadow
-    const [l, t, r, d] = [a.x + a.width * 0.068, a.y + a.height * 0.08, a.x + a.width * 0.849, a.y + a.height * 0.87].map(Math.round);
-    return l >= -2 && t >= -2 && r <= innerWidth + 2 && d <= innerHeight + 2 ? "right" : `cut: ${l},${t} to ${r},${d} on ${innerWidth}x${innerHeight}`;
-  }, gone), { message: `${what}: the logo`, timeout: T(6_000) }).toBe("right");
+/** The new look keeps the large logo for the match, where its halves meet once and are gone: at rest no screen of a visit has it behind the words. */
+async function expectNoLargeLogo(page: Page, what: string) {
+  await expect.poll(() => page.locator(".k-sculpture, .k-meeting img").evaluateAll((all) => all.filter((el) => getComputedStyle(el).opacity !== "0").length), { message: `${what}: the large logo`, timeout: T(6_000) }).toBe(0);
 }
 
 test.describe("every language", () => {
@@ -124,33 +116,33 @@ test.describe("every screen size", () => {
 
       await expectNoHorizontalOverflow(page, "attract");
       await expectReachable(page, attractCta(page, t), "attract: Tap to start");
-      await expectWholeLogo(page, "attract");
+      await expectNoLargeLogo(page, "attract");
 
       await tapToStart(page, t);
       await expectNoHorizontalOverflow(page, "welcome");
       await fillWelcome(page, t);
       await expectReachable(page, startButton(page, t), "welcome: START");
-      await expectWholeLogo(page, "welcome");
+      await expectNoLargeLogo(page, "welcome");
 
       await startGame(page, t);
       await expectNoHorizontalOverflow(page, "quiz");
       await expectReachable(page, yesButton(page, t), "quiz: YES");
       await expectReachable(page, noButton(page, t), "quiz: NO");
-      await expectWholeLogo(page, "quiz", true);
+      await expectNoLargeLogo(page, "quiz");
 
       await answerAll(page, t);
       await expect(claimButton(page, t)).toBeVisible({ timeout: T(20_000) });
       await page.waitForTimeout(600);
       await expectNoHorizontalOverflow(page, "result");
       await expectReachable(page, claimButton(page, t), "result: I want it");
-      await expectWholeLogo(page, "result");
+      await expectNoLargeLogo(page, "result");
 
       await claimButton(page, t).click();
       await expect(restartButton(page, t)).toBeVisible({ timeout: T(15_000) });
       await page.waitForTimeout(600);
       await expectNoHorizontalOverflow(page, "success");
       await expectReachable(page, restartButton(page, t), "success: Play again");
-      await expectWholeLogo(page, "success");
+      await expectNoLargeLogo(page, "success");
     });
   }
 });

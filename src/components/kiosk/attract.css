@@ -1,37 +1,47 @@
-/* Attract, the shop window: see kiosk.css for the tokens and the shared pieces.
-   Portrait: the S rises on the right, the product stands before it, the words keep the corner the S leaves free.
-   Landscape: words and button on the left, the window on the right. */
-.k-attract{--foot:calc(var(--h-cta) + 88px + var(--safe-bottom));--s-w:67vw;--s-top:12.5%;--s-right:-8.5vw}
-.k-attract .k-sculpture{right:var(--s-right);top:var(--s-top);width:var(--s-w)}
-.k-attract .k-say{position:relative;z-index:3;margin:clamp(14px,1.9vh,40px) var(--m) 0}
-.k-attract h1{font-size:calc(var(--f-h1)*.93*var(--sz,1));max-width:47vw}
-.k-attract .k-lead{margin-top:.75em;max-width:38vw}
-.k-attract .k-foot{position:absolute;z-index:4;left:var(--m);right:var(--m);bottom:calc(20px + var(--safe-bottom));display:grid;gap:16px}
+/* Attract, the shop window after dark: a wall of niches, one lamp comes on after the other, and a bell to press.
+   Every other screen is brighter than this one: the light is what calls somebody across the shop. See kiosk.css */
+.k-attract{--front:44vh;--bell:168px;display:flex;flex-direction:column;padding-bottom:calc(16px + var(--safe-bottom));color:#fff;
+  background:radial-gradient(90% 60% at 62% 26%,#1B3FA8 0,rgba(27,63,168,0) 100%),linear-gradient(180deg,#0A1B5E,#040A2A 78%)}
+.k-attract .k-brand img,.k-success .k-brand img,.k-result .k-brand img{filter:brightness(0) invert(1)}
+.k-front{flex:1 1 0;min-height:0;display:grid;gap:clamp(12px,2vw,24px);margin:calc(var(--gap)*1.1) var(--m) 0;grid-template:1.32fr 1fr/repeat(6,1fr);grid-template-areas:"a a a a b b" "c c d d e e"}
+.k-niche{position:relative;min-width:0;min-height:0;border-radius:clamp(18px,2.6vw,32px);overflow:hidden;overflow:clip;background:#0C1F6B;box-shadow:0 0 0 2px rgba(120,170,255,.16),0 2px 0 3px rgba(170,205,255,.22)}
+.k-niche:nth-child(1){grid-area:a}.k-niche:nth-child(2){grid-area:b}.k-niche:nth-child(3){grid-area:c}.k-niche:nth-child(4){grid-area:d}.k-niche:nth-child(5){grid-area:e}
+.k-wall{position:absolute;inset:0;width:100%;height:100%;max-width:none}
+.k-item{position:absolute;inset:11% 13% 7.5%;display:flex;align-items:flex-end;justify-content:center}
+.k-item::before{content:"";position:absolute;left:50%;bottom:-4%;height:9%;width:min(92%,calc(var(--ratio,1)*60%));transform:translateX(-50%);background:radial-gradient(closest-side,rgba(6,16,70,.5),rgba(6,16,70,0))}
+.k-item img{position:relative;max-width:100%;max-height:100%;object-fit:contain;display:block}
+.k-item.is-framed img{background:#fff;padding:10px;border-radius:18px}
+/* the lamp that is off */
+.k-dark{position:absolute;inset:0;background:#060F3E;opacity:.58;transition:opacity .7s ease-out}
+.is-lit .k-dark{opacity:0;transition-duration:.12s}
+.k-attract .k-say{position:relative;z-index:3;margin:calc(var(--gap)*1.5) var(--m) 0}
+.k-attract h1{font-size:calc(var(--f-h1)*1.16*var(--sz,1));max-width:12em}
+.k-attract .k-lead{margin-top:.7em;max-width:30em;color:#C9D8FF}
+.k-attract .k-foot{position:relative;z-index:4;margin:calc(var(--gap)*1.5) var(--m) 0;display:flex;flex-direction:column;gap:18px}
+.k-bell{position:relative;isolation:isolate;display:flex;align-items:center;gap:30px;width:100%;min-height:var(--bell);text-align:left;color:#fff;font-size:calc(var(--f-cta)*1.3);font-weight:600;letter-spacing:-.02em;line-height:1.05}
+.k-bell b{flex:none;width:var(--bell);height:var(--bell);display:grid;place-items:center;border-radius:50%;background:url("../../assets/kiosk/disc-yes.webp") center/100% 100% no-repeat;transition:transform .12s}
+.k-bell svg{width:46%;height:46%}
+.k-bell .k-label{flex:1;text-align:left}
+.k-bell i{position:absolute;z-index:-1;left:0;top:50%;width:var(--bell);height:var(--bell);margin-top:calc(var(--bell)*-.5);border-radius:50%;box-shadow:0 0 0 3px rgba(120,200,255,.8)}
+.k-bell:active b{transform:scale(.94)}
+.k-attract .k-langs{justify-content:space-between;gap:0;border-top:1px solid rgba(160,190,255,.25);padding-top:10px}
+.k-attract .k-langs button[aria-pressed=true]{box-shadow:inset 0 -4px 0 #4CCAFF}
+.kiosk .k-attract :focus-visible,.kiosk .k-result :focus-visible,.kiosk .k-success :focus-visible,.kiosk .on-dark :focus-visible{outline-color:#fff}
 
-.k-attract .k-stage{left:11vw;width:76vw;bottom:calc(var(--foot) - 2.2vw);height:min(66vw,44%)}
-.k-attract .k-turn{position:relative;flex:1;min-height:0;width:80%;margin-bottom:-8%}
-.k-attract .k-product{position:absolute;inset:0;width:auto;margin:0;transform-origin:50% 100%}
-.k-attract .k-product::before{left:50%;right:auto;bottom:-4%;height:100%;aspect-ratio:var(--ratio,1);max-width:86%;border-radius:0;transform:translateX(-50%) scaleX(1.28);background:radial-gradient(closest-side,rgba(20,45,120,.5),rgba(20,45,120,0)) 50% 100%/100% 9% no-repeat}
-.k-attract .k-tag{height:96%;max-width:none;margin-bottom:-4%}
-
-
+@media (max-width:999px) and (orientation:portrait){.k-attract{--bell:132px}.k-bell{gap:24px}}
 @media (orientation:landscape){
-  .k-attract{--s-w:min(64vw,92vh);--s-top:-5%;--s-right:-5vw}
-  .k-attract .k-say{margin-top:clamp(24px,8vh,100px)}
-  .k-attract h1{font-size:calc(var(--f-h1)*1.2*var(--sz,1));max-width:42vw}
-  .k-attract .k-lead{max-width:34vw}
-  .k-attract .k-stage{left:auto;right:7vw;width:min(47vw,68vh);bottom:4%;height:58%}
-  .k-attract .k-foot{right:auto;width:40vw}
-  .k-attract .k-langs{justify-content:space-between;gap:0}
-  .k-attract .k-langs button{padding:0 8px}
+  .k-attract{--bell:164px;display:grid;grid-template:"top front" auto "say front" 1fr "foot front" auto/minmax(0,.82fr) minmax(0,1fr);padding-bottom:calc(var(--m)*.6 + var(--safe-bottom))}
+  .k-attract .k-top{grid-area:top;padding-right:0}
+  .k-front{grid-area:front;margin:max(var(--top),calc(var(--safe-top) + 10px)) var(--m) 0 0;grid-template:1.25fr 1fr 1fr/repeat(6,1fr);grid-template-areas:"a a a a a a" "b b b c c c" "d d d e e e"}
+  .k-attract .k-say{grid-area:say;align-self:center;margin:0 var(--m)}
+  .k-attract h1{font-size:calc(var(--f-h1)*1.12*var(--sz,1))}
+  .k-attract .k-foot{grid-area:foot;margin-top:0}
+  .k-attract .k-langs button{padding:0 6px}
 }
-@media (min-width:600px) and (max-width:999px) and (orientation:portrait) and (max-height:1060px){.k-attract .k-stage{height:min(58vw,41%)}}
-/* phone: the words first, across the screen; the window below them */
+@media (orientation:landscape) and (max-height:860px){.k-attract{--bell:120px}.k-bell{gap:20px;font-size:calc(var(--f-cta)*1.2)}}
 @media (max-width:599px){
-  .k-attract{--s-w:104vw;--s-top:26%;--s-right:-12vw}
-  .k-attract h1{max-width:none;font-size:calc(var(--f-h1)*var(--sz,1))}
-  .k-attract .k-lead{max-width:none}
-  .k-attract .k-stage{left:4vw;width:92vw;height:min(88vw,44%)}
-  .k-attract .k-long{display:none}
-  .k-attract .k-langs .k-short{display:inline}
+  .k-attract{--bell:92px}.k-bell{gap:16px;font-size:calc(var(--f-cta)*1.25)}
+  .k-attract h1{font-size:calc(var(--f-h1)*1.05*var(--sz,1))}
+  .k-attract .k-foot{gap:10px}
+  .k-attract .k-long{display:none}.k-attract .k-langs .k-short{display:inline}
 }

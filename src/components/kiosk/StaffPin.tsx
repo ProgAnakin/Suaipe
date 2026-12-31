@@ -7,7 +7,7 @@ import { useFitText } from "@/hooks/useFitText";
 import { useFocusTrap } from "@/hooks/useFocusTrap";
 import { PIN_MIN, usePinEntry } from "@/hooks/usePinEntry";
 import { useLang } from "@/i18n/LanguageContext";
-import { Brand, MainButton, Sculpture, Title } from "./parts";
+import { Brand, MainButton, Title } from "./parts";
 
 /** Drawn as a child of the kiosk itself, not of the screen that opened it: that screen's layout rules and layers do not reach here. */
 const overKiosk = (screen: ReactNode) => createPortal(screen, document.querySelector(".kiosk") ?? document.body);
@@ -37,7 +37,6 @@ export const StaffPin = ({ title, subtitle, cancelLabel, onValid, onCancel }: St
     : "";
   return overKiosk(
     <div ref={dialog} className="k-room k-pin" role="dialog" aria-modal="true" aria-labelledby="staff-pin-title">
-      <Sculpture />
       <div className="k-top"><Brand /></div>
       <div className="k-pin-say">
         <h1 ref={heading} id="staff-pin-title" className="k-title">{title}</h1>
@@ -84,7 +83,6 @@ export const StaffStore = ({ stores, currentId, onSelect, onDone, onGo, waitingL
   const s = t.admin.storeStep;
   return overKiosk(
     <div className="k-room k-staff" role="dialog" aria-modal="true" aria-label={s.title}>
-      <Sculpture />
       <div className="k-staff-page">
         <div className="k-top"><Brand /></div>
         <section className="k-staff-store">

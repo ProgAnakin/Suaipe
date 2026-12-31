@@ -1,6 +1,6 @@
-/* The kiosk's look, "Vitrine" (docs/design/vitrine): a bright showroom in which the logo is the architecture. Everything lives
+/* The kiosk's look, "Vitrine" (docs/design/vitrine): a walk through places, each with its own light, colour and button. Everything lives
    under .kiosk or a k- class: the staff areas keep the global theme. This file holds what the screens share — tokens, the room,
-   the glass buttons, the podium, the form fields; each screen has its own file beside it. */
+   the plain button, the podium, the form fields; each screen has its own file beside it. */
 @font-face{font-family:Outfit;src:url("../../assets/fonts/outfit-latin-ext.woff2") format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
 @font-face{font-family:Outfit;src:url("../../assets/fonts/outfit-latin.woff2") format("woff2");font-weight:100 900;font-display:swap;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
 
@@ -49,23 +49,18 @@ html:has(.kiosk),html:has(.kiosk) body{background:#DEE9FD}
 .k-taps i{width:8px;height:8px;border-radius:50%;background:var(--line)}
 .k-taps i.is-in{background:var(--night)}
 
-/* ── glass buttons: bars rendered in the logo's material, cut at its angle; the ends keep their shape, the middle stretches ── */
-.k-cta,.k-answer{--h:var(--h-cta);position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;gap:.35em;height:var(--h);color:#fff;font-weight:600;letter-spacing:-.02em;line-height:1.05;transition:transform .12s}
-.k-cta::before,.k-answer::before{content:"";position:absolute;inset:0;z-index:-1;border-style:solid;border-width:0 calc(var(--h)*.77);border-image:var(--plate) 0 231 fill stretch}
-/* the shadow comes from a round bar hidden inside the plate, never from drop-shadow(): Safari on the iPad cuts that at the
-   button's box once the layer rests, and a grey rectangle stands around the glass. It is blue, so that nothing shines through the
-   hairline that opens between the plate's ends and its middle while the button is scaled */
-.k-cta::after,.k-answer::after{content:"";position:absolute;inset:calc(var(--h)*.1) calc(var(--h)*.36) calc(var(--h)*.06) calc(var(--h)*.05);z-index:-2;border-radius:calc(var(--h)*.42);background:#2f58d6;box-shadow:0 14px 34px 4px rgba(3,20,90,.3)}
-.k-answer.is-yes::after{inset:calc(var(--h)*.1) calc(var(--h)*.05) calc(var(--h)*.06) calc(var(--h)*.36)}
-.k-cta{--plate:url("../../assets/kiosk/btn-main.webp");width:100%;font-size:var(--f-cta);padding:0 calc(var(--h)*.62) 0 calc(var(--h)*.4)}
-.k-answer{--h:var(--h-answer);font-size:var(--f-answer)}
-.k-answer.is-no{--plate:url("../../assets/kiosk/btn-no.webp");padding-right:calc(var(--h)*.16)}
-.k-answer.is-yes{--plate:url("../../assets/kiosk/btn-yes.webp");padding-left:calc(var(--h)*.16)}
-.k-cta:active,.k-answer:active{transform:scale(.975)}
+/* ── the main button of a screen. Its shape belongs to the screen (a bell, the edge of the form, a glass push-button, a coupon):
+      this is the plain one, for the notices and the staff ── */
+.k-cta{--h:var(--h-cta);position:relative;isolation:isolate;display:flex;align-items:center;justify-content:center;gap:.35em;width:100%;height:var(--h);padding:0 calc(var(--h)*.36);border-radius:calc(var(--h)*.3);background:linear-gradient(100deg,#1E6BFF,var(--blue) 62%);color:#fff;font-size:var(--f-cta);font-weight:600;letter-spacing:-.02em;line-height:1.05;transition:transform .12s}
+.k-cta:active{transform:scale(.985)}
 .k-cta[disabled]{cursor:default;opacity:.8}
 .k-label{display:block;min-width:0;max-width:100%;text-align:center;font-size:calc(1em*var(--sz,1))}
 
-/* ── the logo as a sculpture, and the product on its podium. The screen gives both their place and .k-stage its width and height ── */
+/* ── a rendered room behind a screen (parts.tsx, Room): 1.75 : 1, as wide as --w ── */
+.k-scene{position:absolute;width:var(--w);aspect-ratio:1.75;pointer-events:none}
+.k-scene>img{width:100%;height:100%;max-width:none;display:block}
+
+/* ── the large logo (locked, loading), and the product on its podium. The screen gives both their place and .k-stage its width and height ── */
 .k-sculpture{position:absolute;z-index:0;aspect-ratio:1332/1423;pointer-events:none}
 .k-half{position:absolute;inset:0;will-change:transform}
 .k-half img{width:100%;height:100%;max-width:none;display:block}
@@ -99,3 +94,6 @@ html:has(.kiosk),html:has(.kiosk) body{background:#DEE9FD}
 
 /* Reduce Motion gives everything a tiny transition (index.css): useFitText would then measure the size from before its change */
 @media (prefers-reduced-motion:reduce){.kiosk *{transition-property:none!important}}
+/* where the next screen opens from: the button that called it */
+.k-welcome{--iris:20% 84%}.k-quiz{--iris:50% 90%}.k-success{--iris:50% 84%}
+@media (orientation:landscape){.k-welcome{--iris:12% 78%}.k-quiz{--iris:72% 90%}.k-success{--iris:20% 82%}}

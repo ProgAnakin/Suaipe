@@ -5,7 +5,7 @@ import { useResultActions } from "@/hooks/useResultActions";
 import { useWholeLines } from "@/hooks/useWholeLines";
 import { useLang } from "@/i18n/LanguageContext";
 import { splitPrice, splitProductName } from "@/lib/productText";
-import { Address, Brand, MainButton, Sculpture, Stage, Title } from "./parts";
+import { Address, Brand, MainButton, Meeting, Room, Stage, Title } from "./parts";
 import { StaffPin } from "./StaffPin";
 import { Topic } from "./Topic";
 
@@ -38,26 +38,21 @@ const Result = ({ product, discount, itemsText, reasons, userName, userEmail, on
   const chips = useFitText<HTMLUListElement>(reasons.map((tag) => t.categories[tag] ?? tag).join(), 9);
   const description = useWholeLines<HTMLSpanElement>(product.description, 5);
   const cta = discount > 0 ? t.result.cta : t.result.ctaNoDiscount;
-  // "with the code, | for 24 hours": two short lines, broken where the sentence breathes
-  const comma = t.result.withCode.indexOf(", ") + 1;
-  const [condition, term] = comma ? [t.result.withCode.slice(0, comma + 1), t.result.withCode.slice(comma + 1)] : [t.result.withCode, ""];
+  const get = useFitText<HTMLSpanElement>(cta, 1);
   const refusal = a.invalidEmail ? t.changeEmail.emailInvalid : claimError ? t.changeEmail.connectionError : null;
 
   return (
     <main className="k-screen k-result">
-      <Sculpture />
-      {/* the halves of the S meet (0.5 s), then the match comes down */}
-      <Stage product={product} alt={product.name} delay={430} />
+      {/* the two halves of the logo meet (0.5 s); the light they give opens the door, and the match stands in it */}
+      <Room name="door"><Stage product={product} alt={product.name} delay={430} /></Room>
+      <Meeting />
       <div className="k-top"><Brand /></div>
       <div className="k-copy">
         <section className="k-offer">
           <p className="k-lead">{t.result.forYou(userName)}</p>
           <Title lines={window.innerWidth > window.innerHeight ? 2 : 3}>{title}</Title>
           <div className="k-about">{kind && <b>{kind}</b>}<span ref={description}>{firstSentence(product.description)}</span></div>
-          <div className="k-cost">
-            <p ref={priceFit} className="k-price k-num">{price.main}{price.cents && <sup>{price.cents}</sup>}</p>
-            {discount > 0 && <p className="k-off"><b className="k-num">−{discount}%</b><span>{condition}{term && <br />}{term}</span></p>}
-          </div>
+          <p ref={priceFit} className="k-price k-num">{price.main}{price.cents && <sup>{price.cents}</sup>}</p>
         </section>
 
         {/* a refusal takes the place of the reasons, right above the button: nothing moves under the visitor's finger */}
@@ -71,7 +66,11 @@ const Result = ({ product, discount, itemsText, reasons, userName, userEmail, on
         </div>
         {refusal && <p className="k-refusal k-msg" role="alert">{refusal}</p>}
 
-        <MainButton label={claiming ? "…" : cta} aria-label={cta} aria-busy={claiming} disabled={claiming} onClick={a.claim} />
+        {/* the button is what it gives: a coupon to tear off */}
+        <button type="button" className={`k-coupon ${discount > 0 ? "" : "is-plain"}`} aria-label={cta} aria-describedby={discount > 0 ? "k-off" : undefined} aria-busy={claiming} disabled={claiming} onClick={a.claim}>
+          {discount > 0 && <b className="k-off k-num">−{discount}%</b>}
+          <span className="k-get"><span ref={get} className="k-label">{claiming ? "…" : cta}</span>{discount > 0 && <small id="k-off"><span className="sr-only">−{discount}% </span>{t.result.withCode}</small>}</span>
+        </button>
         <div className="k-sends">
           {/* five taps on the address, then the PIN: staff can correct it */}
           <p className="k-note" onClick={a.onEmailTap}>{t.result.sendsTo(itemsText)} <Address>{userEmail}</Address></p>
