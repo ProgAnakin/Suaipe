@@ -56,7 +56,7 @@ Each quiz question maps to one tag; a "yes" activates that tag. Each product has
 round(score / product.tags.length * 100)`, clamped to **[45, 98]**. Covered by
 unit tests — don't change behaviour without updating `src/__tests__/getMatchedProduct.test.ts`.
 
-**Two looks.** The redesigned kiosk ("Vitrine", `src/components/kiosk/`, rules + 3D sources in `docs/design/vitrine/`) is OFF unless
+**Two looks.** The redesigned kiosk ("Vitrine", `src/components/kiosk/`, rules + 3D sources in `docs/design/vitrine/`: a place per moment and per topic, `places.ts`; the logo is large only at the match, loading and locked) is OFF unless
 `VITE_KIOSK_V2_STORES` names the store or the device was opened once with `?ui=2` (kept in `localStorage.wb_ui`; `src/lib/kioskLook.ts`). `Index.tsx` picks the screens; hooks and data are
 shared, so a change of behaviour goes into the hooks and a change of appearance into both sets of screens until the old one is removed.
 
@@ -198,8 +198,8 @@ Roles: `manager` / `consulente_responsabile` / `consulente`. RPCs are
 npm run dev         # Vite dev server (http://localhost:8080)
 npm run typecheck   # tsc --noEmit (tsconfig.app.json)
 npm run lint        # eslint (2 known react-refresh warnings, 0 errors)
-npm test            # vitest (459 unit tests)
-npm run test:e2e    # Playwright — all projects (167 browser tests, in-memory backend; E2E_LOOK=2 = on the new look)
+npm test            # vitest (460 unit tests)
+npm run test:e2e    # Playwright — all projects (168 browser tests, in-memory backend; E2E_LOOK=2 = on the new look)
 npm run test:e2e:smoke       # only the ipad-landscape smoke project (what CI requires)
 npm run test:e2e:resilience  # kiosk resilience / layout / chaos + staff areas
 # e2e/ipad/ = the kiosk in Safari on Apple's iPad Simulator (GitHub Mac, .github/workflows/ipad-simulator.yml, advisory; screenshots in the log and artifacts).
@@ -207,7 +207,7 @@ npm run test:e2e:resilience  # kiosk resilience / layout / chaos + staff areas
 npm run test:sql    # migrations from zero + 235 checks (170 attacks, run with the 2nd factor off, on, and on a drifted database; 65 aal1/aal2) on a DISPOSABLE PostgreSQL
 npm run docs:screenshots     # regenerate docs/screenshots from the running app (neutral sample data)
 npm run docs:films           # the README's short films (docs/media) — needs ffmpeg
-npm run docs:marketing       # the social-media pictures in it/en/pt (docs/marketing)
+npm run docs:marketing       # the social-media pictures in it/en/pt (docs/marketing; words in kit/copy.js, pictures in kit/pieces.js)
 npm run build       # production build (needs VITE_SUPABASE_URL + VITE_SUPABASE_PUBLISHABLE_KEY)
 ```
 

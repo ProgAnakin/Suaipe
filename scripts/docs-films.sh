@@ -12,9 +12,9 @@ film attract 100 140 &
 film quiz 0 191 &
 film match 0 254 &
 
-# the eight cards side by side, each on its own loop (45 frames at 15 fps)
+# the eight places side by side, each on its own loop (45 frames at 15 fps)
 inputs=() ; grid=""
-for i in 0 1 2 3 4 5 6 7; do inputs+=(-framerate 15 -start_number $(( i * 45 )) -i "$F/cards/%04d.jpg"); grid+="[$i:v]trim=end_frame=45,setpts=PTS-STARTPTS,scale=300:-2:flags=lanczos[c$i];"; done
-ffmpeg -v error -y "${inputs[@]}" -filter_complex "${grid}[c0][c1][c2][c3][c4][c5][c6][c7]xstack=inputs=8:layout=0_0|w0_0|w0+w1_0|w0+w1+w2_0|0_h0|w0_h0|w0+w1_h0|w0+w1+w2_h0:shortest=1" "${webp[@]}" "$OUT/cards.webp" &
+for i in 0 1 2 3 4 5 6 7; do inputs+=(-framerate 15 -start_number $(( i * 45 )) -i "$F/places/%04d.jpg"); grid+="[$i:v]trim=end_frame=45,setpts=PTS-STARTPTS,scale=280:-2:flags=lanczos[c$i];"; done
+ffmpeg -v error -y "${inputs[@]}" -filter_complex "${grid}[c0][c1][c2][c3][c4][c5][c6][c7]xstack=inputs=8:layout=0_0|w0_0|w0+w1_0|w0+w1+w2_0|0_h0|w0_h0|w0+w1_h0|w0+w1+w2_h0:shortest=1" "${webp[@]}" "$OUT/places.webp" &
 wait
 ls -la "$OUT"

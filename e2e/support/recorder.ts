@@ -16,9 +16,8 @@ export async function prepareFilm(page: Page) {
 
 export class Recorder {
   private n = 0;
-  private clip?: { x: number; y: number; width: number; height: number };
-  /** `every` = keep one frame out of so many (the page still moves at `fps`); `around` = film only this element, with some room. */
-  constructor(private page: Page, private dir: string, private fps = 30, private every = 1, private around?: { selector: string; top: number; side: number; bottom: number }) {
+  /** `every` = keep one frame out of so many (the page still moves at `fps`). */
+  constructor(private page: Page, private dir: string, private fps = 30, private every = 1) {
     fs.rmSync(dir, { recursive: true, force: true });
     fs.mkdirSync(dir, { recursive: true });
   }
@@ -53,12 +52,7 @@ export class Recorder {
       await this.page.clock.runFor(Math.round(dt));
       await this.advanceCss(dt);
       if (this.n % this.every === 0) {
-        if (this.around && !this.clip) {
-          const { selector, top, side, bottom } = this.around;
-          const box = (await this.page.locator(selector).last().boundingBox())!;
-          this.clip = { x: Math.round(box.x) - side, y: Math.round(box.y) - top, width: Math.round(box.width) + side * 2, height: Math.round(box.height) + top + bottom };
-        }
-        await this.page.screenshot({ path: `${this.dir}/${String(this.n / this.every).padStart(4, "0")}.jpg`, type: "jpeg", quality: 93, clip: this.clip });
+        await this.page.screenshot({ path: `${this.dir}/${String(this.n / this.every).padStart(4, "0")}.jpg`, type: "jpeg", quality: 93 });
       }
       this.n++;
     }

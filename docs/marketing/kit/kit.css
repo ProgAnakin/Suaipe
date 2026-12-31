@@ -1,53 +1,56 @@
-/* The social-media pieces, built from the kiosk's own look ("Vitrine", docs/design/vitrine): the same room, glass, podium, cards, type. */
+/* The pictures for social media. The kiosk is a visit, the feed is a street: what carries over is the type, the blue, the glass objects and the places,
+   never a wallpaper with the logo. One idea per picture, two blocks of colour, the logo small and once. See ../README.md */
 @font-face{font-family:Outfit;src:url("../../../src/assets/fonts/outfit-latin-ext.woff2") format("woff2");font-weight:100 900;unicode-range:U+0100-02BA,U+1E00-1E9F,U+20A0-20AB,U+20AD-20C0}
 @font-face{font-family:Outfit;src:url("../../../src/assets/fonts/outfit-latin.woff2") format("woff2");font-weight:100 900}
 *{box-sizing:border-box;margin:0}
-body{--night:#071A55;--blue:#0A48D8;--sub:#33477F;font:500 40px/1.32 Outfit,sans-serif;color:var(--night)}
-.piece{position:relative;overflow:hidden;width:var(--w);height:var(--h);background:radial-gradient(95% 75% at 12% 4%,#E3EDFF 0,rgba(227,237,255,0) 100%),linear-gradient(155deg,#D3E1FA 10%,#B4C7EC 78%)}
-.piece::before{content:"";position:absolute;inset:auto 0 0;height:var(--floor,24%);background:linear-gradient(180deg,rgba(222,233,251,0),#D6E3F9 22%,#DFEAFC 60%,#CBDAF4)}
-.piece>*{position:absolute}
-.logo{left:var(--m,72px);top:var(--m,72px);display:flex;align-items:center;gap:18px;font-size:44px;font-weight:600;letter-spacing:.01em;z-index:5}
-.logo img{height:64px}
-.text{left:var(--m,72px);z-index:4}
-h1{font-weight:600;letter-spacing:-.028em;line-height:1.02;text-wrap:balance}
-.text p{color:var(--sub);margin-top:.75em;text-wrap:pretty}
-.big{font-size:3.4em;line-height:.86;letter-spacing:-.05em;font-weight:600;display:block}
-/* glass S, in its two halves */
-.s{aspect-ratio:1332/1423}
-.s img{position:absolute;inset:0;width:100%;height:100%}
-.s img:first-child{transform:translateX(calc(var(--open,0)*-1%))}
-.s img:last-child{transform:translateX(calc(var(--open,0)*1%))}
-/* what stands on the podium */
-.stage{display:flex;flex-direction:column-reverse;align-items:center;z-index:2}
-.stage .pod{width:100%;transform:translateX(2.9%)}
-.stage .on{position:relative;z-index:1;margin-bottom:-9%;display:block}
-.stage .on img{display:block;width:100%}
-.stage .on::before{content:"";position:absolute;z-index:-1;left:-4%;right:-6%;bottom:-3%;height:9%;border-radius:50%;background:radial-gradient(closest-side,rgba(20,45,120,.45),rgba(20,45,120,0))}
+:root{--night:#071A55;--blue:#0A48D8;--cyan:#4CCAFF;--tang:#FF6F3C;--sub:#33477F}
+body{font:500 40px/1.25 Outfit,sans-serif;color:var(--night)}
+.piece{position:relative;overflow:hidden;width:var(--w);height:var(--h)}
+.piece>*,.abs{position:absolute}
+h1{font-weight:700;letter-spacing:-.035em;line-height:.98;z-index:6}
+.sub{font-weight:500;letter-spacing:-.01em;line-height:1.22;text-wrap:balance;z-index:6}
+.fine{font-size:22px;letter-spacing:0;z-index:9}
+.logo{display:flex;align-items:center;gap:.32em;font-weight:600;font-size:40px;letter-spacing:-.01em;line-height:1;z-index:8}
+.logo img{height:1.28em}
+.logo.white img{filter:brightness(0) invert(1)}
+.set{left:0;top:0}
+.tang{background:radial-gradient(90% 70% at 20% 0,#FF8E5B 0,rgba(255,142,91,0) 100%),#FF6A36}
+.cream{background:radial-gradient(90% 70% at 20% 0,#FFFAF4 0,rgba(255,250,244,0) 100%),#FFE9D8}
+.nightbg{background:radial-gradient(70% 55% at 50% 62%,#12369c 0,rgba(10,36,120,0) 100%),#050F38}
+.cyan{background:radial-gradient(90% 70% at 15% 0,#8FE0FF 0,rgba(143,224,255,0) 100%),#45C3FB}
+.bluebg{background:radial-gradient(90% 70% at 20% 0,#2467F2 0,rgba(36,103,242,0) 100%),#0A43CC}
+.paper{background:#fff}
+/* speech */
+.say{--c:#fff;background:var(--c);border-radius:var(--r,90px);font-weight:700;letter-spacing:-.045em;line-height:.93;z-index:4;white-space:nowrap}
+.say svg{position:absolute;overflow:visible;fill:var(--c);bottom:calc(var(--ts,90px)*-.92);width:var(--ts,90px);height:var(--ts,90px)}
+.say.r svg{right:var(--tx,70px)}
+.say.l svg{left:var(--tx,70px);transform:scaleX(-1)}
+/* a shelf with things on it */
+.row{left:0;right:0;height:0}
+.plank{position:absolute;left:var(--pl,0);right:var(--pr,0);top:0;height:30px;background:linear-gradient(#fff,#F3F0F2 45%,#D9D3DA);box-shadow:0 26px 34px -8px var(--ps,rgba(120,40,10,.34)),0 3px 5px rgba(80,30,10,.2)}
+.plank.top{height:12px;top:-12px;background:linear-gradient(#EDE7EA,#fff);box-shadow:none}
+.row img{position:absolute;bottom:3px}
+.row .sh{position:absolute;bottom:-3px;height:18px;border-radius:50%;background:radial-gradient(closest-side,rgba(40,15,10,.55),rgba(40,15,10,0))}
+.tag{position:absolute;top:10px;width:58px;height:44px;border-radius:9px;background:var(--tang);color:#fff;font-weight:700;font-size:32px;line-height:44px;text-align:center;box-shadow:0 3px 5px rgba(80,30,10,.25)}
 /* the tablet: a plain one of our own, with a real screen of the app in it */
-.tablet{--r:calc(var(--tw)*.055);width:var(--tw);padding:calc(var(--tw)*.034);border-radius:var(--r);background:linear-gradient(140deg,#2b3350,#0b1026 40%,#141a36);box-shadow:0 0 0 calc(var(--tw)*.004) #93a6cf,calc(var(--tw)*.02) calc(var(--tw)*.05) calc(var(--tw)*.12) rgba(10,32,110,.38),calc(var(--tw)*.005) calc(var(--tw)*.012) calc(var(--tw)*.03) rgba(10,32,110,.3);z-index:3}
-.tablet img{display:block;width:100%;border-radius:calc(var(--r)*.45)}
-.tablet::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(118deg,rgba(255,255,255,.16),rgba(255,255,255,0) 32%);pointer-events:none}
-/* a question card with the glass sheet behind it */
-.card{width:var(--cw);height:calc(var(--cw)*1.06);z-index:3}
-.card::before{content:"";position:absolute;inset:-1.5%;transform:rotate(4deg) translate(1.5%,0);background:url("../../../src/assets/kiosk/card-back.webp") center/100% 100%}
-.card::after{content:"";position:absolute;inset:0;border-radius:calc(var(--cw)*.09);background:linear-gradient(160deg,#fff 60%,#EEF4FF);box-shadow:0 calc(var(--cw)*.05) calc(var(--cw)*.1) rgba(20,50,140,.26),inset 0 -4px 8px rgba(160,185,235,.5)}
-.card img{position:absolute;z-index:2;width:62%;left:6%;top:-11%;filter:drop-shadow(0 calc(var(--cw)*.03) calc(var(--cw)*.03) rgba(20,50,140,.28))}
-.card b{position:absolute;z-index:2;left:8%;right:7%;bottom:8%;font-weight:600;letter-spacing:-.025em;line-height:1.05;font-size:calc(var(--cw)*.105);text-wrap:balance}
-/* glass bars, as the kiosk's buttons */
-.btn{--bh:140px;height:var(--bh);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:600;letter-spacing:-.02em;font-size:calc(var(--bh)*.36);z-index:4;padding:0 calc(var(--bh)*.7) 0 calc(var(--bh)*.5);white-space:nowrap}
-.btn::before{content:"";position:absolute;inset:0;z-index:-1;border-style:solid;border-width:0 calc(var(--bh)*.77);border-image:var(--plate,url("../../../src/assets/kiosk/btn-main.webp")) 0 231 fill stretch;filter:drop-shadow(0 14px 22px rgba(3,20,90,.28))}
-.btn.no{--plate:url("../../../src/assets/kiosk/btn-no.webp")}
-.btn.yes{--plate:url("../../../src/assets/kiosk/btn-yes.webp");padding:0 calc(var(--bh)*.5) 0 calc(var(--bh)*.7)}
-.photo{inset:0;width:100%;height:100%;object-fit:cover}
-.fine{right:var(--m,72px);bottom:34px;font-size:22px;color:var(--sub);z-index:5}
+.tablet{width:var(--tw);padding:calc(var(--tw)*.034);border-radius:calc(var(--tw)*.06);background:linear-gradient(140deg,#2b3350,#0b1026 40%,#141a36);box-shadow:0 0 0 2px #93a6cf,0 40px 80px var(--ts,rgba(4,14,60,.45))}
+.tablet img,.tablet i{display:block;width:100%;aspect-ratio:1024/1366;border-radius:calc(var(--tw)*.026);background:#0c0e16}
+.tablet::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(118deg,rgba(255,255,255,.16),rgba(255,255,255,0) 30%)}
+.tablet.off::after{background:linear-gradient(112deg,rgba(255,255,255,.2) 0,rgba(255,255,255,.07) 34%,rgba(255,255,255,0) 34.2%,rgba(255,255,255,0) 58%,rgba(255,255,255,.06) 58.2%,rgba(255,255,255,.03) 72%,rgba(255,255,255,0) 72.2%)}
+/* the morning through a window, on a yellow table */
+.sun{inset:0;background:radial-gradient(90% 70% at 15% 0,#FFDC7A,rgba(255,220,122,0)),linear-gradient(150deg,rgba(255,255,255,.12),rgba(214,120,0,.25)),#FFC53D}
+.win{inset:0;overflow:hidden;opacity:.5}
+.win i{position:absolute;background:linear-gradient(#FFF1BE,#FFE59A);filter:blur(5px);transform:skewX(-24deg)}
+svg text{font-family:Outfit}
+/* one of the kiosk's places, full bleed, and what stands in it */
+.world{overflow:hidden}
+.world img{position:absolute;max-width:none}
+/* the photograph with the bag */
+.photo{left:-20px;top:402px;width:1171.2px;height:1561.6px}
 /* the README's boards */
-.note{text-align:center;font-size:27px;line-height:1.3;color:var(--sub);z-index:4;text-wrap:balance}
-.note b{display:block;font-weight:600;font-size:36px;letter-spacing:-.02em;color:var(--night);margin-bottom:6px}
-.colour{width:206px;font-size:22px;line-height:1.35;color:var(--sub)}
-.colour i{display:block;height:206px;border-radius:26px;margin-bottom:16px;box-shadow:0 14px 26px rgba(20,50,140,.2),inset 0 0 0 1px rgba(255,255,255,.55)}
-.colour b{display:block;font-weight:600;font-size:30px;letter-spacing:-.02em;color:var(--night)}
-.colour span{display:block}
-.type{display:flex;align-items:flex-end;gap:34px}
-.type .aa{font-size:300px;line-height:.95;font-weight:600;letter-spacing:-.05em}
-.type .fam{font-size:62px;line-height:1.05;font-weight:600;letter-spacing:-.02em;padding-bottom:42px}
-.type small{font-size:28px;font-weight:500;letter-spacing:0;color:var(--sub)}
+.tile{overflow:hidden;border-radius:26px;box-shadow:0 14px 30px rgba(7,26,85,.22)}
+.tile b{position:absolute;left:22px;bottom:16px;font-weight:600;font-size:26px;letter-spacing:-.015em;color:#fff;z-index:2}
+.tile img{position:absolute;max-width:none}
+.colour{width:120px;font-size:19px;line-height:1.35;color:var(--sub)}
+.colour i{display:block;height:120px;border-radius:22px;margin-bottom:12px;box-shadow:inset 0 0 0 1px rgba(7,26,85,.08)}
+.colour b{display:block;font-weight:600;font-size:23px;letter-spacing:-.015em;color:var(--night)}

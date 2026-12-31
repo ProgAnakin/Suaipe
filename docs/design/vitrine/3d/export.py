@@ -1,4 +1,4 @@
-"""PNG → the app's webp files; the soft blue shadow of the showroom is baked in, so the iPad has no filter to compute"""
+"""The glass pieces: PNG → the app's webp files (the places: export_worlds.py); the soft blue shadow of the showroom is baked in, so the iPad has no filter to compute"""
 from PIL import Image,ImageFilter,ImageChops,ImageEnhance
 import os
 H=os.path.dirname(os.path.abspath(__file__))+'/'; D=H+'../../../../src/assets/kiosk/'; os.makedirs(D,exist_ok=True)
@@ -14,6 +14,4 @@ for i,n in ((A,'s-top'),(B,'s-low')): i=pad(i.crop(u),110,140,250,230); i=shadow
 p=L('app_podium'); p=p.crop(p.getbbox()); w,h=p.size; o=pad(p,60,10,140,110)
 from PIL import ImageDraw
 g=Image.new('L',o.size); d=ImageDraw.Draw(g); d.ellipse((60+w*.03,10+h*.62,60+w*1.05,10+h*1.13),fill=150); g=g.filter(ImageFilter.GaussianBlur(26)); sh=Image.new('RGBA',o.size,(38,78,170,0)); sh.putalpha(g); sh.alpha_composite(o); save(sh,'podium')
-for n,m in (('slab_w','card'),('slab_b','card-back')): i=L('app_'+n); save(i.crop(i.getbbox()),m)
-for n,m in (('app_btn_main','btn-main'),('app_btn_no','btn-no'),('app_btn_yes','btn-yes')): i=L(n); i=i.crop(i.getbbox()); k=300/i.height; i=i.resize((round(i.width*k),300),3); a=i.getchannel('A'); i=ImageEnhance.Brightness(i.convert('RGB')).enhance(.93); i.putalpha(a); save(i,m)
-i=L('app_mail'); i=i.crop(i.getbbox()); k=700/i.width; i=i.resize((700,round(i.height*k)),3); save(shadow(pad(i,20,20,90,70),30,26,20,.42),'mail',86)
+for n,m in (('slab_w','card'),): i=L('app_'+n); save(i.crop(i.getbbox()),m)

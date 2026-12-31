@@ -15,13 +15,13 @@ const VISITOR = { first: "Marco", last: "Rossi", email: "marco.rossi@example.com
 test.use({ serviceWorkers: "block" });
 test.describe.configure({ timeout: 900_000 });
 
-async function open(page: Page, name: string, every = 1, around?: ConstructorParameters<typeof Recorder>[4]) {
+async function open(page: Page, name: string, every = 1) {
   await prepareFilm(page);
   const { t } = await boot(page, { backend: new MockBackend(demoTables()), storeId: "store-a", lang: "en", storage: { wb_ui: "2" } });
-  return { t, film: new Recorder(page, `${FRAMES}${name}`, FPS, every, around) };
+  return { t, film: new Recorder(page, `${FRAMES}${name}`, FPS, every) };
 }
 
-test("attract: the S opens and the next product comes out of it", async ({ page }) => {
+test("attract: the next product takes the stage", async ({ page }) => {
   const { t, film } = await open(page, "attract");
   await expect(attractCta(page, t)).toBeVisible();
   await page.waitForTimeout(1_500);
@@ -51,7 +51,7 @@ test("quiz: one no, one yes", async ({ page }) => {
   await swipe(240);
 });
 
-test("match: the last answer, the halves close, the product lands; then the code is on its way", async ({ page }) => {
+test("match: the last answer, the halves meet, the door opens on the product; then the code is on its way", async ({ page }) => {
   const { t, film } = await open(page, "match");
   await tapToStart(page, t);
   await fillWelcome(page, t, VISITOR);
@@ -67,17 +67,17 @@ test("match: the last answer, the halves close, the product lands; then the code
   await film.run(3.6);
 });
 
-test("cards: the eight questions, each with its own object and movement", async ({ page }) => {
-  const { t, film } = await open(page, "cards", 2, { selector: ".k-card", top: 128, side: 26, bottom: 26 });
+test("places: the eight questions, each with its own place, object and movement", async ({ page }) => {
+  const { t, film } = await open(page, "places", 2);
   await tapToStart(page, t);
   await fillWelcome(page, t, VISITOR);
   await startGame(page, t);
   await page.waitForTimeout(1_200);
-  await page.addStyleTag({ content: ".k-top{visibility:hidden}" }); // only the cards
+  await page.addStyleTag({ content: ".k-top,.k-progress,.k-foot{visibility:hidden}" }); // only the place and its question
   await film.freeze();
   for (const yes of HERO_ANSWERS) {
     await film.run(3);
-    await (yes ? yesButton : noButton)(page, t).click();
-    await page.clock.runFor(900);
+    await page.evaluate((yes) => document.querySelectorAll<HTMLElement>(".k-foot button")[yes ? 1 : 0].click(), yes);
+    await page.clock.runFor(1_200);
   }
 });

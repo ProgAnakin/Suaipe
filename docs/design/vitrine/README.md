@@ -1,26 +1,38 @@
 # Vitrine: the kiosk's look
 
-Approved by the owner on 2026-12-25 out of five proposals (`approved.jpg`). A bright showroom in which the logo is the
-architecture: the S stands in the room as blue glass, the product on a white podium in front of it, the buttons are bars of the
-same glass cut at the logo's angle, the questions are thick white cards with a glass sheet behind them.
+A walk through places. Every moment of the visit has a place, a light and one thing to press of its own, chosen for what the visitor should feel
+there. The logo is a signature, small and in a corner; it is the subject once, at the match.
 
-It replaces the flat proposal of the same week (`docs/design/kiosk-v2`), rejected as poor: it borrowed the logo's colours
-but not its material.
+The first version (`approved.jpg`, 2026-12-25) was one bright showroom with the S behind everything and the same glass bar in the same spot on every screen.
+The owner found it repetitive, and it was: a logo on every wall is not an identity. The glass, the type and the objects stayed; the room did not.
+
+## The places
+
+| moment | place | feeling | what is pressed |
+|---|---|---|---|
+| attract | a shop window at night, five lit niches with the shop's own products | curiosity | a round bell, like the one on a counter |
+| welcome | a room in the morning sun | calm, trust | the lower edge of the card itself |
+| quiz | eight places, one per topic: running track, sound, yellow stairs, water, evening sky, circuit, desert room, dunes at night | play, surprise | two round buttons, No and Yes |
+| result | the halves of the S meet once, then a lit door with the product in it | "this is the one" | a yellow coupon |
+| success | a coral room, a counter that prints a ticket | done, carried along | a quiet outlined pill |
+| still there? | dunes at night, the seconds are the moon | no hurry | the same pill |
+| loading, locked | night and the whole S | the brand, alone | nothing |
+
+The next screen opens as a circle from the button that was pressed. PIN and staff overlay: a pale room without the S.
 
 ## Rules
 
-- **Material, not outlines.** Glass = the logo, what can be tapped, the topics. White plaster = what carries things (podium, card).
-  Everything else is type on the wall.
+- **One feeling, one place, one thing to press per screen.** Two screens in a row share neither ground nor shape of button. A new screen gets a place, not a background.
+- **The logo**: small in the corner; large only at the match, while loading and when the kiosk is locked. Wherever it is large it is whole and entirely on screen
+  (`e2e/kiosk-layout.spec.ts` checks both). The same in pictures (README, marketing): once, small.
 - **One product, large, real.** Never a demonstration product; no product known yet → the topic objects.
-- **Colours** (`kiosk.css`): light `#DCE7F7`, white, logo blue `#0A48D8`, cyan `#4CCAFF`, night `#071A55` (text), `#33477F` (secondary text).
+- **Material**: blue glass = the topics and the logo. Everything else belongs to its place.
+- **Colours** (`kiosk.css`): logo blue `#0A48D8`, cyan `#4CCAFF`, night `#071A55` (text), `#33477F` (secondary text), light `#DCE7F7`, white; the warm half, only in places
+  and on the coupon: coral, tangerine, sun yellow, sand. Words are night on a light place and white on a dark one (`isDark` in `places.ts`), never in between.
 - **Type**: Outfit 500/600/700, served by the app. Nothing under 16 px, nothing tappable under 48 px.
 - **Two layouts per screen**: portrait, and a landscape of its own. Six size classes in `kiosk.css` (one for portrait iPads with Safari's bars); the page never scrolls.
-- **Motion** says something, and it comes from the logo: the S is two halves that fit. On the attract screen it parts and the next product comes out of it;
-  during the questions the halves leave the room, one on each side; on the result they come back and close, and that is the match. Between two screens the S, the podium and the
-  product travel to their new place instead of being replaced. Each topic object has a movement of its own.
-  `transform`/`opacity` only, never a touch made to wait, Reduce Motion is honoured.
-- **The logo is whole or absent.** Wherever the S rests it is closed and entirely on screen; a product or a card may stand before it, the edge of the screen may not cut it.
-  In view it parts by 4 % of its width at most: beyond that it reads as broken. `e2e/kiosk-layout.spec.ts` checks it on every screen and size. The same holds for pictures of it (README, marketing).
+- **Motion** says something: the place comes from under the finger, the object of a topic moves as that thing moves, the halves meet because it is a match, the ticket is printed because
+  the code is on its way. `transform`/`opacity`/`clip-path` only, never a touch made to wait, Reduce Motion is honoured.
 - **Only what is true**: no match %, stars or urgency; a code is mentioned only where the store gives a discount.
 
 ## Spacing and type
@@ -40,11 +52,12 @@ Tokens at the top of `kiosk.css`; a new screen uses them and brings no distance 
 
 ## Where it lives
 
-`src/components/kiosk/`: `kiosk.css` + `parts.tsx` + `Topic.tsx` are shared; every screen has its own `.tsx` + `.css`.
-Motion: `motion.css` (all keyframes), `Sculpture.tsx` (the two halves), `Frame.tsx` (coming and going of a screen), `land.ts` (the product touching the podium),
+`src/components/kiosk/`: `kiosk.css` + `parts.tsx` + `Topic.tsx` are shared; `places.ts` says which place belongs to which topic, `Place.tsx` draws it; every screen has its own `.tsx` + `.css`.
+Motion: `motion.css` (all keyframes), `Sculpture.tsx` (the two halves, and their meeting), `Frame.tsx` (the circle a screen opens from), `land.ts` (the product touching the podium),
 `src/hooks/useGlide.ts` (what travels from one screen to the next). Screens use `overflow: clip`: a merely hidden one can be scrolled by the browser and stays crooked.
-Pictures: `src/assets/kiosk/`, rendered from `3d/` (Blender's Python module; how to run: top of `3d/assets.py`). A new topic needs one
-`t_<name>` function there, one line in `export.py` and one in `Topic.tsx`; until then it shows the S. After an export of the two halves, run `3d/lip.py` once.
+Pictures: `src/assets/kiosk/`, rendered from `3d/` with Blender's Python module: `assets.py` + `export.py` = the glass objects, the halves, the podium; `worlds.py` + `export_worlds.py` = the
+places (`w-*`, with their object `o-*` as a layer of its own that can move), the rooms, the niches and the two buttons (how to run: top of each file). A new topic needs a `t_<name>` in `assets.py`,
+a place in `worlds.py` and a line in `places.ts`; until then it stands in the plain blue place. After an export of the two halves, run `3d/lip.py` once.
 
 **Safari on the iPad paints differently from every other browser we test in** (measured on iPadOS 26.2). Two rules came out of it:
 no `drop-shadow()` that reaches past the box of the element that casts it (it is cut there: use `box-shadow`, or a wrapper with room for

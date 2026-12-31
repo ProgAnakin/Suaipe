@@ -74,11 +74,10 @@ database before reading the warning in [`docs/deployment.md`](docs/deployment.md
 - Order: the site (it holds the logo), the migration, then `supabase functions deploy on-session-created`.
 
 ### Added — "Vitrine", the redesigned kiosk (switched off)
-- A new look for every customer screen, the notices and the staff overlay: a bright showroom built from the logo's glass, one real product on a podium,
-  thick question cards that follow the finger, a glass object per topic. Same flow, same data, same guarantees. Rules, pictures and 3D sources:
-  [`docs/design/vitrine`](docs/design/vitrine/README.md).
-- Its motion comes from the logo: the S is two halves. It parts to bring out the next product, leaves during the questions and closes on the match; wherever it rests it is whole and entirely on screen;
-  the S, the podium and the product travel from screen to screen. Reduce Motion is honoured.
+- A new look for every customer screen, the notices and the staff overlay, built as a walk through places: a shop window at night, a morning room, one place per question, a lit door for
+  the product, a counter that prints the ticket. Each has its own light and its own thing to press; the next one opens from under the finger. The logo is small, and large only at the match.
+  Same flow, same data, same guarantees. Rules, pictures and 3D sources: [`docs/design/vitrine`](docs/design/vitrine/README.md). Reduce Motion is honoured.
+- One spacing system on every customer screen, in both looks: messages that fell under the edge of an iPad mini on its side, buttons over the line beside them, texts under 16 px.
 - **Off everywhere** until `VITE_KIOSK_V2_STORES` names a store (or `all`); opening the kiosk once with `?ui=2` / `?ui=1` tries it or backs out of it on one iPad (`?ui=0` forgets the choice).
 - In the new look a store without discounts never mentions a code, not even on the welcome form.
 - The browser suites run on either look (`E2E_LOOK=2`); `e2e/kiosk-vitrine.spec.ts` covers what only the new one has.
