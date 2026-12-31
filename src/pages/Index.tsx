@@ -554,7 +554,7 @@ const Index = () => {
                 {screen === "splash" && <Attract onComplete={handleSplashComplete} hasDiscount={storeHasDiscount} products={storeProducts} onShow={(p) => { heroRef.current = p; }} />}
                 {screen === "welcome" && (
                   <Welcome onStart={handleStart} settingsLoadFailed={settingsLoadFailed} hasDiscount={storeHasDiscount} onStaffDone={handleStaffDone}
-                    product={heroRef.current ?? storeProducts[0]} />
+                    product={heroRef.current ?? storeProducts[0]} questionCount={quizCards?.length ?? MAX_ACTIVE_QUIZ_CARDS} />
                 )}
                 {screen === "loading_quiz" && <Loading />}
                 {screen === "quiz" && <Quiz onComplete={handleQuizComplete} cards={quizCards ?? undefined} />}

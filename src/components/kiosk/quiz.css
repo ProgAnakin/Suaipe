@@ -1,73 +1,73 @@
-/* Quiz: every question is a place of its own, edge to edge, with its own light and colour; what they share is the blue glass object that
-   stands there. The place itself is what the finger pushes away, and the next one is already under it. See Place.tsx and kiosk.css */
-.k-quiz{--w:min(172vh,270vw);--fx:50vw;--fy:32vh;--disc:178px;background:var(--night)}
-@supports (height:1dvh){.k-quiz{--w:min(172dvh,270vw);--fy:32dvh}}
-.k-quiz.on-dark{color:#fff}
-.k-quiz .k-top,.k-quiz .k-foot,.k-quiz .k-progress{position:relative;z-index:3;transition:color .25s}
+/* Quiz: see kiosk.css for the tokens and the shared pieces */
+.k-quiz{--widest:1.3;--r:84px;--pad:60px;--rise:84px;display:grid;padding-bottom:calc(var(--gap)*1.4 + var(--safe-bottom));
+  grid-template:"top top" auto "deck deck" minmax(0,1fr) "no yes" auto "foot foot" auto/1fr 1fr}
+.k-quiz .k-top{grid-area:top;z-index:1}
+/* where the halves come from when they meet on the match: during the questions they are out of the room */
 .k-quiz .k-count{font-size:var(--f-body);font-weight:600}
-.k-quiz .k-brand img{filter:brightness(0);opacity:.92}
-.k-quiz.on-dark .k-brand img{filter:brightness(0) invert(1)}
 
-/* the steps run along the upper edge, like the pages of a story */
-.k-quiz .k-progress{position:absolute;inset:calc(var(--safe-top) + 14px) var(--m) auto;display:flex;gap:10px}
-.k-quiz .k-progress i{position:relative;flex:1;height:8px;border-radius:4px;overflow:hidden;background:color-mix(in srgb,currentColor 24%,transparent)}
-.k-quiz .k-progress i::before{content:"";position:absolute;inset:0;border-radius:4px;background:currentColor;transform:translateX(-101%);transition:transform .35s ease-out}
-.k-quiz .k-progress i.is-in::before{transform:none}
-
-/* ── the place ── */
-.k-quiz .k-deck{position:absolute;inset:0;z-index:1}
-.k-quiz .k-face{position:absolute;inset:0;overflow:hidden;overflow:clip;background:var(--ground);color:var(--night);transform-origin:50% 100%;-webkit-user-select:none;user-select:none;cursor:grab;will-change:transform}
-.k-quiz .k-face.is-held{border-radius:56px;box-shadow:0 0 90px rgba(4,14,60,.45)}
+/* the card: a thick white tile, its corners cut from the render, a sheet of the logo's glass behind it */
+.k-quiz .k-deck{grid-area:deck;position:relative;z-index:2;width:min(100% - 2*var(--m),800px);margin:var(--rise) auto calc(var(--gap)*1.5)}
+.k-quiz :is(.k-face,.k-behind){position:absolute;inset:0;transform-origin:50% 100%}
+.k-quiz :is(.k-face,.k-behind)::before{content:"";position:absolute;inset:0;z-index:-1;border:solid transparent;border-width:var(--r);border-radius:var(--r);
+  border-image:url("../../assets/kiosk/card.webp") 116 fill stretch;box-shadow:0 26px 50px rgba(32,66,160,.26);
+  background:center/calc(100% - 12px) calc(100% - 12px) no-repeat border-box} /* the background only closes the hairlines between the slices */
+.k-quiz .k-face::before{background-image:linear-gradient(#fdfeff,#fdfeff)}
+.k-quiz .k-behind{inset:0 -1% 6% 5%;transform-origin:50% 50%}
+.k-quiz .k-behind::before{border-image-source:url("../../assets/kiosk/card-back.webp");background-image:linear-gradient(90deg,#3E9BF5,#3052D6 50%,#3A86EC)}
+/* one bitmap each: they move without being painted again, and the slices of the borders cannot come apart when they turn */
+.k-quiz :is(.k-face,.k-behind,.k-reply,.k-said,.k-figbox,.k-arrival){will-change:transform}
+.k-quiz .k-face{isolation:isolate;display:flex;flex-direction:column;padding:0 var(--pad);-webkit-user-select:none;user-select:none;cursor:grab}
+.k-quiz .k-face::after{content:"";flex:none;height:calc(var(--pad)*.85)} /* not a padding: useFitText sees a text that runs into it */
 .k-quiz .k-face:active{cursor:grabbing}
-.k-face.in-sport{--ground:#D23C17;color:#fff}
-.k-face.in-audio{--ground:#1F1FA8;color:#fff}
-.k-face.in-productivity{--ground:#FFCD38}
-.k-face.in-wellness{--ground:#3DBBA2}
-.k-face.in-travel{--ground:#FFAC8A}
-.k-face.in-tech{--ground:#030A2C;color:#fff}
-.k-face.in-style{--ground:#F6C5A3}
-.k-face.in-recovery{--ground:#2C2A9C;color:#fff}
-.k-face.in-plain{--ground:#76B6FF}
-.k-place{position:absolute;width:var(--w);aspect-ratio:1.75;left:calc(var(--fx) - var(--cx)*var(--w));top:min(0px,calc(var(--fy) - var(--cy)*var(--w)/1.75));pointer-events:none}
-.k-view{width:100%;height:100%;max-width:none;display:block}
-/* the ground comes forward and carries the words */
-.k-quiz .k-face::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 44%,var(--ground) 68%)}
-.k-spot{position:absolute;z-index:1}
-.k-quiz :is(.k-figbox,.k-arrival,.k-live){display:block;width:100%;height:100%}
-.k-quiz :is(.k-figbox,.k-arrival,.k-said){will-change:transform}
-.k-quiz .k-fig{width:100%;height:100%;max-width:none;display:block;object-fit:contain}
-.k-quiz .k-fig.is-upload{border-radius:28px}
+.k-quiz .k-face p{margin-top:auto;font-size:calc(var(--f-q)*var(--sz,1));line-height:1.04;overflow-wrap:break-word}
 
-/* the question */
-.k-ask{position:absolute;z-index:2;left:var(--m);right:var(--m);top:59.5%;bottom:calc(var(--disc) + 74px + var(--safe-bottom));display:flex;flex-direction:column;justify-content:center}
-.k-ask p{font-size:calc(var(--f-q)*1.08*var(--sz,1));line-height:1.03;text-align:center;overflow-wrap:break-word}
+/* the object: as big as the card allows, over its top edge. The square gives every picture the same room */
+.k-quiz .k-art{position:relative;flex:none;height:50%;margin-bottom:calc(var(--pad)*.3)}
+.k-quiz .k-figbox{position:absolute;left:0;bottom:0;height:calc(100% + var(--rise)*.72);aspect-ratio:1;pointer-events:none}
+.k-quiz .k-arrival{width:100%;height:100%;display:flex;align-items:flex-start}
+.k-quiz .k-fig{flex:none;max-width:none;width:100%;height:100%;object-fit:contain}
+/* The shadow is cast by a wrapper with room for it inside (the object at its largest, plus the shadow): Safari on the iPad cuts a
+   drop-shadow at the box of the element that casts it. The negative margins give that room back, so nothing moves. */
+.k-quiz .k-shade{--up:20%;--side:calc(34% + 110px);--down:calc(20% + 110px);flex:none;box-sizing:content-box;width:100%;height:100%;display:flex;align-items:flex-start;
+  padding:var(--up) var(--side) var(--down) var(--up);margin:calc(-1*var(--up)) calc(-1*var(--side)) calc(-1*var(--down)) calc(-1*var(--up));filter:drop-shadow(26px 34px 26px rgba(28,62,170,.24))}
+/* the renders are square; the flat objects would look small in it */
+.k-quiz .k-fig.is-sport{transform:translateY(-4%) scale(var(--widest));transform-origin:0 50%}
+.k-quiz .k-fig.is-style{transform:translateY(-2%) scale(var(--widest));transform-origin:0 50%}
+.k-quiz .k-fig.is-audio{transform:scale(min(1.12,var(--widest)));transform-origin:0 60%}
+.k-quiz .k-fig.is-upload{width:auto;border-radius:28px}
+.k-quiz .k-fig.is-upload.is-wide{width:calc(min(var(--ratio),var(--widest))*100%);height:auto}
 
-/* ── the answers: two round push-buttons, one for each thumb ── */
-.k-quiz .k-foot{position:absolute;left:var(--m);right:var(--m);bottom:calc(36px + var(--safe-bottom));display:flex;align-items:center;justify-content:space-between;gap:20px;text-align:center}
-.k-quiz .k-foot .k-note{color:inherit;max-width:15em;text-wrap:balance}
-.k-reply{position:relative;flex:none;will-change:transform}
-.k-reply i{position:absolute;inset:-34%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,255,255,.75) 55%,rgba(255,255,255,0));pointer-events:none}
-.k-quiz .k-answer{--plate:url("../../assets/kiosk/disc-yes.webp");position:relative;display:grid;place-items:center;width:var(--disc);height:var(--disc);isolation:isolate;background:var(--plate) center/100% 100% no-repeat;color:#fff;font-size:calc(var(--disc)*.25);font-weight:600;letter-spacing:-.02em;line-height:1;transition:transform .12s}
-/* the corners around the disc answer too: a finger that lands beside it means it. So the round shadow is a layer of its own */
-.k-quiz .k-answer::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:50%;box-shadow:0 18px 34px rgba(4,14,60,.28)}
-.k-quiz .k-answer.is-no{--plate:url("../../assets/kiosk/disc-no.webp")}
-.k-quiz .k-answer:active{transform:scale(.95)}
+/* the answer the card is going to, in the object's place */
+.k-quiz .k-said{position:absolute;inset:0;display:flex;align-items:center;pointer-events:none}
+/* on the side that stays on the screen */
+.k-quiz .k-said.is-no{justify-content:flex-end}
+.k-quiz .k-said .k-answer{--h:calc(var(--h-answer)*1.25);width:calc(var(--h)*2.4);font-size:calc(var(--f-answer)*1.35)}
+
+/* the two buttons */
+.k-quiz .k-reply{position:relative;z-index:3}
+.k-quiz .k-reply.is-left{grid-area:no;margin:0 calc(var(--gap)*.5) 0 var(--m)}
+.k-quiz .k-reply.is-right{grid-area:yes;margin:0 var(--m) 0 calc(var(--gap)*.5)}
+.k-quiz .k-reply button{width:100%}
+.k-quiz .k-reply i{position:absolute;inset:-45% -14%;background:radial-gradient(closest-side,rgba(76,202,255,.8),rgba(76,202,255,0));pointer-events:none}
 .k-quiz .k-answer span{display:inline-block;text-transform:lowercase}
 .k-quiz .k-answer span::first-letter{text-transform:uppercase}
-.k-quiz .k-said{position:absolute;inset:0;display:grid;place-items:center}
-.k-quiz .k-said .k-answer{--disc:min(34vh,58vw);flex:none}
 
-@media (max-width:999px) and (orientation:portrait){.k-quiz{--disc:144px}}
-@media (min-width:600px) and (max-width:999px) and (orientation:portrait) and (max-height:1060px){.k-quiz{--disc:128px}}
-/* landscape: the words and the answers on the left, the place opens to the right */
+.k-quiz .k-foot{grid-area:foot;position:relative;z-index:1;margin:calc(var(--gap)*1.3) var(--m) 0;text-align:center}
+.k-quiz .k-progress{display:flex;gap:12px;max-width:780px;margin:0 auto calc(var(--gap)*.7)}
+.k-quiz .k-progress i{position:relative;flex:1;height:10px;border-radius:5px;box-shadow:inset 0 0 0 1.5px var(--line);overflow:hidden}
+.k-quiz .k-progress i::before{content:"";position:absolute;inset:0;border-radius:5px;background:var(--night);transform:translateX(-101%);transition:transform .35s ease-out}
+.k-quiz .k-progress i.is-in::before{transform:none}
+
+@media (max-width:999px) and (orientation:portrait){.k-quiz{--r:66px;--pad:46px;--rise:64px}}
+@media (min-width:600px) and (max-width:999px) and (orientation:portrait) and (max-height:1060px){.k-quiz{--widest:1.16;--rise:54px}}
+/* landscape: each answer stands on the side the card goes to */
 @media (orientation:landscape){
-  .k-quiz{--w:max(200vh,150vw);--fx:71vw;--fy:50vh;--disc:164px}
-  .k-quiz .k-face::after{background:linear-gradient(90deg,var(--ground) 26%,transparent 60%)}
-  .k-ask{right:auto;width:40%;top:16%;bottom:calc(var(--disc) + 90px)}
-  .k-ask p{text-align:left;font-size:calc(var(--f-q)*1.12*var(--sz,1))}
-  .k-quiz .k-foot{right:auto;justify-content:flex-start;gap:28px;bottom:calc(48px + var(--safe-bottom))}
-  .k-quiz .k-foot .k-note{order:3;text-align:left;max-width:11em}
+  .k-quiz{--pad:52px;--rise:44px;grid-template:"top top top" auto "no deck yes" minmax(0,1fr) "foot foot foot" auto/1fr minmax(0,620px) 1fr}
+  .k-quiz{--h-answer:128px}
+  .k-quiz .k-deck{width:100%;margin-bottom:calc(var(--gap)*.8)}
+  /* beside the object, so that the card can slide under them without hiding a word of the question */
+  .k-quiz .k-reply{align-self:center;top:-5vh}
 }
-@media (orientation:landscape) and (max-height:860px){.k-quiz{--disc:124px}.k-quiz .k-foot{gap:20px;bottom:calc(32px + var(--safe-bottom))}.k-ask{bottom:calc(var(--disc) + 56px)}}
-@media (max-width:599px){.k-quiz{--disc:104px;--fy:33vh}.k-quiz .k-progress{gap:6px;top:calc(var(--safe-top) + 8px)}.k-quiz .k-progress i{height:6px}.k-quiz .k-foot{bottom:calc(22px + var(--safe-bottom));gap:10px}.k-ask{top:56%;bottom:calc(var(--disc) + 40px + var(--safe-bottom))}.k-ask p{font-size:calc(var(--f-q)*1.05*var(--sz,1))}}
+@media (orientation:landscape) and (max-height:860px){.k-quiz{--h-answer:102px;--r:58px;--pad:38px;--rise:26px;grid-template-columns:1fr minmax(0,540px) 1fr}}
+@media (max-width:599px){.k-quiz{--widest:1;--r:46px;--pad:26px;--rise:44px}.k-quiz .k-said .k-answer{--h:var(--h-answer)}.k-quiz .k-progress{gap:7px}.k-quiz .k-progress i{height:8px}}
 @media (prefers-reduced-motion:reduce){.k-quiz .k-progress i::before{transition:none}}

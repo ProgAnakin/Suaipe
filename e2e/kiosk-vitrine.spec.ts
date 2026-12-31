@@ -102,46 +102,34 @@ test("“Are you still there?”: a touch anywhere continues the visit, “start
   await expect(startButton(page, t)).toBeVisible();
 });
 
-test("the product whose lamp is on goes along to the form, and the halves of the logo meet once, on the match", async ({ page }) => {
+test("the product tapped on goes along to the form", async ({ page }) => {
   const { t } = await boot(page, { storage: NEW });
-  const lit = page.locator(".k-niche.is-lit .k-item img");
-  const first = await lit.getAttribute("src");
-  await expect.poll(() => lit.getAttribute("src"), { timeout: T(12_000) }).not.toBe(first); // the next window's turn
-  const shown = await lit.getAttribute("src");
+  const photo = page.locator(".k-product img");
+  const first = await photo.first().getAttribute("src");
+  await expect.poll(() => photo.last().getAttribute("src"), { timeout: T(12_000) }).not.toBe(first); // the next product's turn
+  await page.waitForTimeout(1500);
+  const shown = await photo.last().getAttribute("src");
   await attractCta(page, t).click();
   await expect(emailInput(page, t)).toBeVisible();
-  await expect(page.locator(".k-product img")).toHaveAttribute("src", shown!);
-
-  await fillWelcome(page, t);
-  await startGame(page, t);
-  await expect(page.locator(".k-meeting, .k-sculpture")).toHaveCount(0);
-  await answerAll(page, t);
-  await expect(claimButton(page, t)).toBeVisible();
-  const halves = page.locator(".k-meeting img");
-  await expect(halves).toHaveCount(2);
-  await expect.poll(() => halves.evaluateAll((all) => all.map((el) => getComputedStyle(el).opacity).join())).toBe("0,0"); // gone in their own light
+  await expect(photo).toHaveAttribute("src", shown!);
 });
 
-test("every question has a place of its own, and a topic nobody drew one for still has one", async ({ page }) => {
+test("every question has an object of its own, and a topic nobody drew one for still has one", async ({ page }) => {
   const tables = seedTables();
   tables.quiz_cards[0] = { ...tables.quiz_cards[0], tag: "gardening" };
   const { t } = await boot(page, { backend: new MockBackend(tables), storage: NEW });
   await tapToStart(page, t);
   await fillWelcome(page, t);
   await startGame(page, t);
-  const places = new Set<string>(), skies = new Set<string>();
+  const objects = new Set<string>();
   for (let n = 1; n <= 8; n++) {
     await expect(page.locator(".k-count")).toHaveText(t.quiz.questionOf(n, 8));
-    const view = page.locator(".k-card .k-view").last();
-    await expect.poll(() => view.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true);
-    // edge to edge: no strip of another colour, whatever the shape of the screen
-    expect(await page.locator(".k-card").last().evaluate((el) => { const r = el.querySelector(".k-view")!.getBoundingClientRect(); return r.left <= 1 && r.right >= innerWidth - 1 && r.top <= 1; })).toBe(true);
-    places.add((await view.getAttribute("src"))!);
-    skies.add(await page.evaluate(() => getComputedStyle(document.documentElement).backgroundColor)); // what Safari shows behind its bar
+    const object = page.locator(".k-card img.k-fig").last();
+    await expect.poll(() => object.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0)).toBe(true);
+    objects.add((await object.getAttribute("src"))!);
     if (n < 8) { await yesButton(page, t).click(); await page.waitForTimeout(450); }
   }
-  expect(places.size).toBe(8);
-  expect(skies.size).toBe(8);
+  expect(objects.size).toBe(8);
 });
 
 test("a device locked to the kiosk shows the logo whole", async ({ page }) => {

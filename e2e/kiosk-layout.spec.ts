@@ -70,9 +70,9 @@ async function expectNoHorizontalOverflow(page: Page, what: string) {
   expect(overflow, `${what}: the page is ${overflow}px wider than the screen`).toBeLessThanOrEqual(1);
 }
 
-/** The new look keeps the large logo for the match, where its halves meet once and are gone: at rest no screen of a visit has it behind the words. */
+/** The new look has the logo small in the corner: no screen of a visit has it large behind the words. */
 async function expectNoLargeLogo(page: Page, what: string) {
-  await expect.poll(() => page.locator(".k-sculpture, .k-meeting img").evaluateAll((all) => all.filter((el) => getComputedStyle(el).opacity !== "0").length), { message: `${what}: the large logo`, timeout: T(6_000) }).toBe(0);
+  await expect(page.locator(".k-sculpture"), `${what}: the large logo`).toHaveCount(0);
 }
 
 test.describe("every language", () => {

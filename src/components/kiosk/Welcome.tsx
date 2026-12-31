@@ -8,7 +8,7 @@ import { useSecretTaps } from "@/hooks/useSecretTaps";
 import { SHARED_DEVICE, useWelcomeForm, type UserInfo } from "@/hooks/useWelcomeForm";
 import { useLang } from "@/i18n/LanguageContext";
 import type { Shown } from "@/lib/productPhoto";
-import { Brand, Languages, MainButton, PlaceSign, Room, Stage, Title } from "./parts";
+import { Brand, Languages, MainButton, PlaceSign, Stage, Title } from "./parts";
 
 interface WelcomeProps {
   onStart: (user: UserInfo) => void;
@@ -19,11 +19,12 @@ interface WelcomeProps {
   onStaffDone: () => void;
   /** one of this store's products: it stands beside the form */
   product?: Shown;
+  questionCount: number;
 }
 
 const LOGO_TAPS = 6;
 
-const Welcome = ({ onStart, settingsLoadFailed, hasDiscount, onStaffDone, product }: WelcomeProps) => {
+const Welcome = ({ onStart, settingsLoadFailed, hasDiscount, onStaffDone, product, questionCount }: WelcomeProps) => {
   const { t } = useLang();
   const id = useId();
   const form = useWelcomeForm(onStart);
@@ -51,7 +52,6 @@ const Welcome = ({ onStart, settingsLoadFailed, hasDiscount, onStaffDone, produc
 
   return (
     <main className="k-screen k-welcome">
-      <Room name="morning" />
       <div className="k-top"><Brand onTap={onTap} taps={tapsVisible} tapsNeeded={LOGO_TAPS} /></div>
       <section className="k-say">
         <Title lines={3}>{hasDiscount ? t.welcome.tagline : t.welcome.taglineNoCode}</Title>
@@ -59,8 +59,9 @@ const Welcome = ({ onStart, settingsLoadFailed, hasDiscount, onStaffDone, produc
       </section>
       {product && <Stage product={product} alt="" />}
 
-      {/* a guest card on a table in the morning light: its lower edge is the button */}
+      {/* the form is the top card of the deck of questions */}
       <section className="k-form">
+        <div className="k-deck" aria-hidden><i /><i /></div>
         <div className="k-two">
           <div className="k-field">
             <label htmlFor={`${id}n`}>{t.welcome.firstName}</label>
@@ -95,6 +96,7 @@ const Welcome = ({ onStart, settingsLoadFailed, hasDiscount, onStaffDone, produc
 
       <div className="k-go">
         <MainButton label={form.checking ? "…" : t.welcome.cta} disabled={form.checking} onClick={() => void form.handleStart()} />
+        <div className="k-ahead" aria-hidden>{Array.from({ length: questionCount }, (_, i) => <i key={i} />)}</div>
       </div>
 
       <div className="k-foot">

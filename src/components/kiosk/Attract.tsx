@@ -1,34 +1,30 @@
 import "./attract.css";
 import { useEffect, useRef, useState, type SyntheticEvent } from "react";
-import { useReducedMotion } from "framer-motion";
-import blue from "@/assets/kiosk/niche-blue.webp";
-import coral from "@/assets/kiosk/niche-coral.webp";
-import ice from "@/assets/kiosk/niche-ice.webp";
-import mint from "@/assets/kiosk/niche-mint.webp";
-import sun from "@/assets/kiosk/niche-sun.webp";
-import { useFitText } from "@/hooks/useFitText";
+import { AnimatePresence, motion, useReducedMotion, type TargetAndTransition } from "framer-motion";
 import { useGlide } from "@/hooks/useGlide";
 import { warmArt } from "./art";
 import { useLang } from "@/i18n/LanguageContext";
 import { hasPhoto, isCutOut, kioskPhoto, type Shown } from "@/lib/productPhoto";
 import { CATEGORY_ORDER } from "./categories";
-import { Brand, Languages, Title } from "./parts";
+import { Brand, Languages, MainButton, Podium, Title } from "./parts";
 import { Topic } from "./Topic";
 
-const CHANGE_EVERY_MS = 3600;
+const CHANGE_EVERY_MS = 6000;
 
-/** The windows of the shop front, in the order their lamps come on. The colour is the wall behind the product. */
-const NICHES = [ice, coral, blue, sun, mint];
+/** The next product comes down onto the podium as the last one leaves. */
+const ARRIVE = { x: "0%", y: "-46%", scale: 0.72, opacity: 0 };
+const STAND: TargetAndTransition = {
+  x: "0%", y: "0%", scale: 1, opacity: 1,
+  transition: { delay: 0.42, duration: 0.9, ease: [0.2, 0.9, 0.25, 1], y: { delay: 0.42, duration: 0.9, ease: [0.55, -0.35, 0.3, 1] }, opacity: { delay: 0.42, duration: 0.18 } },
+};
+const LEAVE: TargetAndTransition = { x: "-30%", y: "0%", scale: 0.92, opacity: 0, transition: { duration: 0.36, ease: [0.5, 0, 0.9, 0.5] } };
 
-/** Its own piece, so that the photo that is lit when the visitor taps is the one that travels to the next screen. */
-const Photo = ({ product, lit, onLoad, onError }: { product: Shown; lit: boolean; onLoad: (e: SyntheticEvent<HTMLImageElement>) => void; onError: () => void }) => {
+/** Its own piece, so that the photo that is up when the visitor taps is the one that travels to the next screen. */
+const Photo = ({ product, onLoad, onError }: { product: Shown; onLoad: (e: SyntheticEvent<HTMLImageElement>) => void; onError: () => void }) => {
   const ref = useRef<HTMLImageElement>(null);
-  useGlide(ref, lit ? "product" : "waiting", product.image);
+  useGlide(ref, "product", product.image);
   return <img ref={ref} src={kioskPhoto(product.image)} alt={product.name} draggable={false} onLoad={onLoad} onError={onError} />;
 };
-
-/** a finger that taps */
-const Finger = () => <svg viewBox="0 0 48 48"><path fill="none" stroke="currentColor" strokeWidth="3.4" strokeLinecap="round" strokeLinejoin="round" d="M19 27V11.500a3.500 3.500 0 0 1 7 0V22l9.500 2.300a4 4 0 0 1 3 4.600L37 37a7 7 0 0 1-7 6h-5a8 8 0 0 1-6.300-3.100L11 30a3.300 3.300 0 0 1 5-4.300l3 2.800M12 14a10.500 10.500 0 0 1 21 0" /></svg>;
 
 interface AttractProps {
   onComplete: () => void;
@@ -42,11 +38,10 @@ interface AttractProps {
 
 const Attract = ({ onComplete, hasDiscount, products, onShow }: AttractProps) => {
   const { t } = useLang();
-  const bell = useFitText<HTMLSpanElement>(t.splash.tap, 2);
   const still = useReducedMotion();
   const [turn, setTurn] = useState(0);
   const [broken, setBroken] = useState<ReadonlySet<string>>(new Set());
-  /** the shadow on the floor is as wide as the thing that casts it: a bottle's is not a speaker's */
+  /** the shadow on the podium is as wide as the thing that casts it: a bottle's is not a speaker's */
   const castShadow = ({ currentTarget: img }: SyntheticEvent<HTMLImageElement>) =>
     img.parentElement?.style.setProperty("--ratio", `${img.naturalWidth / img.naturalHeight}`);
   const markBroken = (image: string) => setBroken((known) => new Set(known).add(image));
@@ -54,16 +49,8 @@ const Attract = ({ onComplete, hasDiscount, products, onShow }: AttractProps) =>
   const shown = products.filter((p) => hasPhoto(p) && !broken.has(p.image));
   const places = shown.length || CATEGORY_ORDER.length;
   const now = shown[turn % places];
-  // Fewer products than windows: only the products' windows are lit in turn, topics stand in the others.
-  const lamps = Math.min(places, NICHES.length);
-  const lit = turn % lamps;
-  /** what stands in a window: the thing whose turn comes next there. It changes while the lamp is off, never in the light. */
-  const inWindow = (i: number) => {
-    const at = shown.length ? shown.length : CATEGORY_ORDER.length;
-    if (i >= lamps) return { topic: CATEGORY_ORDER[i] };
-    const n = at > lamps ? (turn + ((i - lit + lamps) % lamps)) % at : i;
-    return shown.length ? { product: shown[n] } : { topic: CATEGORY_ORDER[n] };
-  };
+  const topic = CATEGORY_ORDER[turn % CATEGORY_ORDER.length];
+  const next = shown[(turn + 1) % places]?.image;
 
   useEffect(() => {
     if (still || places < 2) return;
@@ -77,33 +64,37 @@ const Attract = ({ onComplete, hasDiscount, products, onShow }: AttractProps) =>
 
   useEffect(warmArt, []);
 
+  // The next product is fetched while this one stands there: it arrives whole, and a photo that does not load never gets its turn.
+  useEffect(() => {
+    if (!next) return;
+    const photo = new Image();
+    photo.onerror = () => markBroken(next);
+    photo.src = kioskPhoto(next);
+    return () => { photo.onerror = null; };
+  }, [next]);
+
   return (
     <main className="k-screen k-attract">
       <div className="k-top"><Brand /></div>
-      {/* the shop window after dark: one lamp comes on after the other */}
-      <div className="k-front">
-        {NICHES.map((wall, i) => {
-          const { product, topic } = inWindow(i);
-          return (
-            <div key={wall} className={`k-niche ${i === lit ? "is-lit" : ""}`} aria-hidden={i !== lit}>
-              <img className="k-wall" src={wall} alt="" draggable={false} />
-              <div key={product?.image ?? topic} className={`k-item ${product && !isCutOut(product.image) ? "is-framed" : ""}`}>
-                {product
-                  ? <Photo product={product} lit={i === lit} onLoad={castShadow} onError={() => markBroken(product.image)} />
-                  : <Topic tag={topic!} />}
-              </div>
-              <i className="k-dark" />
-            </div>
-          );
-        })}
-      </div>
       <div className="k-say">
         <Title lines={3}>{t.splash.headline}</Title>
         <p className="k-lead">{t.splash.sub}{hasDiscount && <> {t.splash.code}.</>}</p>
       </div>
+      <div className="k-stage">
+        <Podium />
+        <div className="k-turn">
+          <AnimatePresence>
+            <motion.div key={now?.image ?? topic} className={`k-product ${now && !isCutOut(now.image) ? "is-framed" : ""}`}
+              initial={still ? false : ARRIVE} animate={STAND} exit={still ? { opacity: 0 } : LEAVE}>
+              {now
+                ? <Photo product={now} onLoad={castShadow} onError={() => markBroken(now.image)} />
+                : <Topic tag={topic} />}
+            </motion.div>
+          </AnimatePresence>
+        </div>
+      </div>
       <div className="k-foot">
-        {/* the bell of the shop: big, round, and it breathes */}
-        <button type="button" className="k-bell" onClick={onComplete}><i aria-hidden /><b aria-hidden><Finger /></b><span ref={bell} className="k-label">{t.splash.tap}</span></button>
+        <MainButton label={t.splash.tap} sheen={still ? undefined : turn} onClick={onComplete} />
         <Languages />
       </div>
     </main>

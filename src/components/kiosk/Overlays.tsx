@@ -3,25 +3,30 @@ import { useRef, useState, type SyntheticEvent } from "react";
 import { useFocusTrap } from "@/hooks/useFocusTrap";
 import { WifiOff } from "lucide-react";
 import { useLang } from "@/i18n/LanguageContext";
-import { Brand, MainButton, Room, Sculpture, Title } from "./parts";
+import { CATEGORY_ORDER } from "./categories";
+import { Brand, MainButton, Podium, Sculpture, Title } from "./parts";
 import { StaffPin } from "./StaffPin";
+import { Topic } from "./Topic";
 
 /** The inactivity timer listens on `window` and closes this screen at the first touch, before the click: "start again" would vanish
  *  under the finger, and the click would land on the answer underneath. Here only the clicks count. */
 const keep = (e: SyntheticEvent) => e.stopPropagation();
 
-/** "Are you still there?" The lights went out: the seconds left stand in the night sky. A tap anywhere but on "start again" means "yes". */
+/** "Are you still there?" — the seconds left stand on the podium, in the product's place. A tap anywhere but on "start again" means "yes". */
 export const StillThere = ({ seconds, onStay, onRestart }: { seconds: number; onStay: () => void; onRestart: () => void }) => {
   const { t } = useLang();
   const dialog = useRef<HTMLDivElement>(null);
   useFocusTrap(dialog);
   return (
     <div ref={dialog} className="k-room k-still" role="dialog" aria-modal="true" aria-label={t.inactivity.title} onClick={onStay} onMouseDown={keep} onTouchStart={keep} onTouchMove={keep}>
-      <Room name="night"><b key={seconds} className="k-num">{seconds}</b></Room>
       <div className="k-top"><Brand /></div>
       <div className="k-room-say">
         <Title>{t.inactivity.title}</Title>
         <p className="k-lead">{t.inactivity.countdown}</p>
+      </div>
+      <div className="k-stage">
+        <Podium />
+        <div className="k-product"><b key={seconds} className="k-num">{seconds}</b></div>
       </div>
       <div className="k-room-do">
         {/* its click reaches the screen, which stays */}
@@ -32,14 +37,17 @@ export const StillThere = ({ seconds, onStay, onRestart }: { seconds: number; on
   );
 };
 
-/** While the questions are on their way, the two halves of the logo look for each other: they will meet on the match. */
+/** While the questions are on their way, their topics take turns on the podium. */
 export const Loading = () => {
   const { t } = useLang();
   return (
     <main className="k-screen k-wait">
-      <Sculpture />
       <div className="k-top"><Brand /></div>
       <div className="k-room-say" role="status"><Title lines={3}>{t.quiz.loading}</Title></div>
+      <div className="k-stage">
+        <Podium />
+        <div className="k-product">{CATEGORY_ORDER.map((tag) => <Topic key={tag} tag={tag} />)}</div>
+      </div>
     </main>
   );
 };
