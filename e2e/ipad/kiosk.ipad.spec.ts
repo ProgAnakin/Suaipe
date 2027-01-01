@@ -101,11 +101,12 @@ async function answer(lang: Lang, shot?: string) {
     const yes = i % 3 !== 0;
     if (i === 1) await wellPlaced("quiz", t.swipe.yes);
     if (shot) await device.shot(`${OUT}/${shot}-3-quiz-${i + 1}.png`);
+    const pictured = Date.now() - since;
     const live = await device.run<boolean>("return !!document.querySelector('.is-rigged canvas')");
     if (i % 2) await press(yes ? t.swipe.yes : t.swipe.no);
     else await device.swipe(card, { x: card.x + (yes ? 260 : -260), y: card.y + 8 });
     await until(`card ${i + 1} gone`, async () => (await device.run<{ text: string } | null>(CARD))?.text !== card.text);
-    took.push(`${((Date.now() - since) / 1000).toFixed(1)}${live ? " live" : ""}`);
+    took.push(`${((Date.now() - since) / 1000).toFixed(1)}${live ? " live" : ""}${shot ? ` (picture ${(pictured / 1000).toFixed(1)})` : ""}`);
     await sleep(500);
   }
   console.log(`seconds per card: ${took.join(" · ")}`);
@@ -145,7 +146,8 @@ test("cards this Safari paints", async () => {
 for (const [look, name, lang] of [["2", "new", "pt"], ["1", "old", "it"]] as const) {
   test(`${name} look: a whole visit, with the finger and with the buttons`, async () => {
     const t = translations[lang];
-    const film = process.env.IPAD_UDID ? spawn("xcrun", ["simctl", "io", process.env.IPAD_UDID, "recordVideo", "--codec=h264", "--force", `${OUT}/${name}.mov`], { stdio: "ignore" }) : null;
+    // only when asked for: filming and the live 3D icons together hold the driver up for half a minute while the page itself runs at 17 ms a picture
+    const film = process.env.IPAD_UDID && process.env.IPAD_FILM ? spawn("xcrun", ["simctl", "io", process.env.IPAD_UDID, "recordVideo", "--codec=h264", "--force", `${OUT}/${name}.mov`], { stdio: "ignore" }) : null;
     try {
       await open(look, lang);
       console.log("safari:", await device.run("return navigator.userAgent + ' · ' + innerWidth + '×' + innerHeight + ' @' + devicePixelRatio + ' · reduced motion ' + matchMedia('(prefers-reduced-motion: reduce)').matches"));

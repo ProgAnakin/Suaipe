@@ -2,7 +2,7 @@ name: iPad simulator
 
 # The kiosk in real Safari on Apple's iPad Simulator: what the Linux WebKit of ci.yml cannot show (iPadOS itself, touch, the
 # animations at full). Advisory — a hosted Mac is slow and now and then does not boot a simulator — and only when the kiosk or this
-# suite changes. Screenshots and films of every run: the `ipad-*` artifacts.
+# suite changes. Screenshots of every run: the `ipads` artifact (films too, with IPAD_FILM=1).
 on:
   push:
     branches: ["claude/*", "feat/*", "fix/*"]
