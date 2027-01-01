@@ -49,7 +49,7 @@ On the card that waits for an answer, the topic's object is alive: `LiveIcon.tsx
 skeleton (`live-icon.ts` draws it, `rigs.ts` says what bends and when). The parts come from the same models as the stills: `3d/rig_bake.py` renders every part with and
 without the others and measures its depth, `3d/export_rigs.py` packs them (`rig-<topic>.webp`, `rig-data.json`) and prints how far they are from the still. At rest the two are the
 same picture, so **after a change of a model export both** (`export.py`, then `export_rigs.py`). Springs, not key frames: a beat sends them somewhere, they come back by themselves.
-No WebGL, a slow device, an unknown topic: the still floats. Reduce Motion, a picture a manager uploaded: the picture, still. `src/__tests__/liveIcon.test.ts` proves that no part tears or folds
+It is drawn only while it moves, and a device that cannot keep 30 pictures a second goes back to the stills for good. No WebGL, an unknown topic: the still floats. Reduce Motion, a picture a manager uploaded: the picture, still. `src/__tests__/liveIcon.test.ts` proves that no part tears or folds
 and that each is at rest before its next beat. A ninth topic: `t_<name>` in `assets.py`, its parts in `LAYERS` of `rig_bake.py`, a rig in `rigs.ts`.
 
 ## Spacing and type

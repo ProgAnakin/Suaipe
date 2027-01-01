@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { build, Motion } from "@/components/kiosk/live-icon";
+import { build, Motion, moved } from "@/components/kiosk/live-icon";
 import { RIGS } from "@/components/kiosk/rigs";
 import DATA from "@/components/kiosk/rig-data.json";
 import { CATEGORY_ORDER } from "@/components/kiosk/categories";
@@ -43,13 +43,21 @@ describe("the live topic objects", () => {
       areas(at, triangles).forEach((a, i) => { least = Math.min(least, a / before[i]); largest = Math.max(largest, a / before[i]); });
       return at;
     };
-    for (let t = 0; t < rig.every - 0.05; t += 1 / 60) { motion.step(1 / 60); look(); }
+    let pictures = 0, quiet = 0, jump = 0, shown = still, drawn = motion.bones().flat();
+    for (let t = 0; t < rig.every - 0.05; t += 1 / 60) {
+      motion.step(1 / 60);
+      const at = look(), bones = motion.bones().flat();
+      pictures++;
+      if (moved(bones, drawn)) { shown = at; drawn = bones; } else { quiet++; jump = Math.max(jump, at.reduce((m, v, i) => Math.max(m, Math.abs(v - shown[i])), 0)); }
+    }
     const end = off(look()), alone = most;
     // a card thrown about by an impatient finger
     for (let i = 0; i < 240; i++) { motion.step(1 / 60, i % 50 < 25 ? 0.35 : -0.35); look(); }
-    if (process.env.RIGS) console.log(tag, "moves", alone.toFixed(3), "with the finger", most.toFixed(3), "cells", least.toFixed(2), largest.toFixed(2), "left at the end", end.toFixed(4), "points", points.length / STRIDE);
+    if (process.env.RIGS) console.log(tag, "moves", alone.toFixed(3), "with the finger", most.toFixed(3), "cells", least.toFixed(2), largest.toFixed(2), "left at the end", end.toFixed(4), "points", points.length / STRIDE, "not drawn", (quiet / pictures).toFixed(2), "jump", jump.toFixed(4));
     expect(alone).toBeGreaterThan(0.05);
     expect(end).toBeLessThan(0.006); // under two pixels: the eye sees it at rest
+    expect(quiet / pictures, "the device rests between two beats").toBeGreaterThan(0.1);
+    expect(jump, "and what is left out cannot be seen").toBeLessThan(0.004);
     expect(least).toBeGreaterThan(0.25); // a cell that turned over would be below 0
     expect(largest).toBeLessThan(2.5);
   });

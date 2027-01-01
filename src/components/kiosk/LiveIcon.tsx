@@ -13,6 +13,7 @@ const partsOf = (tag: string) => Object.entries(parts).find(([path]) => path.end
 let stage: Stage | undefined;
 let trouble = 0;
 const GIVE_UP = 3;
+const SLOW = 34, TOO_MANY = 24; // ms a picture may take, and how many may be late on one card: an old iPad that cannot keep 30 a second keeps the still pictures
 
 /** Where the still picture lies in the box that casts its shadow (quiz.css moves and scales some of them). */
 const placeOf = (still: HTMLElement, box: HTMLElement) => {
@@ -44,13 +45,16 @@ export const LiveIcon = ({ tag, live, x }: { tag: string; live: boolean; x: Moti
       mine?.canvas.removeEventListener("webglcontextlost", fail);
     };
     const fail = () => { trouble++; stage = undefined; stop(); back(); }; // the next card asks for a new one
-    const resized = new ResizeObserver(() => { mine?.lay(placeOf(still, box)); mine?.draw(); });
+    const resized = new ResizeObserver(() => { mine?.lay(placeOf(still, box)); mine?.draw(true); });
+    let drawn = false;
     const run = (now: number) => {
       const passed = last ? now - last : 0;
       last = now;
-      if (passed > 50 && passed < 500 && ++slow > 40) { trouble = GIVE_UP; stop(); back(); return; } // under 20 pictures a second, for two seconds
+      // only a picture after one that was drawn says what drawing costs; a single long wait (the page was away) is not enough to give up
+      if (drawn && passed > SLOW) slow += Math.min(5, Math.floor(passed / SLOW));
+      if (slow > TOO_MANY) { trouble = GIVE_UP; stop(); back(); return; }
       mine!.step(Math.min(passed, 50) / 1000, x.get());
-      if (Math.abs(x.get()) < 50) mine!.draw(); // further out the answer has taken the object's place
+      drawn = Math.abs(x.get()) < 50 && mine!.draw(); // further out the answer has taken the object's place
       frame = requestAnimationFrame(run);
     };
     const timer = setTimeout(() => {
@@ -60,7 +64,7 @@ export const LiveIcon = ({ tag, live, x }: { tag: string; live: boolean; x: Moti
         mine.canvas.addEventListener("webglcontextlost", fail);
         mine.load(tag, art, Math.max(0.1, FIRST_BEAT - (performance.now() - up) / 1000));
         mine.lay(placeOf(still, box));
-        mine.draw();
+        mine.draw(true);
         box.append(mine.canvas);
         own.classList.add("is-rigged"); // the still and its filter go in the same frame
         resized.observe(box);

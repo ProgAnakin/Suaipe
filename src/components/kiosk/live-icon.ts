@@ -18,9 +18,12 @@ vec3 by(float b){int i=int(b)*3;vec4 q=vec4(p,1.);return vec3(dot(m[i],q),dot(m[
 void main(){vec3 q=by(bone.x)*weight.x+by(bone.y)*weight.y+by(bone.z)*weight.z+by(bone.w)*weight.w;at=uv;gl_Position=vec4(place.xy+q.xy*place.zw,0.,1.);}`;
 const PAINT = `precision mediump float;uniform sampler2D art;varying vec2 at;void main(){gl_FragColor=texture2D(art,at);}`;
 const SHEET = `attribute vec2 p;uniform vec2 shift;varying vec2 at;void main(){at=p-shift;gl_Position=vec4(p*2.-1.,0.,1.);}`;
-/** a gaussian along `step` of what stands out; with no step it only gives the shadow its colour */
-const BLUR = `precision mediump float;uniform sampler2D art;uniform vec2 step;uniform vec4 color;varying vec2 at;
-void main(){float a=0.,n=0.;for(int i=-9;i<=9;i++){float k=float(i),w=exp(-k*k/32.);a+=w*texture2D(art,at+k*step).a;n+=w;}bool beside=any(greaterThan(abs(at-.5),vec2(.5)));gl_FragColor=beside?vec4(0.):color*(a/n);}`;
+/** a gaussian along `step` of what stands out, on the small maps only */
+const BLUR = `precision mediump float;uniform sampler2D art;uniform vec2 step;varying vec2 at;
+void main(){float a=0.,n=0.;for(int i=-9;i<=9;i++){float k=float(i),w=exp(-k*k/32.);a+=w*texture2D(art,at+k*step).a;n+=w;}gl_FragColor=vec4(a/n);}`;
+/** the finished shadow in its colour, on the whole canvas: one reading a point */
+const TINT = `precision mediump float;uniform sampler2D art;uniform vec4 color;varying vec2 at;
+void main(){bool beside=any(greaterThan(abs(at-.5),vec2(.5)));gl_FragColor=beside?vec4(0.):color*texture2D(art,at).a;}`;
 const MAP = SHADOW.blur / 4; // CSS pixels per pixel of the shadow: the gaussian above has a deviation of 4
 
 /** 3×4, row by row */
@@ -88,6 +91,9 @@ export class Motion {
   }
 }
 
+/** Has anything gone further than half a point of the screen? (1 = half the object, about 350 CSS pixels) */
+export const moved = (now: number[], then: number[]) => now.some((v, i) => Math.abs(v - then[i]) > 0.0008);
+
 const B64 = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
 type Data = { size: number[]; view: M; layers: { at: number[]; tile: number[]; on: string; z: string }[] };
 const dataOf = (tag: string) => (DATA as Record<string, Data>)[tag];
@@ -118,11 +124,12 @@ export interface Place { x: number; y: number; size: number; width: number; heig
 export class Stage {
   readonly canvas = document.createElement("canvas");
   private gl: WebGLRenderingContext;
-  private skin; private blur; private maps; private sheet; private points; private triangles; private art;
+  private skin; private blur; private tint; private maps; private sheet; private points; private triangles; private art;
   private count = 0;
   private motion?: Motion;
   private place?: Place;
   private small = [1, 1];
+  private shown?: number[];
 
   /** Throws where WebGL is missing. */
   constructor() {
@@ -131,6 +138,7 @@ export class Stage {
     this.gl = gl;
     this.skin = this.program(SKIN, PAINT, ["p", "uv", "bone", "weight"]);
     this.blur = this.program(SHEET, BLUR, ["p"]);
+    this.tint = this.program(SHEET, TINT, ["p"]);
     this.sheet = gl.createBuffer(); this.points = gl.createBuffer(); this.triangles = gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER, this.sheet); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), gl.STATIC_DRAW);
     this.art = this.texture();
@@ -144,7 +152,8 @@ export class Stage {
     names.forEach((name, i) => gl.bindAttribLocation(program, i, name));
     gl.linkProgram(program);
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error("the icon's shader does not link");
-    return { program, at: (name: string) => gl.getUniformLocation(program, name) };
+    const places = new Map<string, WebGLUniformLocation | null>(); // asked once: in Safari the question waits for the process that draws
+    return { program, at: (name: string) => { if (!places.has(name)) places.set(name, gl.getUniformLocation(program, name)); return places.get(name)!; } };
   }
 
   private texture() {
@@ -176,20 +185,27 @@ export class Stage {
   /** `card` = how far the card is pushed aside, in CSS pixels */
   step(seconds: number, card = 0) { this.motion?.step(seconds, card / ((this.place?.size ?? STILL) / 2)); }
 
-  draw() {
+  /** False when nothing moved since the last picture: it costs the device nothing. `again` = the canvas is empty, draw anyway. */
+  draw(again = false) {
     const { gl, place, motion, small: [w, h] } = this;
-    if (!place || !motion) return;
+    if (!place || !motion) return false;
+    const bones = motion.bones().flat();
+    if (!again && this.shown && !moved(bones, this.shown)) return false;
+    this.shown = bones;
     const px = [1 / place.width, 1 / place.height], half = place.size / 2;
     gl.useProgram(this.skin.program);
-    gl.uniform4fv(this.skin.at("m"), motion.bones().flat());
+    gl.uniform4fv(this.skin.at("m"), bones);
     gl.uniform4f(this.skin.at("place"), 2 * (place.x + half) * px[0] - 1, 1 - 2 * (place.y + half) * px[1], place.size * px[0], place.size * px[1]);
     // the object, small, twice blurred = its shadow; then the shadow and the object on it
     this.object(this.maps[0].frame, w, h);
     this.shade(this.maps[1].frame, w, h, this.maps[0].art, [1 / w, 0]);
     this.shade(this.maps[0].frame, w, h, this.maps[1].art, [0, 1 / h]);
+    this.target(null, this.canvas.width, this.canvas.height);
     const [r, g, b, a] = SHADOW.color;
-    this.shade(null, this.canvas.width, this.canvas.height, this.maps[0].art, [0, 0], [r * a, g * a, b * a, a], [SHADOW.x * px[0], -SHADOW.y * px[1]]);
+    gl.useProgram(this.tint.program); gl.uniform4f(this.tint.at("color"), r * a, g * a, b * a, a); gl.uniform2f(this.tint.at("shift"), SHADOW.x * px[0], -SHADOW.y * px[1]);
+    this.cover(this.maps[0].art);
     gl.useProgram(this.skin.program); this.object(null, this.canvas.width, this.canvas.height, false);
+    return true;
   }
 
   private target(frame: WebGLFramebuffer | null, w: number, h: number, clear = true) {
@@ -206,10 +222,15 @@ export class Stage {
     gl.drawElements(gl.TRIANGLES, this.count, gl.UNSIGNED_SHORT, 0);
   }
 
-  private shade(frame: WebGLFramebuffer | null, w: number, h: number, from: WebGLTexture | null, step: number[], color = [1, 1, 1, 1], shift = [0, 0]) {
+  private shade(frame: WebGLFramebuffer, w: number, h: number, from: WebGLTexture, step: number[]) {
     const gl = this.gl;
     this.target(frame, w, h);
-    gl.useProgram(this.blur.program); gl.uniform2fv(this.blur.at("step"), step); gl.uniform4fv(this.blur.at("color"), color); gl.uniform2fv(this.blur.at("shift"), shift);
+    gl.useProgram(this.blur.program); gl.uniform2fv(this.blur.at("step"), step);
+    this.cover(from);
+  }
+
+  private cover(from: WebGLTexture) {
+    const gl = this.gl;
     gl.bindTexture(gl.TEXTURE_2D, from); gl.bindBuffer(gl.ARRAY_BUFFER, this.sheet);
     [1, 2, 3].forEach((i) => gl.disableVertexAttribArray(i)); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);

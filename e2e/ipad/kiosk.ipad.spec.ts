@@ -92,17 +92,22 @@ async function fillForm(lang: Lang, shot?: string) {
 async function answer(lang: Lang, shot?: string) {
   const t = translations[lang];
   let asked = 0;
+  const took: string[] = []; // how long each card kept the test waiting, and whether its object was the live one
   for (let i = 0; i < 8; i++) {
+    const since = Date.now();
     const card = await until(`card ${i + 1}`, () => device.run<(Point & { text: string }) | null>(CARD));
     asked++;
     const yes = i % 3 !== 0;
     if (i === 1) await wellPlaced("quiz", t.swipe.yes);
     if (shot) await device.shot(`${OUT}/${shot}-3-quiz-${i + 1}.png`);
+    const live = await device.run<boolean>("return !!document.querySelector('.is-rigged canvas')");
     if (i % 2) await press(yes ? t.swipe.yes : t.swipe.no);
     else await device.swipe(card, { x: card.x + (yes ? 260 : -260), y: card.y + 8 });
     await until(`card ${i + 1} gone`, async () => (await device.run<{ text: string } | null>(CARD))?.text !== card.text);
+    took.push(`${((Date.now() - since) / 1000).toFixed(1)}${live ? " live" : ""}`);
     await sleep(500);
   }
+  console.log(`seconds per card: ${took.join(" · ")}`);
   return asked;
 }
 
