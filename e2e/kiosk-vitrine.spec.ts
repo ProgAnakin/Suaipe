@@ -132,6 +132,39 @@ test("every question has an object of its own, and a topic nobody drew one for s
   expect(objects.size).toBe(8);
 });
 
+for (const [lang, width, height] of [["it", 1024, 1366], ["fr", 744, 1133], ["es", 1194, 834], ["pt", 1133, 744]] as const) {
+  test(`the topics that stand in the building are the right ones, and never in front of a word or a button (${lang}, ${width}×${height})`, async ({ page }) => {
+    const tables = seedTables();
+    tables.quiz_cards[0] = { ...tables.quiz_cards[0], tag: "gardening" };
+    await page.setViewportSize({ width, height });
+    const { t } = await boot(page, { backend: new MockBackend(tables), lang, storage: NEW });
+    /** the tags that can be seen; the picture has free room around the piece, so its middle is what counts */
+    const standing = async (screen: string) => {
+      await page.waitForTimeout(2_200);
+      const { tags, over } = await page.locator("main.k-screen").last().evaluate((main) => {
+        const words = [...main.querySelectorAll("h1,h2,p,li,button,label,input")].map((e) => { const r = document.createRange(); r.selectNodeContents(e); return { e, b: e.matches("button,input") ? e.getBoundingClientRect() : r.getBoundingClientRect() }; }).filter(({ b }) => b.width > 0);
+        const pieces = [...main.querySelectorAll(".k-standing img")].map((e) => ({ e, b: e.getBoundingClientRect() })).filter(({ b }) => b.width > 0);
+        return { tags: pieces.map(({ e }) => /is-(\w+)/.exec(e.parentElement!.className)![1]),
+          over: pieces.flatMap(({ e, b }) => words.filter(({ b: w }) => b.left + b.width * 0.32 < w.right && b.right - b.width * 0.32 > w.left && b.top + b.height * 0.2 < w.bottom && b.top + b.height * 0.8 > w.top).map((w) => `${e.parentElement!.className} / ${w.e.textContent}`)) };
+      });
+      expect(over, `${lang} ${width}×${height} ${screen}`).toEqual([]);
+      return tags;
+    };
+    await standing("attract");
+    await tapToStart(page, t);
+    await fillWelcome(page, t);
+    expect(await standing("welcome")).toHaveLength(8);
+    await startGame(page, t);
+    await answerAll(page, t);
+    await expect(claimButton(page, t)).toBeVisible({ timeout: T(20_000) });
+    const reasons = await standing("result");
+    expect(reasons.length).toBeGreaterThan(0);
+    await claimButton(page, t).click();
+    await expect(restartButton(page, t)).toBeVisible({ timeout: T(15_000) });
+    expect(await standing("success")).toEqual(expect.arrayContaining(reasons));
+  });
+}
+
 test("a device locked to the kiosk shows the logo whole", async ({ page }) => {
   for (const [width, height] of [[1024, 1366], [1133, 744], [390, 844]]) {
     await page.setViewportSize({ width, height });

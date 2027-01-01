@@ -1,0 +1,40 @@
+/* The topics that stand in the building (Standing.tsx); size: --piece. A piece is placed by the point of the floor it stands on:
+   the picture is 630×532, its floor at 82.4% of the height */
+.k-standing{position:absolute;width:0;height:0;pointer-events:none}
+.k-standing img{position:absolute;width:var(--piece);max-width:none;left:calc(var(--piece)*-.5);top:calc(var(--piece)*-.696)}
+
+/* ── attract: what the product on the podium is for, on the floor beside it ── */
+.k-near{position:absolute;inset:0;pointer-events:none}
+.k-attract .k-standing{--piece:24vw}
+.k-attract .k-standing.at-0{left:-16%;bottom:13%}
+.k-attract .k-standing.at-1{left:-48%;bottom:5%}
+
+/* ── form: the eight steps ahead are ledges, and on each one stands what it will ask about ── */
+.k-welcome .k-ahead .k-standing{left:50%;top:3px}
+
+/* ── result: the topics that got a yes, round the product ── */
+.k-result .k-standing{--piece:19vw}
+.k-result .k-standing.at-0{left:14%;bottom:19%}
+.k-result .k-standing.at-1{--piece:17vw;left:82%;bottom:11%}
+.k-result .k-standing.at-2{left:-9%;bottom:4%}
+
+/* ── the end: they are put down, side by side, on the card that says what to do next.
+   They take the room the words leave above the card, and stay away where it is too low for them */
+.k-settled{flex:1 1 0;min-height:0;position:relative;container-type:size;pointer-events:none}
+.k-settled .k-standing{display:none;--piece:min(15vw,20vh,132cqh);bottom:-3px;left:calc(var(--gap)*1.5 + var(--piece)*.25)}
+@container (min-height:56px){.k-settled .k-standing{display:block}}
+.k-settled .k-standing.at-1{margin-left:calc(var(--piece)*.56)}
+.k-settled .k-standing.at-2{margin-left:calc(var(--piece)*1.1)}
+
+@media (orientation:landscape){
+  /* the button ends where the podium begins: one piece, on the free side */
+  .k-attract .k-standing{--piece:21vh}
+  .k-attract .k-standing.at-0{left:103%;bottom:6%}
+  .k-attract .k-standing.at-1,.k-result .k-standing.at-2{display:none}
+  .k-result .k-standing{--piece:20vh}
+  .k-result .k-standing.at-1{--piece:20vh;left:88%;bottom:12%}
+}
+@media (max-width:599px){
+  .k-attract .k-standing.at-1{display:none}
+  .k-result .k-standing.at-2{display:none}
+}

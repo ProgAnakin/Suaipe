@@ -3,11 +3,15 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { animate, motion, useMotionValue, useMotionValueEvent, useReducedMotion, useTransform, type MotionValue } from "framer-motion";
 import { resolveCardText, type QuizCard } from "@/data/quiz-cards";
 import { useFitText } from "@/hooks/useFitText";
+import { useGlide } from "@/hooks/useGlide";
 import { useQuiz } from "@/hooks/useQuiz";
 import { useSwipeAnswer } from "@/hooks/useSwipeAnswer";
 import { useLang } from "@/i18n/LanguageContext";
 import { haptic } from "@/lib/haptic";
+import { Building } from "./Building";
+import { LiveIcon } from "./LiveIcon";
 import { Brand } from "./parts";
+import { Scene } from "./Scene";
 import { Topic } from "./Topic";
 
 type Direction = "left" | "right";
@@ -17,7 +21,7 @@ type Direction = "left" | "right";
  * Those uploads are always stored as PNG, with or without a background, so the file name does not tell a cut-out from a
  * photo: the picture's box is the picture itself and its shadow follows whatever is opaque, which suits both.
  */
-const Figure = ({ card }: { card: QuizCard }) => {
+const Figure = ({ card, live, x }: { card: QuizCard; live: boolean; x: MotionValue<number> }) => {
   const [ratio, setRatio] = useState(1);
   const [broken, setBroken] = useState(false);
   return card.image_url && !broken
@@ -27,7 +31,7 @@ const Figure = ({ card }: { card: QuizCard }) => {
           onLoad={(e) => setRatio(e.currentTarget.naturalWidth / (e.currentTarget.naturalHeight || 1))} onError={() => setBroken(true)}
         />
       </span>
-    : <span className={`k-live is-${card.tag}`}><span className="k-shade"><Topic tag={card.tag} className={`k-fig is-${card.tag}`} /></span></span>;
+    : <LiveIcon tag={card.tag} live={live} x={x} />;
 };
 
 interface CardProps {
@@ -59,6 +63,7 @@ const Card = ({ card, up, leaving, hint, lean, onAnswer }: CardProps) => {
   const noScale = useTransform(no, [0, 1], [0.7, 1]);
   const figure = useTransform(x, [-50, -12, 12, 50], [0, 1, 1, 0]); // the answer takes the object's place
   const drift = useTransform(x, [-200, 200], [-26, 26]); // the object stands in front of the card: it moves a little more
+  const depth = useTransform(x, [-200, 200], [12, -12]); // and what is behind the object a little less
   useMotionValueEvent(x, "change", (v) => lean.set(v));
 
   // The first card moves once, a little, and comes back: this is something you can push. (It replaces the tutorial.)
@@ -93,6 +98,7 @@ const Card = ({ card, up, leaving, hint, lean, onAnswer }: CardProps) => {
       onDragStart={() => setHeld(true)} {...swipe}
     >
       <div className="k-art">
+        <motion.div className="k-scene" style={{ x: still ? 0 : depth, opacity: answering ? figure : 1 }}><Scene tag={card.image_url ? undefined : card.tag} /></motion.div>
         <motion.div className="k-figbox" style={{ x: still ? 0 : drift, opacity: answering ? figure : 1 }}>
           <motion.div
             className="k-arrival"
@@ -100,7 +106,7 @@ const Card = ({ card, up, leaving, hint, lean, onAnswer }: CardProps) => {
             animate={up || still ? { y: 0, scale: 1, rotate: 0, opacity: up ? 1 : 0 } : undefined}
             transition={{ type: "spring", stiffness: 300, damping: 17, delay: 0.05, opacity: { duration: 0.12, delay: 0.05 } }}
           >
-            <Figure card={card} />
+            <Figure card={card} live={up && !leaving} x={x} />
           </motion.div>
         </motion.div>
         {answering && (
@@ -134,6 +140,13 @@ const Answer = ({ side, lean, onPress }: { side: Direction; lean: MotionValue<nu
   );
 };
 
+/** A topic the visitor said yes to: it waits on the line of steps and goes from there into the reasons of the match. */
+const Pick = ({ tag }: { tag: string }) => {
+  const ref = useRef<HTMLSpanElement>(null);
+  useGlide(ref, `topic-${tag}`);
+  return <span className="k-pick"><span ref={ref}><Topic tag={tag} /></span></span>;
+};
+
 const Quiz = ({ onComplete, cards: fromDatabase }: { onComplete: (answers: Record<number, boolean>) => void; cards?: QuizCard[] }) => {
   const { t } = useLang();
   const { cards, currentIndex, exitDirection, transitioning, handleSwipe } = useQuiz(onComplete, fromDatabase);
@@ -141,6 +154,7 @@ const Quiz = ({ onComplete, cards: fromDatabase }: { onComplete: (answers: Recor
   const lean = useMotionValue(0);
   const behind = useTransform(lean, [-300, 300], [8.5, 2.5]); // the glass behind gives way a little, against the card
   const answered = useRef(-1);
+  const [picked, setPicked] = useState<ReadonlySet<number>>(new Set());
 
   useEffect(() => {
     const back = animate(lean, 0, { duration: 0.25, ease: "easeOut" });
@@ -153,6 +167,7 @@ const Quiz = ({ onComplete, cards: fromDatabase }: { onComplete: (answers: Recor
     if (transitioning || answered.current >= currentIndex) return;
     answered.current = currentIndex;
     haptic(direction === "right" ? 45 : 30);
+    if (direction === "right") setPicked((all) => new Set(all).add(currentIndex));
     if (still) lean.set(direction === "right" ? 60 : -60);
     handleSwipe(direction);
   };
@@ -164,7 +179,8 @@ const Quiz = ({ onComplete, cards: fromDatabase }: { onComplete: (answers: Recor
   return (
     <main className="k-screen k-quiz">
       <div className="k-top"><Brand /><p className="k-count">{t.quiz.questionOf(currentIndex + 1, cards.length)}</p></div>
-      <div className="k-deck" aria-live="polite">
+      <Building place="wall" sun={currentIndex / Math.max(1, cards.length - 1)} />
+      <div className={`k-deck ${transitioning && currentIndex + 1 === cards.length ? "is-over" : ""}`} aria-live="polite">
         <motion.div className="k-behind" style={{ rotate: still ? 5.5 : behind }} aria-hidden />
         {deck.map((card) => {
           const current = card === cards[currentIndex];
@@ -179,7 +195,10 @@ const Quiz = ({ onComplete, cards: fromDatabase }: { onComplete: (answers: Recor
       <Answer side="left" lean={lean} onPress={() => answer("left")} />
       <Answer side="right" lean={lean} onPress={() => answer("right")} />
       <div className="k-foot">
-        <div className="k-progress" aria-hidden>{cards.map((c, i) => <i key={c.id} className={i <= currentIndex ? "is-in" : ""} />)}</div>
+        <div className="k-steps" aria-hidden>
+          <div className="k-progress">{cards.map((c, i) => <i key={c.id} className={i > currentIndex ? "" : i === currentIndex && !transitioning ? "is-in is-now" : "is-in"} />)}</div>
+          <div className="k-picks">{cards.map((c, i) => <i key={c.id}>{picked.has(i) && <Pick tag={c.tag} />}</i>)}</div>
+        </div>
         <p className="k-note">{t.quiz.hint}</p>
       </div>
     </main>

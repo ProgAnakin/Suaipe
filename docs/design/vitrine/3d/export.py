@@ -1,4 +1,4 @@
-"""The glass pieces: PNG → the app's webp files (the places: export_worlds.py); the soft blue shadow of the showroom is baked in, so the iPad has no filter to compute"""
+"""The glass pieces: PNG → the app's webp files; the soft blue shadow of the showroom is baked in, so the iPad has no filter to compute"""
 from PIL import Image,ImageFilter,ImageChops,ImageEnhance
 import os
 H=os.path.dirname(os.path.abspath(__file__))+'/'; D=H+'../../../../src/assets/kiosk/'; os.makedirs(D,exist_ok=True)

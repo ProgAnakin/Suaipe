@@ -1,15 +1,15 @@
 /* Success, the hand-over to the shop: the same showroom, now with the glass e-mail beside the product, and on the white card
    (the one the questions were on) the two things to do next. */
 .k-success{--act:calc(var(--h-cta) + var(--f-note)*1.35 + 40px + var(--safe-bottom))}
-.k-success .k-hand{position:absolute;z-index:2;left:30%;width:78%;top:19%;bottom:calc(var(--act) + 190px)}
+.k-success .k-hand{position:absolute;z-index:2;left:43%;width:56%;top:19%;bottom:calc(var(--act) + 190px)}
 .k-success .k-stage{inset:0}
-.k-success .k-product{width:60%;transform-origin:50% 100%}
+.k-success .k-product{width:54%;transform-origin:50% 100%}
 /* on the podium, in front of the product: percentages of the padding follow the width, as the podium's height does */
 .k-success .k-mail{position:absolute;z-index:3;left:8%;right:0;bottom:0;padding-bottom:17%;pointer-events:none}
 .k-success .k-mail img{width:38%;display:block}
 .k-success .k-copy{position:absolute;z-index:3;inset:calc(max(var(--top),var(--safe-top) + 10px) + var(--logo)) var(--m) calc(var(--foot) + var(--safe-bottom));display:grid;grid-template:minmax(0,1fr) auto auto auto/minmax(0,1fr)}
 
-.k-success .k-told{width:44%;min-height:0;padding-top:calc(var(--gap)*1.9)}
+.k-success .k-told{display:flex;flex-direction:column;width:44%;min-height:0;padding-top:calc(var(--gap)*1.9)}
 .k-success h1{font-size:calc(var(--f-h1)*1.2*var(--sz,1))}
 .k-success .k-lead{margin-top:var(--gap)}
 /* a long address may take a second line, never letters too small to check */
@@ -27,7 +27,7 @@
 .k-success .k-hint{margin-top:var(--under);text-wrap:balance;text-align:center}
 
 @media (orientation:landscape){
-  .k-success .k-hand{left:46%;width:53%;top:12%;bottom:3%}
+  .k-success .k-hand{left:auto;right:4vw;width:min(47vw,66vh);top:15%;bottom:3%}
   .k-success .k-copy{right:auto;width:43%}
   .k-success .k-told{width:auto;padding-top:calc(var(--gap)*1.4)}
   .k-success .k-next ol{flex-direction:column;gap:calc(var(--gap)*.5)}
@@ -39,13 +39,14 @@
   .k-success .k-lead,.k-success .k-inside{margin-top:10px}
   .k-success .k-next{padding-block:var(--gap)}
 }
-@media (min-width:600px) and (max-width:999px) and (orientation:portrait) and (max-height:1060px){.k-success .k-hand{left:36%;width:74%}.k-success .k-told{width:42%}}
+@media (min-width:600px) and (max-width:999px) and (orientation:portrait) and (max-height:1060px){.k-success .k-told{width:42%}}
 @media (max-width:599px){
   .k-success h1{font-size:calc(var(--f-h1)*var(--sz,1))}
   .k-success .k-told{width:auto;padding-top:var(--gap)}
   .k-success .k-lead,.k-success .k-inside{margin-top:8px}
   .k-success .k-inside b{display:inline}
   .k-success .k-hand{left:16%;width:80%;top:32%;bottom:calc(var(--act) + 178px)}
+  .k-success .k-set>img{transform:scale(.6);transform-origin:50% 79.6%} /* below the words */
   .k-success .k-next ol{flex-direction:column;gap:6px}
   .k-success .k-next b{width:.62em}
 }

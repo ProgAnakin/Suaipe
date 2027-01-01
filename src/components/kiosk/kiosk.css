@@ -34,10 +34,9 @@
 /* what Safari shows under its own bar and past the edges of the page */
 html:has(.kiosk),html:has(.kiosk) body{background:#DEE9FD}
 
-/* ── the room: a wall lit from the upper left, a lighter floor ── */
+/* ── the room: a wall lit from the upper left; the floor and the openings are in building.css ── */
 .kiosk{position:fixed;inset:0;display:flex;flex-direction:column;overflow:hidden;overflow:clip;color:var(--night);font:500 var(--f-body)/1.35 Outfit,system-ui,sans-serif;
-  background:radial-gradient(95% 75% at 12% 4%,#E3EDFF 0,rgba(227,237,255,0) 100%),linear-gradient(155deg,#D3E1FA 10%,#B4C7EC 78%)}
-.kiosk::before{content:"";position:absolute;inset:auto 0 0;height:var(--floor);background:linear-gradient(180deg,rgba(222,233,251,0),#D6E3F9 22%,#DFEAFC 60%,#CBDAF4)}
+  background:radial-gradient(95% 75% at 12% 4%,#E3EDFF 0,rgba(227,237,255,0) 100%),linear-gradient(155deg,#D6E3FB 10%,#BDCEF0 82%)}
 .kiosk :is(h1,h2,h3,p,button,input,label,b,strong){font-family:inherit}
 .kiosk button{cursor:pointer;touch-action:manipulation}
 .kiosk :focus-visible{outline:4px solid var(--night);outline-offset:4px;border-radius:8px}

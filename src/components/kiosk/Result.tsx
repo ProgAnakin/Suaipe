@@ -1,6 +1,8 @@
 import "./result.css";
 import type { Product } from "@/data/products";
+import { useRef } from "react";
 import { useFitText } from "@/hooks/useFitText";
+import { useGlide } from "@/hooks/useGlide";
 import { useResultActions } from "@/hooks/useResultActions";
 import { useWholeLines } from "@/hooks/useWholeLines";
 import { useLang } from "@/i18n/LanguageContext";
@@ -28,6 +30,21 @@ interface ResultProps {
 /** The showroom has room for one thought: the first sentence of the catalogue's description, whole. */
 const firstSentence = (text: string) => /^.{20,}?[.!?](?=\s)/s.exec(text.trim())?.[0] ?? text;
 
+/** The reason comes from the step where the visitor said yes to it. */
+const Reason = ({ tag, place, children }: { tag: string; place: number; children: string }) => {
+  const icon = useRef<HTMLSpanElement>(null);
+  useGlide(icon, `topic-${tag}`, "", () => icon.current?.animate([{ opacity: 0, transform: "scale(.6)" }, {}], { duration: 400, delay: 400, fill: "backwards", easing: "ease-out" }),
+    { delay: place * 90, duration: 620 }); // one after the other: where their ways cross they do not meet
+  return <li className="k-chip"><span ref={icon} className="k-from"><Topic tag={tag} /></span><span className="k-word">{children}</span></li>;
+};
+
+/** What the code is worth. On the next screen it goes into the envelope. */
+const Percent = ({ children }: { children: string }) => {
+  const ref = useRef<HTMLElement>(null);
+  useGlide(ref, "code");
+  return <b ref={ref} className="k-num">{children}</b>;
+};
+
 const Result = ({ product, discount, itemsText, reasons, userName, userEmail, onClaim, onChangeEmail, claiming, claimError }: ResultProps) => {
   const { t } = useLang();
   const a = useResultActions({ userEmail, claiming, onClaim, onChangeEmail });
@@ -46,7 +63,7 @@ const Result = ({ product, discount, itemsText, reasons, userName, userEmail, on
   return (
     <main className="k-screen k-result">
       {/* the words first, then the match comes down */}
-      <Stage product={product} alt={product.name} delay={430} />
+      <Stage product={product} alt={product.name} delay={300} place="match" around={reasons} />
       <div className="k-top"><Brand /></div>
       <div className="k-copy">
         <section className="k-offer">
@@ -55,7 +72,7 @@ const Result = ({ product, discount, itemsText, reasons, userName, userEmail, on
           <div className="k-about">{kind && <b>{kind}</b>}<span ref={description}>{firstSentence(product.description)}</span></div>
           <div className="k-cost">
             <p ref={priceFit} className="k-price k-num">{price.main}{price.cents && <sup>{price.cents}</sup>}</p>
-            {discount > 0 && <p className="k-off"><b className="k-num">−{discount}%</b><span>{condition}{term && <br />}{term}</span></p>}
+            {discount > 0 && <p className="k-off"><Percent>{`−${discount}%`}</Percent><span>{condition}{term && <br />}{term}</span></p>}
           </div>
         </section>
 
@@ -64,7 +81,7 @@ const Result = ({ product, discount, itemsText, reasons, userName, userEmail, on
           {reasons.length > 0 ? (
             <>
               <p className="k-note">{t.result.because}</p>
-              <ul ref={chips}>{reasons.slice(0, 3).map((tag) => <li key={tag} className="k-chip"><Topic tag={tag} />{t.categories[tag] ?? tag}</li>)}</ul>
+              <ul ref={chips}>{reasons.slice(0, 3).map((tag, i) => <Reason key={tag} tag={tag} place={i}>{t.categories[tag] ?? tag}</Reason>)}</ul>
             </>
           ) : <p className="k-none">{t.result.noneMatched}</p>}
         </div>

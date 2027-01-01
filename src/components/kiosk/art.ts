@@ -4,7 +4,7 @@ import no from "@/assets/kiosk/btn-no.webp";
 import yes from "@/assets/kiosk/btn-yes.webp";
 import mail from "@/assets/kiosk/mail.webp";
 
-const topics = Object.values(import.meta.glob<string>("@/assets/kiosk/t-*.webp", { eager: true, import: "default" }));
+const topics = Object.values(import.meta.glob<string>(["@/assets/kiosk/t-*.webp", "@/assets/kiosk/r-*.webp", "@/assets/kiosk/rig-*.webp"], { eager: true, import: "default" }));
 
 let kept: HTMLImageElement[] | null = null;
 

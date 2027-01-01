@@ -19,8 +19,14 @@ export function land(box: HTMLElement | null, podium: HTMLElement | null, delay:
     { ...all, duration: 720 },
   );
   // the shadow gathers under it as it comes closer
-  box.animate([{ opacity: 0, transform: "scaleX(.4)" }, { opacity: 1, transform: "none", offset: 0.5 }, { opacity: 1 }], { ...all, duration: 720, pseudoElement: "::before" });
+  const flat = getComputedStyle(box, "::before").transform.replace("none", "");
+  box.animate([{ opacity: 0, transform: `${flat} scaleX(.4)` }, { opacity: 1, transform: `${flat} scaleX(1)`, offset: 0.5 }, { opacity: 1 }], { ...all, duration: 720, pseudoElement: "::before" });
   if (!podium) return;
+  // the match only: the ring runs from under the product to the edge of the podium
+  box.parentElement?.querySelector(".k-chosen")?.animate(
+    [{ opacity: 0, transform: "scale(.42)", easing: "cubic-bezier(.15,.7,.3,1)" }, { opacity: 1, offset: 0.08 }, { opacity: 0.9, offset: 0.55 }, { opacity: 0, transform: "none" }],
+    { delay: delay + 350, duration: 900, fill: "backwards" },
+  );
   const own = getComputedStyle(podium).transform.replace("none", "");
   podium.animate(
     [{ transform: `translateY(0) ${own}`, easing: "ease-out" }, { transform: `translateY(2.2%) ${own}`, offset: 0.35, easing: "ease-in-out" }, { transform: `translateY(0) ${own}` }],

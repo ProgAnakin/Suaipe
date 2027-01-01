@@ -10,7 +10,7 @@ const STILL_WARM_MS = 400;
  * instead of vanishing and coming back. `what` tells two things in the same role apart: another product does not travel, it arrives
  * (`onArrive`).
  */
-export function useGlide(ref: RefObject<HTMLElement | null>, name: string, what = "", onArrive?: () => void) {
+export function useGlide(ref: RefObject<HTMLElement | null>, name: string, what = "", onArrive?: () => void, { delay = 0, duration = 850 } = {}) {
   const still = useReducedMotion();
   useLayoutEffect(() => {
     const el = ref.current;
@@ -23,7 +23,7 @@ export function useGlide(ref: RefObject<HTMLElement | null>, name: string, what 
         const origin = "0 0";
         el.animate(
           [{ transformOrigin: origin, transform: `translate(${from.box.x - to.x}px,${from.box.y - to.y}px) scale(${from.box.width / to.width}) ${own}` }, { transformOrigin: origin, transform: `translate(0,0) scale(1) ${own}` }],
-          { duration: 850, easing: "cubic-bezier(.6,0,.12,1)" },
+          { delay, duration, easing: "cubic-bezier(.6,0,.12,1)", fill: "backwards" },
         );
       } else onArrive?.();
     }

@@ -308,8 +308,9 @@ const Index = () => {
     void refreshStartupData();
 
     const dueForRefresh = (minGapMs: number) => Date.now() - lastLoadAtRef.current >= minGapMs;
+    // half a minute of slack: the gap counts from the END of a load, and a slow one must not cost the next turn
     const idleTimer = setInterval(() => {
-      if (screenRef.current === "splash" && dueForRefresh(STARTUP_REFRESH_INTERVAL_MS - 1000)) void refreshStartupData();
+      if (screenRef.current === "splash" && dueForRefresh(STARTUP_REFRESH_INTERVAL_MS - 30_000)) void refreshStartupData();
     }, STARTUP_REFRESH_INTERVAL_MS);
     const onVisible = () => {
       if (document.visibilityState === "visible" && screenRef.current === "splash" && dueForRefresh(STARTUP_REFRESH_MIN_GAP_MS)) {
@@ -396,6 +397,7 @@ const Index = () => {
     : [];
   const itemsText = items.map((item) => t.result.items[item]).join(", ");
   const reasons = matchedProduct ? matchReasons(matchedProduct.tags, quizAnswers, tagMap ?? STATIC_TAG_MAP) : [];
+  const quizTopics = quizCards?.length ? quizCards.map((card) => card.tag) : Object.values(STATIC_TAG_MAP);
   const storeHasDiscount = (activeProductIds ? [...activeProductIds] : []).some((id) => offeredDiscount(discountOverrides[id]) > 0);
 
   // Email is collected on the welcome screen — user.email is already set when
@@ -554,7 +556,7 @@ const Index = () => {
                 {screen === "splash" && <Attract onComplete={handleSplashComplete} hasDiscount={storeHasDiscount} products={storeProducts} onShow={(p) => { heroRef.current = p; }} />}
                 {screen === "welcome" && (
                   <Welcome onStart={handleStart} settingsLoadFailed={settingsLoadFailed} hasDiscount={storeHasDiscount} onStaffDone={handleStaffDone}
-                    product={heroRef.current ?? storeProducts[0]} questionCount={quizCards?.length ?? MAX_ACTIVE_QUIZ_CARDS} />
+                    product={heroRef.current ?? storeProducts[0]} topics={quizTopics} />
                 )}
                 {screen === "loading_quiz" && <Loading />}
                 {screen === "quiz" && <Quiz onComplete={handleQuizComplete} cards={quizCards ?? undefined} />}
@@ -563,7 +565,7 @@ const Index = () => {
                     onClaim={handleClaim} onChangeEmail={(email) => setUser((u) => ({ ...u, email }))} claiming={claiming} claimError={claimError} />
                 )}
                 {screen === "success" && matchedProduct && (
-                  <Success email={user.email} userName={user.nome} product={matchedProduct} items={items} queued={claimQueued} onRestart={handleRestart} />
+                  <Success email={user.email} userName={user.nome} product={matchedProduct} items={items} reasons={reasons} queued={claimQueued} discount={discount} onRestart={handleRestart} />
                 )}
               </Frame>
             </AnimatePresence>

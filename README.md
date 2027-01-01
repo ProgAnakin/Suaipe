@@ -6,7 +6,7 @@
 
 [![CI](https://github.com/ProgAnakin/Suaipe/actions/workflows/ci.yml/badge.svg)](https://github.com/ProgAnakin/Suaipe/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/badge/version-2.0.1-0A48D8)](./CHANGELOG.md)
-[![Tests](https://img.shields.io/badge/tests-460%20unit%20%C2%B7%20168%20browser%20%C2%B7%20235%20SQL-0A48D8)](#-quality)
+[![Tests](https://img.shields.io/badge/tests-469%20unit%20%C2%B7%20173%20browser%20%C2%B7%20235%20SQL-0A48D8)](#-quality)
 [![Languages](https://img.shields.io/badge/languages-IT%20EN%20PT%20ES%20FR-4CCAFF)](./src/i18n/translations.ts)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black)](https://react.dev/)
@@ -29,14 +29,14 @@ The shop gets a contact, with consent, and numbers it can use.
 
 <table align="center">
   <tr>
-    <td width="33%"><img src="docs/media/attract.webp" width="100%" alt="The attract screen: a shop window at night, the shop's own products take the stage in turn"/></td>
-    <td width="33%"><img src="docs/media/quiz.webp" width="100%" alt="The quiz: every question is a place of its own, answered with a swipe or a tap"/></td>
-    <td width="33%"><img src="docs/media/match.webp" width="100%" alt="The match: the two halves of the S meet, a lit door opens on the chosen product, and a ticket is printed"/></td>
+    <td width="33%"><img src="docs/media/attract.webp" width="100%" alt="The attract screen: the shop's own products take the podium in turn, in front of a round window"/></td>
+    <td width="33%"><img src="docs/media/quiz.webp" width="100%" alt="The quiz: every question has a living object of its own and is answered with a swipe or a tap"/></td>
+    <td width="33%"><img src="docs/media/match.webp" width="100%" alt="The match: the product lands in its arch, the discount follows, and goes into the envelope"/></td>
   </tr>
   <tr>
-    <td align="center"><b>It calls.</b><br/>A window at night, with the shop's own products.</td>
-    <td align="center"><b>It asks.</b><br/>Eight questions, eight places. A swipe or a tap.</td>
-    <td align="center"><b>It answers.</b><br/>The halves of the S meet once. That is the match.</td>
+    <td align="center"><b>It calls.</b><br/>The shop's own products, in turn.</td>
+    <td align="center"><b>It asks.</b><br/>Eight questions. A swipe or a tap.</td>
+    <td align="center"><b>It answers.</b><br/>One product, and why it is the one.</td>
   </tr>
 </table>
 
@@ -49,14 +49,14 @@ The shop gets a contact, with consent, and numbers it can use.
 
 ## The look
 
-*Vitrine* is Portuguese and French for a shop window. A visit is a short walk: every moment has a place, a light and one thing to press of its own, chosen for what the visitor should
-feel there. The logo stays small, in a corner, and is the subject once: at the match, when its two halves meet.
+*Vitrine* is Portuguese and French for a shop window. Every screen is another corner of one calm, pale-blue building: a round window, a desk, a recess for the cards, an arch for the
+match, the way out. The eight glass topics live in it, and always stand on something. The logo stays small, in a corner.
 
-<img src="docs/media/look-system.jpg" width="100%" alt="The five moments: a shop window at night, a room in the morning, a place per question, a lit door, a counter that prints a ticket"/>
+<img src="docs/media/look-system.jpg" width="100%" alt="The five moments: a round window, a desk, a recess with a question card, an arch with the product, the way out"/>
 
-Each of the eight topics has a place and a glass object, modelled and lit in 3D, that moves the way that thing moves:
+On the cards the topics are alive: 3D parts on a skeleton of springs, so that a weight lands, a leaf bends and a suitcase leans the way those things do, and come to rest again.
 
-<img src="docs/media/places.webp" width="100%" alt="The eight places, moving: music, travel, sport, technology, wellness, style, productivity and recovery"/>
+<img src="docs/media/cards.webp" width="100%" alt="The eight question cards, moving: sport, music, productivity, wellness, travel, technology, style and recovery"/>
 
 Motion always says something, nothing makes a touch wait, and *Reduce Motion* is honoured. The rules, the approved pictures and the 3D sources are in
 [`docs/design/vitrine`](./docs/design/vitrine/README.md).
@@ -76,7 +76,7 @@ Motion always says something, nothing makes a touch wait, and *Reduce Motion* is
   <tr>
     <td align="center"><b>1 · Attract</b></td>
     <td align="center"><b>2 · Welcome</b><br/>language, name, consent</td>
-    <td align="center"><b>3 · Quiz</b><br/>eight places</td>
+    <td align="center"><b>3 · Quiz</b><br/>eight questions</td>
     <td align="center"><b>4 · Match</b><br/>one product</td>
     <td align="center"><b>5 · Done</b><br/>the code is on its way</td>
   </tr>
@@ -294,7 +294,7 @@ npm run dev               # http://localhost:8080
 | Layer | What runs | Where |
 |---|---|---|
 | **Types, lint, build** | `tsc`, ESLint, Vite production build, `npm audit` on production dependencies | every push (GitHub Actions) |
-| **Unit: 460 tests** | matching algorithm, validators, CSV / pagination / search-filter helpers, i18n completeness, hooks, the Edge-Function helpers | every push |
+| **Unit: 469 tests** | matching algorithm, validators, CSV / pagination / search-filter helpers, i18n completeness, hooks, the Edge-Function helpers | every push |
 | **Browser: 167 tests** | the **real kiosk** driven end to end against an in-memory backend that can misbehave: dropped and lost responses, hangs, offline, corrupt device storage, hostile input, 5 languages × the whole visit, up to 20 screen sizes × every screen, in both looks, seeded random-tap chaos, a 12-visit soak; and the staff areas with 2,500 leads | smoke on every push; the brute-force suite as its own (advisory) job |
 | **SQL: 235 checks** | all 67 migrations applied to an empty PostgreSQL, then every role attacks the schema (forged discounts, mass deletion, PIN guessing, cross-store reads…) — the whole suite three times: as shipped, with the second factor enforced, and on a database that had drifted — plus 65 checks of the aal1/aal2 gate | every push |
 

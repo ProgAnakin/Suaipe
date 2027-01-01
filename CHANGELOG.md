@@ -74,8 +74,8 @@ database before reading the warning in [`docs/deployment.md`](docs/deployment.md
 - Order: the site (it holds the logo), the migration, then `supabase functions deploy on-session-created`.
 
 ### Added — "Vitrine", the redesigned kiosk (switched off)
-- A new look for every customer screen, the notices and the staff overlay, built as a walk through places: a shop window at night, a morning room, one place per question, a lit door for
-  the product, a counter that prints the ticket. Each has its own light and its own thing to press; the next one opens from under the finger. The logo is small, and large only at the match.
+- A new look for every customer screen, the notices and the staff overlay: one pale-blue building, another corner of it on every screen, and the eight glass topics standing in it. On the
+  question cards they are alive (3D parts on a skeleton of springs, drawn with WebGL; a device that cannot do it shows the still picture). The logo is small; large only on the locked kiosk.
   Same flow, same data, same guarantees. Rules, pictures and 3D sources: [`docs/design/vitrine`](docs/design/vitrine/README.md). Reduce Motion is honoured.
 - One spacing system on every customer screen, in both looks: messages that fell under the edge of an iPad mini on its side, buttons over the line beside them, texts under 16 px.
 - **Off everywhere** until `VITE_KIOSK_V2_STORES` names a store (or `all`); opening the kiosk once with `?ui=2` / `?ui=1` tries it or backs out of it on one iPad (`?ui=0` forgets the choice).
@@ -93,6 +93,7 @@ database before reading the warning in [`docs/deployment.md`](docs/deployment.md
 ### Fixed
 - **A swipe could be lost** (both looks): when the iPad was stuck for a moment and the whole gesture fell between two painted frames, the drag library never saw it
   begin, and the customer who had pushed the card saw nothing happen. `useSwipeAnswer` follows the same finger from its first touch; one answer per gesture.
+- **The idle kiosk could skip a refresh** (both looks): when the catalogue had taken more than a second to load, the re-read due after five minutes waited until the tenth.
 - Hurrying through the screens could keep three music tracks open at once; one at most now fades out behind the current one (iOS allows few audio contexts).
 
 ### Changed — the kiosk only promises what it delivers

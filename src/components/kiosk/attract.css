@@ -6,8 +6,8 @@
 .k-attract .k-lead{margin-top:.75em;max-width:38vw}
 .k-attract .k-foot{position:absolute;z-index:4;left:var(--m);right:var(--m);bottom:calc(var(--foot) + var(--safe-bottom));display:grid;gap:var(--under)}
 
-.k-attract .k-stage{left:11vw;width:76vw;bottom:calc(var(--act) - 2.2vw);height:min(66vw,44%)}
-.k-attract .k-turn{position:relative;flex:1;min-height:0;width:80%;margin-bottom:-8%}
+.k-attract .k-stage{left:43vw;width:56vw;bottom:calc(var(--act) + 1vw);height:min(66vw,46%)}
+.k-attract .k-turn{position:relative;flex:1;min-height:0;width:69%;margin-bottom:-8%}
 .k-attract .k-product{position:absolute;inset:0;width:auto;margin:0;transform-origin:50% 100%}
 .k-attract .k-product::before{left:50%;right:auto;bottom:-4%;height:100%;aspect-ratio:var(--ratio,1);max-width:86%;border-radius:0;transform:translateX(-50%) scaleX(1.28);background:radial-gradient(closest-side,rgba(20,45,120,.5),rgba(20,45,120,0)) 50% 100%/100% 9% no-repeat}
 .k-attract .k-tag{height:96%;max-width:none;margin-bottom:-4%}
@@ -18,6 +18,7 @@
   .k-attract h1{font-size:calc(var(--f-h1)*1.2*var(--sz,1));max-width:42vw}
   .k-attract .k-lead{max-width:34vw}
   .k-attract .k-stage{left:auto;right:7vw;width:min(47vw,68vh);bottom:4%;height:58%}
+  .k-attract .k-turn{width:76%}
   .k-attract .k-foot{right:auto;width:40vw}
   .k-attract .k-langs{justify-content:space-between;gap:0}
   .k-attract .k-langs button{padding:0 8px}

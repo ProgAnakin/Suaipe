@@ -1,0 +1,33 @@
+/* The building: one wall, one floor, and in every screen another opening in it (Building.tsx, docs/design/vitrine/3d/building.py).
+   Everything here is behind the words and the things, and never takes a touch. */
+.k-set{position:absolute;inset:0;z-index:-1;pointer-events:none}
+/* the plates are drawn with the podium's camera. Percentages of margins follow the width of the stage, as the podium does:
+   1 unit of the 3D scene = 27.27 %, its zero lies 20.75 % above the lower edge of the stage */
+.k-set>img{position:absolute;top:100%;left:50%;max-width:none}
+.k-set.is-window>img{width:147.3%;margin:-157.1% 0 0 -73.63%}
+.k-set.is-window>img+img{opacity:0}
+.k-set.is-match>img{width:152.7%;margin:-157.1% 0 0 -76.36%}
+.k-set.is-door>img{width:152.7%;margin:-157.1% 0 0 -76.36%;transform:scale(.88);transform-origin:50% 79.6%} /* the steps whole, the floor where it was */
+
+/* the floor meets the wall in one line across the whole screen */
+.k-ground{position:absolute;left:-150vw;width:400vw;top:100%;margin-top:-26.9%;height:150vh;background:linear-gradient(180deg,#D3E0F8 0,#DFE9FC 5vh,#E3ECFD 16vh,#D3E0F7 46vh)}
+
+/* a shallow recess with round corners, for what stands in front of the wall without a podium: cut into nine, so it takes any shape.
+   The slice is 1 unit of the picture's 4.5: the corner, the shadow it throws, and the shadow's soft edge */
+.k-recess{--cut:190px;position:absolute;inset:0}
+.k-recess::after{content:"";position:absolute;inset:calc(var(--cut)*-.05);border:solid transparent;border-width:var(--cut);border-image:url("../../assets/kiosk/b-niche.webp") 22.3% fill/var(--cut) stretch;opacity:.75}
+/* the sun on that wall, under its shadows: it goes one step to the right with every question */
+.k-sun{position:absolute;inset:0;border-radius:calc(var(--cut)*.62);overflow:hidden;overflow:clip}
+.k-sun i{position:absolute;inset:-5% auto -5% -14%;width:54%;transition:transform 1.6s cubic-bezier(.45,0,.2,1)}
+.k-sun i::before{content:"";position:absolute;inset:0;transform:skewX(-24deg);background:linear-gradient(90deg,rgba(255,255,255,0) 4%,rgba(255,255,255,.6) 14%,rgba(255,255,255,.6) 64%,rgba(255,255,255,0) 84%)}
+
+@media (prefers-reduced-motion:no-preference){
+  .k-frame:not(.is-leaving) .k-set>img,.k-frame:not(.is-leaving) .k-recess{animation:k-appear .7s ease-out both}
+  /* the sun goes on: the shadow in the window moves a hand's breadth and comes back, in a minute and a half */
+  .k-frame:not(.is-leaving) .k-set.is-window>img{animation:k-appear .7s ease-out both,k-noon 48s .7s ease-in-out infinite alternate}
+  .k-frame:not(.is-leaving) .k-set.is-window>img+img{animation:k-later 48s .7s ease-in-out infinite alternate}
+  .is-leaving :is(.k-set>img,.k-recess){animation:k-out .2s ease-in both}
+}
+@keyframes k-out{to{opacity:0}}
+@keyframes k-noon{to{opacity:0}}
+@keyframes k-later{from{opacity:0}to{opacity:1}}

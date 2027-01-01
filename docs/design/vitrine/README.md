@@ -1,39 +1,56 @@
 # Vitrine: the kiosk's look
 
-A walk through places. Every moment of the visit has a place, a light and one thing to press of its own, chosen for what the visitor should feel
-there. The logo is a signature, small and in a corner; it is the subject once, at the match.
+One calm building of pale blue plaster, and in every screen another opening in the same wall. The eight glass objects of the topics live in it. The logo is a
+signature, small and in a corner.
 
-The first version (`approved.jpg`, 2026-12-25) was one bright showroom with the S behind everything and the same glass bar in the same spot on every screen.
-The owner found it repetitive, and it was: a logo on every wall is not an identity. The glass, the type and the objects stayed; the room did not.
+The first version (`approved.jpg`, 2026-12-25) had the large S behind every screen; the owner liked the blue and was tired of the S. A second one gave every moment a scene and
+colours of its own and went too far. This one keeps the first look (palette, cards, glass, buttons) and changes only what is behind the things. Five ways to do that were
+drawn; the owner chose two of them together: the building and the topics.
 
-## The places
+## The building and the topics
 
-| moment | place | feeling | what is pressed |
-|---|---|---|---|
-| attract | a shop window at night, five lit niches with the shop's own products | curiosity | a round bell, like the one on a counter |
-| welcome | a room in the morning sun | calm, trust | the lower edge of the card itself |
-| quiz | eight places, one per topic: running track, sound, yellow stairs, water, evening sky, circuit, desert room, dunes at night | play, surprise | two round buttons, No and Yes |
-| result | the halves of the S meet once, then a lit door with the product in it | "this is the one" | a yellow coupon |
-| success | a coral room, a counter that prints a ticket | done, carried along | a quiet outlined pill |
-| still there? | dunes at night, the seconds are the moon | no hurry | the same pill |
-| loading, locked | night and the whole S | the brand, alone | nothing |
+| moment | corner of the building (`Building.tsx`) | topics that stand there (`Standing.tsx`) |
+|---|---|---|
+| attract | a round window lit from behind; its shadow moves, 48 s each way | what else the product on the podium is for, on the floor beside it |
+| welcome | a recess above the desk the form lies on | the eight of the questions to come, each on its ledge |
+| quiz | one wide recess for the cards; a patch of sun goes one step right with every question | the card's own object, alive (below); a yes stays on the line of steps |
+| result | an arch in two steps with one thin line of blue glass, the only accent | the topics that got a yes, round the product |
+| success | four low steps to an opening full of light: the way out | the same ones, put down on the white card |
+| still there?, loading | wall and floor | |
 
-The next screen opens as a circle from the button that was pressed. PIN and staff overlay: a pale room without the S.
+- The floor is one line across the screen and travels to its height on the next one. Wall, floor and podium are seen by one camera: the pictures are placed in % of the podium's width.
+- The pictures hold light and shade only, with transparency: each scene is rendered empty and built, and the difference is kept. There is no edge that could show.
+- A piece always **stands** on something. It is put down once, after the product has landed, and then it is still. Where there is no room it is left out, never squeezed in.
+- A topic a manager invents has the shopping bag (`t-plain`, `r-plain`) until it gets an object.
 
 ## Rules
 
-- **One feeling, one place, one thing to press per screen.** Two screens in a row share neither ground nor shape of button. A new screen gets a place, not a background.
-- **The logo**: small in the corner; large only at the match, while loading and when the kiosk is locked. Wherever it is large it is whole and entirely on screen
-  (`e2e/kiosk-layout.spec.ts` checks both). The same in pictures (README, marketing): once, small.
+- **The logo**: small in the corner of every screen; large only when the kiosk is locked, whole and entirely on screen (`e2e/kiosk-layout.spec.ts` checks both).
+  The same in pictures (README, marketing): once, small.
 - **One product, large, real.** Never a demonstration product; no product known yet → the topic objects.
-- **Material**: blue glass = the topics and the logo. Everything else belongs to its place.
-- **Colours** (`kiosk.css`): logo blue `#0A48D8`, cyan `#4CCAFF`, night `#071A55` (text), `#33477F` (secondary text), light `#DCE7F7`, white; the warm half, only in places
-  and on the coupon: coral, tangerine, sun yellow, sand. Words are night on a light place and white on a dark one (`isDark` in `places.ts`), never in between.
+- **Colours** (`kiosk.css`): logo blue `#0A48D8`, cyan `#4CCAFF`, night `#071A55` (text), `#33477F` (secondary text), light `#DCE7F7`, white. Nothing else.
 - **Type**: Outfit 500/600/700, served by the app. Nothing under 16 px, nothing tappable under 48 px.
 - **Two layouts per screen**: portrait, and a landscape of its own. Six size classes in `kiosk.css` (one for portrait iPads with Safari's bars); the page never scrolls.
-- **Motion** says something: the place comes from under the finger, the object of a topic moves as that thing moves, the halves meet because it is a match, the ticket is printed because
-  the code is on its way. `transform`/`opacity`/`clip-path` only, never a touch made to wait, Reduce Motion is honoured.
+- **Motion** says something, in `transform`/`opacity`/`clip-path` only; never a touch made to wait; Reduce Motion is honoured.
 - **Only what is true**: no match %, stars or urgency; a code is mentioned only where the store gives a discount.
+
+## What moves, and what it says
+
+Behind the object of a question (`Scene.tsx`, `scene.css`): one pale line and one light that belong to the topic. Rings where the weight lands, sound from cup to cup, a signal from a pin of the
+chip to its pad. They come out after the object, run for at most half of the time and rest. Their rounds are those of the skeletons (`every` in `rigs.ts`): change them together.
+
+The moments of the visit (`moments.css`): the product lands on the podium and the podium takes the weight · the button goes down by itself, "press me" · START with something missing moves exactly
+that field · a yes leaves its topic on the line · those topics fly into the reasons of the match · the podium answers the match with a ring, the price follows, the discount comes out of the
+price · the discount goes into the envelope, "the code is in the e-mail" (not when the lead waits on the iPad) · a light runs under the address, "check it".
+
+## The live objects of the quiz
+
+On the card that waits for an answer, the topic's object is alive: `LiveIcon.tsx` shows the still picture at once and, when the card has landed, the same object on a
+skeleton (`live-icon.ts` draws it, `rigs.ts` says what bends and when). The parts come from the same models as the stills: `3d/rig_bake.py` renders every part with and
+without the others and measures its depth, `3d/export_rigs.py` packs them (`rig-<topic>.webp`, `rig-data.json`) and prints how far they are from the still. At rest the two are the
+same picture, so **after a change of a model export both** (`export.py`, then `export_rigs.py`). Springs, not key frames: a beat sends them somewhere, they come back by themselves.
+No WebGL, a slow device, an unknown topic: the still floats. Reduce Motion, a picture a manager uploaded: the picture, still. `src/__tests__/liveIcon.test.ts` proves that no part tears or folds
+and that each is at rest before its next beat. A ninth topic: `t_<name>` in `assets.py`, its parts in `LAYERS` of `rig_bake.py`, a rig in `rigs.ts`.
 
 ## Spacing and type
 
@@ -52,12 +69,11 @@ Tokens at the top of `kiosk.css`; a new screen uses them and brings no distance 
 
 ## Where it lives
 
-`src/components/kiosk/`: `kiosk.css` + `parts.tsx` + `Topic.tsx` are shared; `places.ts` says which place belongs to which topic, `Place.tsx` draws it; every screen has its own `.tsx` + `.css`.
-Motion: `motion.css` (all keyframes), `Sculpture.tsx` (the two halves, and their meeting), `Frame.tsx` (the circle a screen opens from), `land.ts` (the product touching the podium),
-`src/hooks/useGlide.ts` (what travels from one screen to the next). Screens use `overflow: clip`: a merely hidden one can be scrolled by the browser and stays crooked.
-Pictures: `src/assets/kiosk/`, rendered from `3d/` with Blender's Python module: `assets.py` + `export.py` = the glass objects, the halves, the podium; `worlds.py` + `export_worlds.py` = the
-places (`w-*`, with their object `o-*` as a layer of its own that can move), the rooms, the niches and the two buttons (how to run: top of each file). A new topic needs a `t_<name>` in `assets.py`,
-a place in `worlds.py` and a line in `places.ts`; until then it stands in the plain blue place. After an export of the two halves, run `3d/lip.py` once.
+`src/components/kiosk/`: `kiosk.css` + `parts.tsx` + `Topic.tsx` are shared; `Building.tsx` and `Standing.tsx` are the background; every screen has its own `.tsx` + `.css`.
+Motion: `motion.css` (passages between screens), `moments.css`, `scene.css`, `land.ts` (the product touching the podium), `src/hooks/useGlide.ts` (what travels from one screen to the next).
+Screens use `overflow: clip`: a merely hidden one can be scrolled by the browser and stays crooked.
+Pictures: `src/assets/kiosk/`, rendered from `3d/` with Blender's Python module (how to run: top of each file): `assets.py` + `export.py` = the glass objects, the podium, the halves of the S (after
+them run `lip.py` once); `building.py` + `export_building.py` = `b-*`; `standing.py` + `export_standing.py` = `r-*`; `rig_bake.py` + `export_rigs.py` = `rig-*`.
 
 **Safari on the iPad paints differently from every other browser we test in** (measured on iPadOS 26.2). Two rules came out of it:
 no `drop-shadow()` that reaches past the box of the element that casts it (it is cut there: use `box-shadow`, or a wrapper with room for

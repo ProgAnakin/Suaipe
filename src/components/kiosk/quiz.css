@@ -3,6 +3,10 @@
   grid-template:"top top" auto "deck deck" minmax(0,1fr) "no yes" auto "foot foot" auto/1fr 1fr}
 .k-quiz .k-top{grid-area:top;z-index:1}
 /* where the halves come from when they meet on the match: during the questions they are out of the room */
+/* a wide recess holds the card (and, in landscape, the answers): half a margin from the edges of the screen */
+.k-quiz .k-set{position:relative;inset:auto;z-index:0;grid-area:deck}
+.k-quiz .k-recess{inset:calc(var(--rise)*.3) calc(var(--m)*.5) calc(var(--gap)*.5)}
+.k-quiz .k-ground{margin-top:0}
 .k-quiz .k-count{font-size:var(--f-body);font-weight:600}
 
 /* the card: a thick white tile, its corners cut from the render, a sheet of the logo's glass behind it */
@@ -30,6 +34,13 @@
    drop-shadow at the box of the element that casts it. The negative margins give that room back, so nothing moves. */
 .k-quiz .k-shade{--up:20%;--side:calc(34% + 110px);--down:calc(20% + 110px);flex:none;box-sizing:content-box;width:100%;height:100%;display:flex;align-items:flex-start;
   padding:var(--up) var(--side) var(--down) var(--up);margin:calc(-1*var(--up)) calc(-1*var(--side)) calc(-1*var(--down)) calc(-1*var(--up));filter:drop-shadow(26px 34px 26px rgba(28,62,170,.24))}
+/* a live object (LiveIcon.tsx) draws itself and its shadow, on a canvas as large as that room */
+.k-quiz .k-live{width:100%;height:100%;display:flex;align-items:flex-start}
+.k-quiz .k-shade{position:relative}
+.k-quiz .k-shade canvas{position:absolute;inset:0;width:100%;height:100%}
+.k-quiz .k-live:not(.is-rigged) canvas{display:none}
+.k-quiz .is-rigged .k-shade{filter:none}
+.k-quiz .is-rigged .k-fig{visibility:hidden}
 /* the renders are square; the flat objects would look small in it */
 .k-quiz .k-fig.is-sport{transform:translateY(-4%) scale(var(--widest));transform-origin:0 50%}
 .k-quiz .k-fig.is-style{transform:translateY(-2%) scale(var(--widest));transform-origin:0 50%}
@@ -65,6 +76,7 @@
   .k-quiz{--pad:52px;--rise:44px;grid-template:"top top top" auto "no deck yes" minmax(0,1fr) "foot foot foot" auto/1fr minmax(0,620px) 1fr}
   .k-quiz{--h-answer:128px}
   .k-quiz .k-deck{width:100%;margin-bottom:calc(var(--gap)*.8)}
+  .k-quiz .k-set{grid-column:1/-1}
   /* beside the object, so that the card can slide under them without hiding a word of the question */
   .k-quiz .k-reply{align-self:center;top:-5vh}
 }

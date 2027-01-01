@@ -12,12 +12,7 @@ def view(center,H=5.6,camz=1.8,d=14):
     lens=d*24/H; return cam((0,-d,camz),(0,0,camz),lens,(0,(center-camz)/H))
 def dumbbell(mat,mat2,loc,s=1,rot=(0,0,0)):
     e=add(bpy.data.objects.new('e',None)); e.location=loc; e.rotation_euler=rot; e.scale=(s,)*3
-    def hexp(r,k=.22):
-        P=[]; 
-        for i in range(6):
-            a=math.radians(60*i); b=math.radians(60*(i+1)); A=(math.cos(a),math.sin(a)); B=(math.cos(b),math.sin(b))
-            for t in [k+(1-2*k)*j/6 for j in range(7)]: P.append((r*(A[0]*(1-t)+B[0]*t),r*(A[1]*(1-t)+B[1]*t)))
-        return P
+    hexp=lambda r:round_poly([(r*math.cos(math.radians(60*i)),r*math.sin(math.radians(60*i))) for i in range(6)],r*.5) # six soft corners
     parts=[(circle(.13),1.5,0,mat2,.03)]
     for sx in (-1,1): parts+=[(hexp(.62),.36,sx*.62,mat,.1),(hexp(.46),.26,sx*.98,mat,.09)]
     for P,h,x,m,b in parts:
@@ -95,7 +90,9 @@ def t_style():
         P=lens if s>0 else [(-x,y) for x,y in lens][::-1]
         put(e,shape(P,m,.14,.09,(s*.74,0,0),scale=1.06)); put(e,shape(rrect(.13,1.5,.06),w,.07,.045,(s*1.34,.72,.34),(0,0,0)))
     put(e,torus(.2,.075,w,.15,math.pi-.15,(0,0,.12),(math.pi/2,0,0)))
-def t_plain(): obj(2.9); e=grp((0,.0,.3)); put(e,shape([(x*1.25,(y-.5)*1.25) for x,y in pts(0)],G(),.4,.13))
+def t_plain(): # a topic without an object of its own: a shopping bag, the shop itself
+    obj(2.95); m,w=G(),W(); e=grp((.14,.06,.5),z=-.28)
+    put(e,torus(.42,.075,w,0,math.pi,(0,.12,.82),(math.pi/2,0,0)),torus(.42,.075,w,0,math.pi,(0,-.2,.82),(math.pi/2,0,0)),shape(round_poly([(.78,.9),(-.78,.9),(-.92,-.95),(.92,-.95)],[.2,.2,.24,.24]),m,.66,.12))
 def half(i):
     """one of the two pieces of the S, in its own picture: laid over each other they are the sculpture, moved apart it opens"""
     s=reset(int(1400*Q),int(1500*Q),'#cfe0f7',.62,samples=SP); s.render.film_transparent=True

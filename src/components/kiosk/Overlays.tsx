@@ -3,6 +3,7 @@ import { useRef, useState, type SyntheticEvent } from "react";
 import { useFocusTrap } from "@/hooks/useFocusTrap";
 import { WifiOff } from "lucide-react";
 import { useLang } from "@/i18n/LanguageContext";
+import { Building } from "./Building";
 import { CATEGORY_ORDER } from "./categories";
 import { Brand, MainButton, Podium, Sculpture, Title } from "./parts";
 import { StaffPin } from "./StaffPin";
@@ -25,6 +26,7 @@ export const StillThere = ({ seconds, onStay, onRestart }: { seconds: number; on
         <p className="k-lead">{t.inactivity.countdown}</p>
       </div>
       <div className="k-stage">
+        <Building />
         <Podium />
         <div className="k-product"><b key={seconds} className="k-num">{seconds}</b></div>
       </div>
@@ -45,6 +47,7 @@ export const Loading = () => {
       <div className="k-top"><Brand /></div>
       <div className="k-room-say" role="status"><Title lines={3}>{t.quiz.loading}</Title></div>
       <div className="k-stage">
+        <Building />
         <Podium />
         <div className="k-product">{CATEGORY_ORDER.map((tag) => <Topic key={tag} tag={tag} />)}</div>
       </div>

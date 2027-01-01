@@ -9,7 +9,13 @@
 .k-welcome .k-say{grid-area:say;position:relative;z-index:1;padding:clamp(12px,1.8vh,30px) var(--m) 0;min-height:0}
 .k-welcome h1{font-size:calc(var(--f-h2)*.93*var(--sz,1));max-width:44vw}
 .k-welcome .k-say .k-lead{margin-top:.6em;max-width:38vw}
-.k-welcome .k-stage{pointer-events:none;grid-area:say;z-index:3;left:auto;right:9vw;bottom:-6px;width:36vw;height:82%}
+/* the product stands in a recess above the desk the form is on */
+.k-welcome .k-set{display:contents}
+.k-welcome .k-recess{grid-area:say;position:relative;inset:auto;z-index:0;justify-self:end;width:40vw;margin:0 var(--m) -60px 0;--cut:130px}
+/* the desk: its top behind the card, its rounded edge under it, and the button on its front */
+.k-welcome .k-ground{grid-area:go;z-index:0;margin:0;top:calc(var(--m)*-1.7)}
+.k-welcome .k-ground::after{content:"";position:absolute;inset:calc(var(--m)*1.7 + var(--gap)*.5) 0 0;background:linear-gradient(180deg,#F4F8FF 0,#E6EEFD 5px,#CFDDF7 16px,#D6E2F9 90px,#DCE7FB 260px)}
+.k-welcome .k-stage{pointer-events:none;grid-area:say;z-index:3;left:auto;right:calc(var(--m) + 2vw);bottom:-6px;width:36vw;height:82%}
 .k-welcome .k-podium{display:none}
 .k-welcome .k-product{width:100%;margin:0}
 
@@ -49,8 +55,8 @@
 
 .k-welcome .k-go{grid-area:go;position:relative;z-index:3;margin:calc(var(--gap) + 12px) var(--m) 0}
 /* the eight questions ahead: the same line of steps the quiz fills */
-.k-welcome .k-ahead{display:flex;gap:10px;margin:18px 0 0}
-.k-welcome .k-ahead i{flex:1;height:10px;border-radius:5px;box-shadow:inset 0 0 0 2px var(--line)}
+.k-welcome .k-ahead{--piece:104px;display:flex;gap:10px;margin:calc(var(--piece)*.6 + 14px) 0 0}
+.k-welcome .k-ahead i{position:relative;flex:1;height:10px;border-radius:5px;background:linear-gradient(#fff 55%,#dbe7fa);box-shadow:0 5px 10px rgba(38,78,170,.2)}
 
 .k-welcome .k-foot{grid-area:foot;position:relative;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:16px;margin:12px var(--m) 0;min-height:60px}
 .k-welcome .k-store{display:flex;align-items:center;gap:10px;min-height:52px;min-width:52px;text-align:left;font-weight:600;line-height:1.2}
@@ -60,11 +66,16 @@
 .k-welcome .k-long{display:none}
 .k-welcome .k-langs .k-short{display:inline}
 
-@media (max-width:999px) and (orientation:portrait){.k-welcome{--card-r:36px;--pad:28px;--msg:26px;--mail-msg:96px;--h-cta:112px}
+@media (max-width:999px) and (orientation:portrait){.k-welcome{--card-r:36px;--pad:28px;--msg:26px;--mail-msg:96px;--h-cta:104px}
   .k-welcome .k-msg-consent{min-height:52px}
   .k-welcome .k-say .k-lead{max-width:44vw}
   .k-welcome .k-go{margin-top:24px}
-  .k-welcome .k-ahead{margin-top:14px}}
+  .k-welcome .k-ahead{--piece:68px;margin-top:calc(var(--piece)*.6 + 10px)}}
+
+/* Safari's bars take the room the pieces need: the steps stay, empty, and the words above the card keep theirs */
+@media (orientation:portrait) and (max-width:999px) and (max-height:1110px),(orientation:portrait) and (min-width:1000px) and (max-height:1330px){
+  .k-welcome .k-ahead{margin-top:14px}
+  .k-welcome .k-ahead .k-standing{display:none}}
 
 @media (orientation:landscape){
   .k-welcome{--card-w:55vw;--pad:44px;--h-field:106px;--msg:34px;--mail-msg:104px;grid-template:"top card" auto "say card" 1fr "say go" auto "foot go" auto/1fr var(--card-w);padding-top:max(var(--top),calc(var(--safe-top) + 10px))}
@@ -74,18 +85,22 @@
   .k-welcome .k-foot{position:static}
   .k-welcome .k-say .k-lead{max-width:36vw}
   .k-welcome .k-say{padding-right:3vw}
-  .k-welcome .k-stage{z-index:1;grid-area:auto;left:4vw;right:auto;bottom:9%;width:min(33vw,46vh);height:46%}
+  .k-welcome .k-stage{--w:min(33vw,46vh);z-index:1;grid-area:auto;left:calc((97vw + var(--m) - var(--card-w) - var(--w))/2);right:auto;bottom:9%;width:var(--w);height:46%}
   .k-welcome .k-podium{display:block}
+  .k-welcome .k-recess{grid-area:auto;justify-self:stretch;position:absolute;left:var(--m);right:calc(var(--card-w) + 3vw);top:auto;bottom:24%;width:auto;height:36%;margin:0}
+  .k-welcome .k-ground{grid-area:auto;position:absolute;top:79%}
+  .k-welcome .k-ground::after{display:none}
   .k-welcome .k-product{width:80%;margin-bottom:-8%}
   .k-welcome .k-form,.k-welcome .k-go{margin-left:0}
   .k-welcome .k-msg-consent{margin-bottom:auto}
 }
-@media (orientation:landscape) and (max-height:860px){.k-welcome{--card-r:32px;--pad:26px;--h-field:70px;--msg:25px;--mail-msg:94px}}
+@media (orientation:landscape) and (max-height:860px){.k-welcome{--card-r:32px;--pad:26px;--h-field:70px;--msg:25px;--mail-msg:94px}
+  .k-welcome .k-ahead{--piece:80px}}
 
 /* phone: no room for the product; the languages stand beside the logo */
 @media (max-width:599px){
   .k-welcome{--card-r:26px;--pad:16px;--msg:44px;--h-field:52px;--h-cta:74px;--mail-msg:102px;grid-template:"top" auto "say" auto "card" auto "go" auto "foot" 1fr/100%;padding-bottom:calc(8px + var(--safe-bottom))}
-  .k-welcome .k-stage,.k-welcome .k-ahead{display:none}
+  .k-welcome .k-stage,.k-welcome .k-recess,.k-welcome .k-ahead{display:none}
   .k-welcome .k-say{padding-top:14px;padding-bottom:14px}
   .k-welcome h1{max-width:58vw;font-size:calc(31px*var(--sz,1))}
   .k-welcome .k-consent label{min-height:48px}

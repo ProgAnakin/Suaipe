@@ -1,5 +1,5 @@
-/* The pictures for social media. The kiosk is a visit, the feed is a street: what carries over is the type, the blue, the glass objects and the places,
-   never a wallpaper with the logo. One idea per picture, two blocks of colour, the logo small and once. See ../README.md */
+/* The pictures for social media. The kiosk is a visit, the feed is a street: what carries over is the type, the blue, the glass objects,
+   never a wallpaper with the logo. One idea per picture, the logo small and once. See ../README.md */
 @font-face{font-family:Outfit;src:url("../../../src/assets/fonts/outfit-latin-ext.woff2") format("woff2");font-weight:100 900;unicode-range:U+0100-02BA,U+1E00-1E9F,U+20A0-20AB,U+20AD-20C0}
 @font-face{font-family:Outfit;src:url("../../../src/assets/fonts/outfit-latin.woff2") format("woff2");font-weight:100 900}
 *{box-sizing:border-box;margin:0}
@@ -13,12 +13,8 @@ h1{font-weight:700;letter-spacing:-.035em;line-height:.98;z-index:6}
 .logo{display:flex;align-items:center;gap:.32em;font-weight:600;font-size:40px;letter-spacing:-.01em;line-height:1;z-index:8}
 .logo img{height:1.28em}
 .logo.white img{filter:brightness(0) invert(1)}
-.set{left:0;top:0}
-.tang{background:radial-gradient(90% 70% at 20% 0,#FF8E5B 0,rgba(255,142,91,0) 100%),#FF6A36}
-.cream{background:radial-gradient(90% 70% at 20% 0,#FFFAF4 0,rgba(255,250,244,0) 100%),#FFE9D8}
-.nightbg{background:radial-gradient(70% 55% at 50% 62%,#12369c 0,rgba(10,36,120,0) 100%),#050F38}
-.cyan{background:radial-gradient(90% 70% at 15% 0,#8FE0FF 0,rgba(143,224,255,0) 100%),#45C3FB}
 .bluebg{background:radial-gradient(90% 70% at 20% 0,#2467F2 0,rgba(36,103,242,0) 100%),#0A43CC}
+.pale{background:radial-gradient(90% 70% at 10% 0,#F1F6FF 0,rgba(241,246,255,0) 100%),#CFDEF8}
 .paper{background:#fff}
 /* speech */
 .say{--c:#fff;background:var(--c);border-radius:var(--r,90px);font-weight:700;letter-spacing:-.045em;line-height:.93;z-index:4;white-space:nowrap}
@@ -31,26 +27,8 @@ h1{font-weight:700;letter-spacing:-.035em;line-height:.98;z-index:6}
 .plank.top{height:12px;top:-12px;background:linear-gradient(#EDE7EA,#fff);box-shadow:none}
 .row img{position:absolute;bottom:3px}
 .row .sh{position:absolute;bottom:-3px;height:18px;border-radius:50%;background:radial-gradient(closest-side,rgba(40,15,10,.55),rgba(40,15,10,0))}
-.tag{position:absolute;top:10px;width:58px;height:44px;border-radius:9px;background:var(--tang);color:#fff;font-weight:700;font-size:32px;line-height:44px;text-align:center;box-shadow:0 3px 5px rgba(80,30,10,.25)}
 /* the tablet: a plain one of our own, with a real screen of the app in it */
 .tablet{width:var(--tw);padding:calc(var(--tw)*.034);border-radius:calc(var(--tw)*.06);background:linear-gradient(140deg,#2b3350,#0b1026 40%,#141a36);box-shadow:0 0 0 2px #93a6cf,0 40px 80px var(--ts,rgba(4,14,60,.45))}
 .tablet img,.tablet i{display:block;width:100%;aspect-ratio:1024/1366;border-radius:calc(var(--tw)*.026);background:#0c0e16}
 .tablet::after{content:"";position:absolute;inset:0;border-radius:inherit;background:linear-gradient(118deg,rgba(255,255,255,.16),rgba(255,255,255,0) 30%)}
-.tablet.off::after{background:linear-gradient(112deg,rgba(255,255,255,.2) 0,rgba(255,255,255,.07) 34%,rgba(255,255,255,0) 34.2%,rgba(255,255,255,0) 58%,rgba(255,255,255,.06) 58.2%,rgba(255,255,255,.03) 72%,rgba(255,255,255,0) 72.2%)}
-/* the morning through a window, on a yellow table */
-.sun{inset:0;background:radial-gradient(90% 70% at 15% 0,#FFDC7A,rgba(255,220,122,0)),linear-gradient(150deg,rgba(255,255,255,.12),rgba(214,120,0,.25)),#FFC53D}
-.win{inset:0;overflow:hidden;opacity:.5}
-.win i{position:absolute;background:linear-gradient(#FFF1BE,#FFE59A);filter:blur(5px);transform:skewX(-24deg)}
 svg text{font-family:Outfit}
-/* one of the kiosk's places, full bleed, and what stands in it */
-.world{overflow:hidden}
-.world img{position:absolute;max-width:none}
-/* the photograph with the bag */
-.photo{left:-20px;top:402px;width:1171.2px;height:1561.6px}
-/* the README's boards */
-.tile{overflow:hidden;border-radius:26px;box-shadow:0 14px 30px rgba(7,26,85,.22)}
-.tile b{position:absolute;left:22px;bottom:16px;font-weight:600;font-size:26px;letter-spacing:-.015em;color:#fff;z-index:2}
-.tile img{position:absolute;max-width:none}
-.colour{width:120px;font-size:19px;line-height:1.35;color:var(--sub)}
-.colour i{display:block;height:120px;border-radius:22px;margin-bottom:12px;box-shadow:inset 0 0 0 1px rgba(7,26,85,.08)}
-.colour b{display:block;font-weight:600;font-size:23px;letter-spacing:-.015em;color:var(--night)}
