@@ -379,6 +379,21 @@ test.describe("claiming the match", () => {
 });
 
 test.describe("welcome form", () => {
+  test("taps that were meant for the screen before never tick the consent", async ({ page }) => {
+    const { t } = await boot(page);
+    await tapToStart(page, t);
+    await expect(consentBox(page)).toBeVisible();
+    await page.waitForTimeout(1_500); // where the box comes to stand
+    const box = (await consentBox(page).boundingBox())!, [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    await page.reload();
+    await attractCta(page, t).click();
+    for (let i = 0; i < 16; i++) { await page.mouse.click(x, y); await page.waitForTimeout(70); }
+    await expect(consentBox(page)).not.toBeChecked();
+    await page.waitForTimeout(1_600);
+    await page.mouse.click(x, y); // somebody who reads it first and then ticks it, before writing a word
+    await expect(consentBox(page)).toBeChecked();
+  });
+
   test("a hanging e-mail cooldown check does not trap the customer on the form", async ({ page }) => {
     const backend = new MockBackend();
     backend.fail("/rest/v1/rpc/check_email_cooldown", { kind: "hang" });

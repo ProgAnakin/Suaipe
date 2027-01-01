@@ -23,6 +23,9 @@ export interface UserInfo {
 /** Every customer types on the same iPad: the browser must neither remember nor offer anybody's name or address. */
 export const SHARED_DEVICE = { autoComplete: "off", autoCorrect: "off", spellCheck: false } as const;
 
+/** how long an empty form has to be on the screen before its consent can be ticked */
+const CONSENT_NOT_BEFORE_MS = 1_500;
+
 /** Everything the sign-up form decides — validation, "did you mean…?", consent, the one-hour limit. Both looks of the kiosk use it. */
 export function useWelcomeForm(onStart: (user: UserInfo) => void) {
   const { lang } = useLang();
@@ -38,7 +41,14 @@ export function useWelcomeForm(onStart: (user: UserInfo) => void) {
   const [checking, setChecking] = useState(false);
   const [cooldownHours, setCooldownHours] = useState<number | null>(null);
   // GDPR consent: must be explicitly granted before the customer's email is captured.
-  const [consent, setConsent] = useState(false);
+  // A tick nobody meant is no consent: a second tap on "Tap to start", or one on a form that is still sliding in, lands on the box.
+  const [consent, writeConsent] = useState(false);
+  const cameIn = useRef(performance.now());
+  const untouched = !nome && !cognome && !email;
+  const setConsent = useCallback((ticked: boolean) => {
+    if (ticked && untouched && performance.now() - cameIn.current < CONSENT_NOT_BEFORE_MS) return;
+    writeConsent(ticked);
+  }, [untouched]);
   const { play } = useSound();
 
   const isEmailValid   = isValidEmail(email);

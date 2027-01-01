@@ -93,6 +93,8 @@ database before reading the warning in [`docs/deployment.md`](docs/deployment.md
 ### Fixed
 - **A swipe could be lost** (both looks): when the iPad was stuck for a moment and the whole gesture fell between two painted frames, the drag library never saw it
   begin, and the customer who had pushed the card saw nothing happen. `useSwipeAnswer` follows the same finger from its first touch; one answer per gesture.
+- **The privacy consent could be ticked by a tap meant for the screen before** (both looks): its box comes to stand where "Tap to start" was, or passes under the finger while the form slides
+  in. An empty form takes no consent in its first second and a half.
 - **The idle kiosk could skip a refresh** (both looks): when the catalogue had taken more than a second to load, the re-read due after five minutes waited until the tenth.
 - Hurrying through the screens could keep three music tracks open at once; one at most now fades out behind the current one (iOS allows few audio contexts).
 

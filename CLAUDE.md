@@ -39,6 +39,7 @@ visitor's cooldown marker and the claim identity.
   timeout, 5xx) the lead goes to the on-device outbox (`src/lib/claimOutbox.ts`, 7 days, deleted on delivery) and
   `useClaimOutbox` delivers it later; a **refusal** (4xx) is shown to the customer and never queued. A DB webhook then
   fires `on-session-created` to send the email.
+- The consent cannot be ticked on an empty form in its first 1.5 s (`useWelcomeForm`): a second tap on "Tap to start" lands on the box.
 - Hard guard: no (or an unknown) `store_id` configured → START is refused on the welcome
   screen and the claim is aborted (protects per-store analytics).
 - Funnel events (`src/lib/funnel.ts`): `quiz_started → result_shown → claimed`, never blocking, three attempts each, one row per (visit, step) in the
@@ -199,7 +200,7 @@ npm run dev         # Vite dev server (http://localhost:8080)
 npm run typecheck   # tsc --noEmit (tsconfig.app.json)
 npm run lint        # eslint (2 known react-refresh warnings, 0 errors)
 npm test            # vitest (469 unit tests)
-npm run test:e2e    # Playwright — all projects (173 browser tests, in-memory backend; E2E_LOOK=2 = on the new look)
+npm run test:e2e    # Playwright — all projects (174 browser tests, in-memory backend; E2E_LOOK=2 = on the new look)
 npm run test:e2e:smoke       # only the ipad-landscape smoke project (what CI requires)
 npm run test:e2e:resilience  # kiosk resilience / layout / chaos + staff areas
 # e2e/ipad/ = the kiosk in Safari on Apple's iPad Simulator (GitHub Mac, .github/workflows/ipad-simulator.yml, advisory; screenshots in the log and artifacts).

@@ -6,7 +6,7 @@
 
 [![CI](https://github.com/ProgAnakin/Suaipe/actions/workflows/ci.yml/badge.svg)](https://github.com/ProgAnakin/Suaipe/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/badge/version-2.0.1-0A48D8)](./CHANGELOG.md)
-[![Tests](https://img.shields.io/badge/tests-469%20unit%20%C2%B7%20173%20browser%20%C2%B7%20235%20SQL-0A48D8)](#-quality)
+[![Tests](https://img.shields.io/badge/tests-469%20unit%20%C2%B7%20174%20browser%20%C2%B7%20235%20SQL-0A48D8)](#-quality)
 [![Languages](https://img.shields.io/badge/languages-IT%20EN%20PT%20ES%20FR-4CCAFF)](./src/i18n/translations.ts)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![React](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black)](https://react.dev/)
