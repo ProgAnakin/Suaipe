@@ -34,8 +34,9 @@ async function until<T>(what: string, check: () => Promise<T | null | undefined 
     if (value) return value;
     if (Date.now() - start > ms) {
       if (process.env.IPAD_UDID) screen(process.env.IPAD_UDID, `glass-${what.replace(/\W+/g, "-")}`);
-      await device.shot(`${OUT}/failed-${what.replace(/\W+/g, "-")}.png`);
-      throw new Error(`waited ${ms} ms for: ${what}`);
+      // a lost session has no picture to give: say so beside what was waited for, not instead of it
+      const lost = await device.shot(`${OUT}/failed-${what.replace(/\W+/g, "-")}.png`).then(() => "", (e: Error) => ` (and Safari is gone: ${e.message})`);
+      throw new Error(`waited ${ms} ms for: ${what}${lost}`);
     }
     await sleep(120);
   }
